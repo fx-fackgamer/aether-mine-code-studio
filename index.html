@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07182b">
+<meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>AETHER MINE CODE STUDIO V3</title>
+<style>
+:root{--navy:#07182b;--navy2:#0b223b;--panel:#102b49;--panel2:#153858;--line:#244766;--blue:#168bd2;--cyan:#24a8e8;--green:#16a875;--red:#d84d58;--text:#edf5ff;--muted:#9cb1c7;--editor:#07111e;--gutter:#0b1b2d}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;font-family:Arial,"Noto Sans Bengali",sans-serif}
+body{background:#fff;color:#101828}
+button,input,textarea{font:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+.hidden{display:none!important}
+.screen{width:100%;min-height:100dvh}
+#home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#fff}
+.brand{font-size:clamp(27px,7vw,40px);font-weight:900;letter-spacing:1px;text-align:center;color:#101828}
+.home-sub{font-size:13px;color:#667085;margin-top:-12px}
+.home-option{width:min(100%,360px);min-height:68px;border:1px solid #d9e0e8;border-radius:14px;background:#fff;color:#111827;font-weight:800;font-size:18px;box-shadow:0 5px 18px #10182812}
+.home-option:active,.vbtn:active{transform:scale(.98)}
+#workspace{background:var(--navy);color:var(--text);display:flex;flex-direction:column;min-height:100dvh}
+.appbar{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#081a2d;border-bottom:1px solid #1b3b59;position:sticky;top:0;z-index:10}
+.appmark{font-size:14px;font-weight:900;letter-spacing:.5px;flex:1;min-width:0}
+.appmark small{display:block;font-size:9px;color:#8ca9c5;font-weight:500;margin-top:2px;letter-spacing:0}
+.appbar .homebtn{background:#173654;color:#fff;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700}
+.panel{margin:12px 10px 0;padding:13px;border:1px solid #244563;border-radius:12px;background:#0e2945;box-shadow:0 5px 16px #020b1680}
+.panel-title{font-size:15px;font-weight:800;margin:0 0 10px}
+.small-label{display:block;font-size:11px;color:#a9bfd4;margin:10px 0 5px}
+.dark-input{width:100%;height:40px;border:1px solid #31516e;border-radius:8px;background:#071a2e;color:#f5f9ff;padding:0 11px;outline:none;font-size:13px}
+.dark-input:focus{border-color:#f0b43c;box-shadow:0 0 0 1px #f0b43c}
+.hint{font-size:10px;color:#9bb2c8;margin:7px 0}
+.vbtn{border-radius:7px;padding:8px 10px;font-size:11px;font-weight:800;color:#fff;background:#1a3c5c;white-space:nowrap}
+.vbtn.blue{background:#168bd2}.vbtn.green{background:#16a875}.vbtn.red{background:#b93e4a}.vbtn.gold{background:#d99b22;color:#172033}.vbtn.soft{background:#244764}.vbtn.full{width:100%;padding:10px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btnrow .grow{flex:1}
+#projectHub{padding-bottom:18px}
+.project-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.project-grid .vbtn{white-space:normal;min-height:34px}
+.export-note{font-size:10px;line-height:1.5;color:#a9bfd4;margin:9px 0}
+#editorPanel{margin:0;display:flex;flex-direction:column;flex:1;min-height:0;border:0;border-radius:0;padding:0;background:var(--navy)}
+.editor-top{padding:8px 9px 6px;background:#0a2037;border-bottom:1px solid #1b3b59}
+.toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.toolbar+.toolbar{margin-top:6px}
+.toolbar .vbtn{padding:7px 8px;font-size:10px}
+.line-status{margin-left:auto;color:#9cb1c7;font-size:9px;white-space:nowrap}
+.tabs{display:flex;gap:5px;margin-top:7px}
+.tab{flex:1;min-width:0;padding:8px 3px;border-radius:6px;background:#193b5b;color:#b8cde1;font-size:11px;font-weight:800}
+.tab.active{background:#2678b4;color:#fff}
+.project-strip{padding:7px 10px;background:#0b2036;border-bottom:1px solid #1d3d5b}
+.project-strip .dark-input{height:34px;font-size:11px}
+.editor-wrap{display:flex;flex:1;min-height:230px;height:calc(100dvh - 205px);overflow:hidden;background:var(--editor);border-bottom:1px solid #203c58}
+#lineNumbers{flex:0 0 38px;width:38px;margin:0;padding:10px 7px 18px 0;overflow:hidden;text-align:right;white-space:pre;color:#6886a3;background:var(--gutter);border-right:1px solid #1d3853;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none}
+#codeInput{flex:1;min-width:0;width:0;height:100%;resize:none;border:0;outline:0;padding:10px 9px 18px;background:var(--editor);color:#dce9f7;caret-color:#fff;white-space:pre;overflow:auto;tab-size:2;wrap:off;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;-webkit-overflow-scrolling:touch}
+#codeInput::placeholder{color:#647f9b}
+.editor-bottom{padding:7px 9px;background:#0a2037;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.editor-bottom .vbtn{font-size:10px;padding:7px 9px}
+.statusbar{padding:5px 10px;background:#081a2d;color:#8ea9c2;font-size:9px;min-height:22px}
+#projectsPage{padding-bottom:24px}
+.projects-title{display:flex;align-items:center;gap:8px;padding:12px 10px 4px}
+.projects-title h2{font-size:15px;margin:0;flex:1}
+.project-list{display:flex;flex-direction:column;gap:8px;padding:9px}
+.project-card{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #254765;border-radius:9px;background:#102c49}
+.project-info{flex:1;min-width:0}
+.project-name{font-size:12px;font-weight:800;overflow-wrap:anywhere;color:#f1f7ff}
+.project-meta{font-size:9px;color:#9bb2c8;margin-top:4px}
+.project-actions{display:flex;gap:5px}
+.project-actions .vbtn{padding:7px 8px}
+.empty{padding:26px 14px;text-align:center;border:1px dashed #3b5c79;border-radius:10px;color:#a6bbcf;font-size:12px}
+#previewScreen{position:fixed;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column}
+.preview-head{height:45px;flex:0 0 45px;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#0a2037;color:#fff}
+.preview-head strong{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#previewFrame{border:0;width:100%;height:calc(100% - 45px);background:#fff}
+#toast{position:fixed;z-index:60;bottom:22px;left:50%;transform:translate(-50%,18px);max-width:90%;padding:10px 14px;border-radius:8px;background:#e8f2fc;color:#102a43;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 4px 18px #0004;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#findBar{display:flex;gap:5px;padding:6px 9px;background:#102b48;border-top:1px solid #244563}
+#findBar input{min-width:0;flex:1}
+#editorPanel.fullscreen-editor{position:fixed;inset:0;z-index:25;margin:0}
+#editorPanel.fullscreen-editor .editor-wrap{height:auto;flex:1}
+
+#gameLibrary{position:fixed;inset:0;z-index:40;overflow:auto;background:linear-gradient(160deg,#07182b,#102f4d);color:#edf5ff;padding:18px 12px 28px}
+.game-library-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.game-library-head h2{font-size:18px;flex:1;margin:0}
+.game-library-sub{font-size:11px;color:#a9bfd4;margin:-8px 0 15px}
+.game-list{display:grid;grid-template-columns:1fr;gap:11px}
+.game-card{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #315675;border-radius:14px;background:linear-gradient(145deg,#153a5c,#0d2945);box-shadow:0 7px 20px #0003}
+.game-icon{width:48px;height:48px;flex:0 0 48px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#168bd2,#16a875);font-size:22px;font-weight:900}
+.game-card-info{min-width:0;flex:1}.game-card-name{font-size:14px;font-weight:900;overflow-wrap:anywhere}.game-card-meta{font-size:10px;color:#a9bfd4;margin-top:5px}
+.game-card .vbtn{padding:9px 11px}
+#gameRunner{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden}
+#gameFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:block}
+.game-floatbar{position:absolute;z-index:2;top:max(8px,env(safe-area-inset-top));right:8px;display:flex;gap:6px;opacity:.88}
+.game-floatbar .vbtn{box-shadow:0 2px 10px #0006}
+.game-empty{padding:30px 16px;border:1px dashed #42617e;border-radius:14px;text-align:center;color:#b7c9da;font-size:12px}
+#codeInput{overscroll-behavior:contain}
+@media(min-width:600px){.game-list{grid-template-columns:1fr 1fr}}
+@media(min-width:700px){#workspace{max-width:900px;margin:auto;border-left:1px solid #1b3b59;border-right:1px solid #1b3b59}.editor-wrap{height:calc(100dvh - 210px)}}
+</style>
+</head>
+<body>
+<main id="home" class="screen">
+  <div class="brand">AETHER MINE</div>
+  <div class="home-sub">CODE STUDIO V3</div>
+  <button class="home-option" id="openEditor">1. Code Editor</button>
+  <button class="home-option" id="startGame">2. Start Game</button>
+  <button class="home-option" id="installApp" hidden>＋ Install App</button>
+  <div class="home-sub" id="installHint" aria-live="polite">ওয়েবসাইটে ব্যবহার করুন · ইনস্টল করতে চাইলে Install App চাপুন</div>
+</main>
+
+<section id="workspace" class="screen hidden">
+  <header class="appbar">
+    <div class="appmark">◆ AETHER MINE CODE STUDIO V3<small>Advanced HTML · CSS · JavaScript · Three.js</small></div>
+    <button class="homebtn" id="goHome">Home</button>
+  </header>
+
+  <section id="projectHub">
+    <div class="panel">
+      <h2 class="panel-title">নতুন Project</h2>
+      <label class="small-label" for="newProjectName">Project name</label>
+      <input class="dark-input" id="newProjectName" maxlength="80" placeholder="যেমন: AETHER MINE 3D" autocomplete="off">
+      <div class="hint">একই নামে একাধিক Project তৈরি করা যাবে না।</div>
+      <button class="vbtn blue full" id="createProject">Create Project</button>
+    </div>
+    <div class="panel">
+      <h2 class="panel-title">Projects</h2>
+      <div class="project-grid">
+        <button class="vbtn green" id="openProjects">Save Done / Projects</button>
+        <button class="vbtn" id="openBlankEditor">Open Editor</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="panel-title">Export</h2>
+      <div class="export-note">Project JSON ও Single HTML Export পরবর্তী সংস্করণে যুক্ত করা হবে।</div>
+    </div>
+  </section>
+
+  <section id="editorPanel" class="hidden">
+    <div class="editor-top">
+      <div class="toolbar">
+        <button class="vbtn green" id="saveCode">Save</button>
+        <button class="vbtn blue" id="runCode">▶ Run</button>
+        <button class="vbtn soft" id="findOpen">Find</button>
+        <button class="vbtn soft" id="replaceOpen">Replace</button>
+        <button class="vbtn soft" id="fullscreenEditor">Editor Full</button>
+        <button class="vbtn soft" id="projectsFromEditor">Projects</button>
+        <span class="line-status" id="lineStatus">1 lines · 0 chars</span>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="html">HTML</button>
+        <button class="tab" data-tab="css">CSS</button>
+        <button class="tab" data-tab="js">JavaScript</button>
+      </div>
+    </div>
+    <div class="project-strip">
+      <label class="small-label" for="activeProjectName" style="margin:0 0 5px">Project name</label>
+      <input class="dark-input" id="activeProjectName" maxlength="80" placeholder="Project name লিখুন">
+    </div>
+    <div id="findBar" class="hidden">
+      <input class="dark-input" id="findText" placeholder="Find text">
+      <input class="dark-input hidden" id="replaceText" placeholder="Replace with">
+      <button class="vbtn blue" id="findNext">Next</button>
+      <button class="vbtn green hidden" id="replaceAll">Replace All</button>
+      <button class="vbtn soft" id="findClose">×</button>
+    </div>
+    <div class="editor-wrap">
+      <pre id="lineNumbers" aria-hidden="true">1</pre>
+      <textarea id="codeInput" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="এখানে HTML কোড লিখুন..."></textarea>
+    </div>
+    <div class="editor-bottom">
+      <button class="vbtn soft" id="zoomOut">A−</button>
+      <button class="vbtn soft" id="zoomIn">A+</button>
+      <button class="vbtn soft" id="copyCode">Copy</button>
+      <button class="vbtn soft" id="applyCode">Apply</button>
+      <button class="vbtn soft" id="backHub">Back</button>
+      <span style="flex:1"></span>
+      <span style="font-size:9px;color:#91abc4">No auto code checking</span>
+    </div>
+    <div class="statusbar" id="editorStatus">Ready · Local editor</div>
+  </section>
+
+  <section id="projectsPage" class="hidden">
+    <div class="projects-title">
+      <button class="vbtn soft" id="backFromProjects">← Back</button>
+      <h2>PROJECT MANAGER</h2>
+      <button class="vbtn blue" id="newFromProjects">New</button>
+    </div>
+    <div class="project-list" id="projectList"></div>
+  </section>
+</section>
+
+<section id="previewScreen" class="hidden">
+  <header class="preview-head">
+    <button class="vbtn soft" id="previewBack">← Back</button>
+    <strong id="previewTitle">Preview</strong>
+    <button class="vbtn soft" id="previewReload">Reload</button>
+  </header>
+  <iframe id="previewFrame" title="Code preview" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking"></iframe>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<section id="gameLibrary" class="hidden">
+ <div class="game-library-head"><button class="vbtn soft" id="gameLibraryHome">← Home</button><h2>START GAME</h2><button class="vbtn soft" id="refreshGames">↻</button></div>
+ <div class="game-library-sub">Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে নাম বা Open চাপুন।</div>
+ <div class="game-list" id="gameList"></div>
+</section>
+<section id="gameRunner" class="hidden">
+ <iframe id="gameFrame" title="Game or app" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; accelerometer; gyroscope" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads"></iframe>
+ <div class="game-floatbar"><button class="vbtn soft" id="gameRotate">⟳ Rotate</button><button class="vbtn red" id="gameExit">✕ Exit</button></div>
+</section>
+
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id);
+const tabs=['html','css','js'];
+let activeTab='html',draft={html:'',css:'',js:''},fontSize=12,db=null,lastPreview=null,toastTimer=null,returnFromProjects='hub',numberCacheCount=0,numberUpdateQueued=false;
+const show=(id)=>{['home','workspace','previewScreen'].forEach(x=>$(x).classList.toggle('hidden',x!==id));};
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+function setStatus(msg){$('editorStatus').textContent=msg;}
+function updateNumbers(){
+ if(numberUpdateQueued)return;numberUpdateQueued=true;
+ requestAnimationFrame(()=>{
+  numberUpdateQueued=false;
+  const value=$('codeInput').value,count=Math.max(1,value.split('\\n').length);
+  if(count!==numberCacheCount){numberCacheCount=count;$('lineNumbers').textContent=Array.from({length:count},(_,i)=>i+1).join('\\n')+'\\n';}
+  $('lineNumbers').scrollTop=$('codeInput').scrollTop;
+  $('lineStatus').textContent=count.toLocaleString()+' lines · '+value.length.toLocaleString()+' chars';
+ });
+}
+function readTab(){draft[activeTab]=$('codeInput').value;}
+function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}
+function showEditor(){ $('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
+function showHub(){ $('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
+function showProjects(from){returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
+function newDraft(name=''){draft={html:'',css:'',js:''};activeTab='html';$('codeInput').value='';$('activeProjectName').value=name;$('newProjectName').value='';switchTab('html');showEditor();setStatus('New project · Ready');}
+function openWorkspace(){show('workspace');showHub();}
+function getDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return;}const r=indexedDB.open('AETHER_MINE_CODE_STUDIO_V3',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('projects'))r.result.createObjectStore('projects',{keyPath:'id'});if(!r.result.objectStoreNames.contains('games'))r.result.createObjectStore('games',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve(db);};r.onerror=()=>reject(r.error||Error('Database error'));});}
+async function getAll(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('projects','readonly').objectStore('projects').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+async function saveRecord(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').add(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
+async function removeRecord(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+async function getGames(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('games','readonly').objectStore('games').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+async function putGame(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('games','readwrite');tx.objectStore('games').put(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Apply failed'));});}
+function makeId(){return 'project_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);}
+async function createProject(){
+ const name=$('newProjectName').value.trim();if(!name){toast('Project name লিখুন');return;}
+ try{const list=await getAll();if(list.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())){toast('এই নামে Project আগে থেকেই আছে');return;}newDraft(name);}
+ catch(e){toast('Project তৈরি করা যায়নি: '+e.message);}
+}
+async function saveProject(){
+ readTab();const name=$('activeProjectName').value.trim();
+ if(!name){toast('Project name লিখুন');$('activeProjectName').focus();return;}
+ if(!draft.html.trim()&&!draft.css.trim()&&!draft.js.trim()){toast('No updated');return;}
+ try{const list=await getAll();if(list.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())){toast('এই নামে Project আগে থেকেই আছে। নতুন নাম দিন।');return;}
+ const now=new Date().toISOString();await saveRecord({id:makeId(),name,html:draft.html,css:draft.css,js:draft.js,createdAt:now});
+ toast('Save Done · সম্পূর্ণ কোড সংরক্ষিত');setStatus('Saved successfully · '+name);showProjects('editor');
+ }catch(e){toast('Save হয়নি: '+(e.message||'Storage error'));}
+}
+async function renderProjects(){
+ const root=$('projectList');root.innerHTML='';
+ try{const list=await getAll();list.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='এখনও কোনো Project Save করা হয়নি।';root.appendChild(e);return;}
+ list.forEach(p=>{
+  const card=document.createElement('div');card.className='project-card';
+  const info=document.createElement('div');info.className='project-info';
+  const n=document.createElement('div');n.className='project-name';n.textContent=p.name;
+  const meta=document.createElement('div');meta.className='project-meta';meta.textContent=new Date(p.createdAt).toLocaleString()+' · '+((p.html||'').length+(p.css||'').length+(p.js||'').length).toLocaleString()+' characters';
+  info.append(n,meta);
+  const actions=document.createElement('div');actions.className='project-actions';
+  const open=document.createElement('button');open.className='vbtn blue';open.textContent='Open';open.addEventListener('click',()=>loadProject(p));
+  const run=document.createElement('button');run.className='vbtn soft';run.textContent='Run';run.addEventListener('click',()=>runProject(p));
+  const del=document.createElement('button');del.className='vbtn red';del.textContent='Delete';del.addEventListener('click',async()=>{if(!confirm('"'+p.name+'" Delete করবেন?'))return;try{await removeRecord(p.id);renderProjects();toast('Project Delete হয়েছে');}catch(e){toast('Delete করা যায়নি');}});
+  actions.append(open,run,del);card.append(info,actions);root.appendChild(card);
+ });
+ }catch(e){const x=document.createElement('div');x.className='empty';x.textContent='Storage থেকে Project পড়া যায়নি।';root.appendChild(x);}
+}
+function loadProject(p){
+ // Load the saved HTML, CSS and JavaScript buffers without reading the old textarea.
+ // Calling switchTab() here would first copy the blank textarea over the saved HTML.
+ draft={html:p.html||'',css:p.css||'',js:p.js||''};
+ activeTab='html';
+ $('activeProjectName').value='';
+ $('activeProjectName').placeholder='নতুন Project name দিন (পুরোনোটি অপরিবর্তিত থাকবে)';
+ $('codeInput').value=draft.html;
+ $('codeInput').placeholder='এখানে HTML কোড লিখুন...';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='html'));
+ showEditor();
+ updateNumbers();
+ setStatus('Loaded: '+p.name+' · পরিবর্তনের পর নতুন Project name দিয়ে Save করুন');
+ toast('সংরক্ষিত কোড Editor-এ এসেছে। নতুন নামে Save করুন।');
+}
+function buildDocument(src){
+ let html=(src.html||'').trim(),css=src.css||'',js=src.js||'';
+ if(!html)html='<!doctype html><html><head></head><body></body></html>';
+ const viewport='<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">';
+ const style=css?'<style>\n'+css+'\n</style>':'';
+ const isModule=/\b(import\s+(?:[\w*{]|['"])|export\s+(?:default|const|let|var|function|class|\{|\*))/.test(js);
+ const script=js?'<script'+(isModule?' type="module"':'')+'>\n'+js+'\n<\/script>':'';
+ if(/<head[\s>]/i.test(html)){if(/<\/head>/i.test(html))html=html.replace(/<\/head>/i,viewport+style+'</head>');else html=html.replace(/<head([^>]*)>/i,'<head$1>'+viewport+style);}
+ else if(/<html[\s>]/i.test(html))html=html.replace(/<html([^>]*)>/i,'<html$1><head>'+viewport+style+'</head>');
+ else html='<!doctype html><html><head>'+viewport+style+'</head><body>'+html+'</body></html>';
+ if(script){if(/<\/body>/i.test(html))html=html.replace(/<\/body>/i,script+'</body>');else html+=script;}
+ return html;
+}
+async function applyGame(){
+ readTab();const name=$('activeProjectName').value.trim();
+ if(!name){toast('আগে Project name লিখুন');$('activeProjectName').focus();return;}
+ if(!draft.html.trim()&&!draft.css.trim()&&!draft.js.trim()){toast('No updated');return;}
+ try{
+  const games=await getGames(),old=games.find(g=>g.name.toLocaleLowerCase()===name.toLocaleLowerCase());
+  await putGame({id:old?old.id:'game_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),name,html:draft.html,css:draft.css,js:draft.js,updatedAt:new Date().toISOString()});
+  toast(old?'Game/App updated in Start Game':'Applied to Start Game');setStatus('Applied successfully · '+name);
+ }catch(e){toast('Apply হয়নি: '+(e.message||'Storage error'));}
+}
+async function renderGames(){
+ const root=$('gameList');root.innerHTML='';
+ try{
+  const games=await getGames();games.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  if(!games.length){const e=document.createElement('div');e.className='game-empty';e.textContent='এখনও কোনো Game/App Apply করা হয়নি। Code Editor-এ গিয়ে Project name ও কোড দিয়ে Apply করুন।';root.appendChild(e);return;}
+  games.forEach(g=>{
+   const card=document.createElement('div');card.className='game-card';
+   const ico=document.createElement('div');ico.className='game-icon';ico.textContent='▶';
+   const info=document.createElement('div');info.className='game-card-info';
+   const name=document.createElement('div');name.className='game-card-name';name.textContent=g.name;
+   const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Game / App · Tap to open';
+   info.append(name,meta);
+   const open=document.createElement('button');open.className='vbtn blue';open.textContent='OPEN';open.addEventListener('click',()=>launchGame(g));
+   card.addEventListener('click',e=>{if(e.target!==open)launchGame(g);});
+   card.append(ico,info,open);root.appendChild(card);
+  });
+ }catch(e){const x=document.createElement('div');x.className='game-empty';x.textContent='Game list পড়া যায়নি: '+(e.message||'Storage error');root.appendChild(x);}
+}
+function launchGame(g){$('gameFrame').srcdoc=buildDocument(g);$('gameLibrary').classList.add('hidden');$('gameRunner').classList.remove('hidden');document.documentElement.style.overflow='hidden';}
+function leaveGame(){$('gameFrame').srcdoc='about:blank';$('gameRunner').classList.add('hidden');$('gameLibrary').classList.remove('hidden');document.documentElement.style.overflow='';}
+async function rotateGame(){
+ try{
+  const el=$('gameRunner');if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen();
+  const current=screen.orientation&&screen.orientation.type||'portrait-primary',target=current.startsWith('landscape')?'portrait':'landscape';
+  if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock(target);toast(target==='landscape'?'Landscape mode':'Portrait mode');}
+  else toast('এই Browser-এ orientation lock নেই। ফোন ঘুরিয়ে ব্যবহার করুন।');
+ }catch(e){toast('Rotate করতে ফোনের Auto-rotate চালু করুন।');}
+}
+function runProject(p){if(!(p.html||'').trim()&&!(p.css||'').trim()&&!(p.js||'').trim()){toast('No updated');return;}lastPreview={...p};$('previewTitle').textContent=p.name||'Preview';$('previewFrame').srcdoc=buildDocument(p);show('previewScreen');}
+function runDraft(){readTab();runProject({name:$('activeProjectName').value.trim()||'Preview',...draft});}
+function copyCurrent(){readTab();const v=draft[activeTab];if(!v){toast('Copy করার মতো কোড নেই');return;}if(navigator.clipboard?.writeText){navigator.clipboard.writeText(v).then(()=>toast('Code copied')).catch(()=>fallbackCopy(v));}else fallbackCopy(v);}
+function fallbackCopy(v){const a=document.createElement('textarea');a.value=v;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Code copied');}catch(e){toast('Copy করা যায়নি');}a.remove();}
+function findNext(){const q=$('findText').value;if(!q){toast('Find text লিখুন');return;}const el=$('codeInput'),v=el.value,start=el.selectionEnd;let at=v.indexOf(q,start);if(at<0)at=v.indexOf(q,0);if(at<0){toast('Text পাওয়া যায়নি');return;}el.focus();el.setSelectionRange(at,at+q.length);}
+function replaceAll(){const q=$('findText').value;if(!q){toast('Find text লিখুন');return;}readTab();const before=draft[activeTab];const after=before.split(q).join($('replaceText').value);draft[activeTab]=after;$('codeInput').value=after;updateNumbers();toast('Replace সম্পন্ন');}
+$('openEditor').addEventListener('click',openWorkspace);
+$('startGame').addEventListener('click',()=>{$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
+$('goHome').addEventListener('click',()=>{show('home');showHub();});
+$('createProject').addEventListener('click',createProject);
+$('openBlankEditor').addEventListener('click',()=>newDraft(''));
+$('openProjects').addEventListener('click',()=>showProjects('hub'));
+$('newFromProjects').addEventListener('click',()=>showHub());
+$('backFromProjects').addEventListener('click',()=>returnFromProjects==='editor'?showEditor():showHub());
+$('backHub').addEventListener('click',()=>{readTab();showHub();});
+$('projectsFromEditor').addEventListener('click',()=>{readTab();showProjects('editor');});
+$('saveCode').addEventListener('click',saveProject);
+$('runCode').addEventListener('click',runDraft);
+$('previewBack').addEventListener('click',()=>show('workspace'));
+$('previewReload').addEventListener('click',()=>{if(lastPreview)$('previewFrame').srcdoc=buildDocument(lastPreview);});
+$('applyCode').addEventListener('click',applyGame);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('codeInput').addEventListener('input',()=>{readTab();updateNumbers();});
+$('codeInput').addEventListener('scroll',()=>$('lineNumbers').scrollTop=$('codeInput').scrollTop);
+$('codeInput').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target,s=el.selectionStart,en=el.selectionEnd;el.setRangeText('  ',s,en,'end');readTab();updateNumbers();}});
+$('zoomIn').addEventListener('click',()=>{fontSize=Math.min(28,fontSize+1);$('codeInput').style.fontSize=fontSize+'px';$('lineNumbers').style.fontSize=fontSize+'px';});
+$('zoomOut').addEventListener('click',()=>{fontSize=Math.max(9,fontSize-1);$('codeInput').style.fontSize=fontSize+'px';$('lineNumbers').style.fontSize=fontSize+'px';});
+$('copyCode').addEventListener('click',copyCurrent);
+$('fullscreenEditor').addEventListener('click',()=>{$('editorPanel').classList.toggle('fullscreen-editor');toast($('editorPanel').classList.contains('fullscreen-editor')?'Full editor':'Normal editor');});
+$('findOpen').addEventListener('click',()=>{$('findBar').classList.remove('hidden');$('replaceText').classList.add('hidden');$('replaceAll').classList.add('hidden');$('findText').focus();});
+$('replaceOpen').addEventListener('click',()=>{$('findBar').classList.remove('hidden');$('replaceText').classList.remove('hidden');$('replaceAll').classList.remove('hidden');$('findText').focus();});
+$('findNext').addEventListener('click',findNext);$('replaceAll').addEventListener('click',replaceAll);
+$('findClose').addEventListener('click',()=>$('findBar').classList.add('hidden'));
+$('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.add('hidden');show('home');});
+ $('refreshGames').addEventListener('click',renderGames);
+ $('gameExit').addEventListener('click',()=>{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});leaveGame();});
+ $('gameRotate').addEventListener('click',rotateGame);
+ getDB().catch(()=>toast('Local storage চালু হয়নি; browser storage permission পরীক্ষা করুন.'));
+ // PWA install prompt: supported browsers show the install button when available.
+ let installPrompt=null;
+ const installButton=$('installApp');
+ window.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault(); installPrompt=event; installButton.hidden=false;
+ });
+ installButton.addEventListener('click',async()=>{
+   if(!installPrompt){toast('Browser menu থেকে Install app / Add to Home screen নির্বাচন করুন।');return;}
+   installPrompt.prompt();
+   await installPrompt.userChoice;
+   installPrompt=null; installButton.hidden=true;
+ });
+ window.addEventListener('appinstalled',()=>{installButton.hidden=true;toast('App installed successfully');});
+ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
+   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ }
+})();
+</script>
+</body>
+</html>
