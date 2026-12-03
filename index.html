@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
+<meta name="application-name" content="AETHER MINE CODE STUDIO V3">
+<meta name="aether-app-version" content="1.0.1">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="AETHER MINE">
+<meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
+<link rel="canonical" href="https://fx-fackgamer.github.io/aether-mine-code-studio/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AETHER MINE CODE STUDIO V3">
+<meta property="og:description" content="Create, edit, save and run HTML, CSS and JavaScript projects with AETHER MINE CODE STUDIO V3.">
+<meta property="og:url" content="https://fx-fackgamer.github.io/aether-mine-code-studio/">
+<meta property="og:site_name" content="AETHER MINE">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AETHER MINE CODE STUDIO V3">
+<meta name="twitter:description" content="HTML, CSS, JavaScript Code Editor and Game Studio.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -102,9 +116,36 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #codeInput{overscroll-behavior:contain}
 @media(min-width:600px){.game-list{grid-template-columns:1fr 1fr}}
 @media(min-width:700px){#workspace{max-width:900px;margin:auto;border-left:1px solid #1b3b59;border-right:1px solid #1b3b59}.editor-wrap{height:calc(100dvh - 210px)}}
+
+/* AETHER MINE startup and game loading screens */
+#customSplash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63 0,#07182b 58%,#030b14 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
+#customSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.splash-logo{font-size:clamp(30px,8vw,44px);font-weight:900;letter-spacing:2px;text-shadow:0 0 22px #24a8e888}
+.splash-subtitle{font-size:12px;letter-spacing:4px;color:#9bdcff}
+.splash-loader{width:150px;height:4px;border-radius:8px;background:#244766;overflow:hidden;margin-top:10px}
+.splash-loader:after{content:"";display:block;width:42%;height:100%;border-radius:8px;background:#24a8e8;animation:splashProgress 1.1s ease-in-out infinite}
+.splash-caption{font-size:11px;color:#b8cde1}
+@keyframes splashProgress{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+#updateNotice{position:fixed;z-index:9998;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:15px;border:1px solid #3b7198;border-radius:14px;background:#0b223b;color:#edf5ff;box-shadow:0 8px 30px #0008}
+#updateNotice p{margin:6px 0 12px;font-size:12px;line-height:1.5;color:#b8cde1}
+#updateNotice .btnrow{justify-content:flex-end}
 </style>
 </head>
 <body>
+<div id="customSplash" role="status" aria-live="polite">
+  <div class="splash-logo">AETHER MINE</div>
+  <div class="splash-subtitle">CODE STUDIO V3</div>
+  <div class="splash-loader"></div>
+  <div class="splash-caption" id="splashCaption">Loading...</div>
+</div>
+<section id="updateNotice" class="hidden" role="status" aria-live="polite">
+  <strong>নতুন Update Available</strong>
+  <p>AETHER MINE CODE STUDIO V3-এর নতুন সংস্করণ পাওয়া গেছে। Update করলে নতুন ফাইল লোড হবে।</p>
+  <div class="btnrow">
+    <button class="vbtn soft" id="updateLater">Later</button>
+    <button class="vbtn blue" id="updateNow">Update Now</button>
+  </div>
+</section>
 <main id="home" class="screen">
   <div class="brand">AETHER MINE</div>
   <div class="home-sub">CODE STUDIO V3</div>
@@ -335,7 +376,28 @@ async function renderGames(){
   });
  }catch(e){const x=document.createElement('div');x.className='game-empty';x.textContent='Game list পড়া যায়নি: '+(e.message||'Storage error');root.appendChild(x);}
 }
-function launchGame(g){$('gameFrame').srcdoc=buildDocument(g);$('gameLibrary').classList.add('hidden');$('gameRunner').classList.remove('hidden');document.documentElement.style.overflow='hidden';}
+function showSplash(caption){
+ const splash=$('customSplash');
+ if(!splash)return;
+ $('splashCaption').textContent=caption||'Loading...';
+ splash.classList.remove('hide');
+}
+function hideSplash(){
+ const splash=$('customSplash');
+ if(splash)splash.classList.add('hide');
+}
+function launchGame(g){
+ showSplash('GAME LOADING...');
+ $('gameLibrary').classList.add('hidden');
+ $('gameRunner').classList.remove('hidden');
+ document.documentElement.style.overflow='hidden';
+ const frame=$('gameFrame');
+ let finished=false;
+ const finish=()=>{if(finished)return;finished=true;setTimeout(hideSplash,450);};
+ frame.addEventListener('load',finish,{once:true});
+ frame.srcdoc=buildDocument(g);
+ setTimeout(finish,9000);
+}
 function leaveGame(){$('gameFrame').srcdoc='about:blank';$('gameRunner').classList.add('hidden');$('gameLibrary').classList.remove('hidden');document.documentElement.style.overflow='';}
 async function rotateGame(){
  try{
@@ -396,8 +458,76 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
    installPrompt=null; installButton.hidden=true;
  });
  window.addEventListener('appinstalled',()=>{installButton.hidden=true;toast('App installed successfully');});
+ // Startup splash appears only on a full app/page launch, never on in-app navigation.
+ const appStartupAt=Date.now();
+ window.addEventListener('load',()=>setTimeout(hideSplash,Math.max(650,900-(Date.now()-appStartupAt))),{once:true});
+
+ // Increase the aether-app-version meta value whenever a new release is published.
+ const APP_VERSION=document.querySelector('meta[name="aether-app-version"]')?.content||'1.0.1';
+ let swRegistration=null;
+ let updateReloadPending=false;
+ const updateNotice=$('updateNotice');
+ function showUpdateNotice(){updateNotice.classList.remove('hidden');}
+ function hideUpdateNotice(){updateNotice.classList.add('hidden');}
+ async function checkPublishedVersion(){
+   try{
+     const checkUrl=new URL('./index.html',location.href);
+     checkUrl.searchParams.set('version_check',String(Date.now()));
+     const response=await fetch(checkUrl.toString(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+     if(!response.ok)return;
+     const page=await response.text();
+     const match=page.match(/<meta\s+name=["']aether-app-version["']\s+content=["']([^"']+)["']/i);
+     if(match&&match[1]!==APP_VERSION)showUpdateNotice();
+   }catch(error){/* Offline: keep using the installed cached version. */}
+ }
  if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
-   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+   window.addEventListener('load',async()=>{
+     try{
+       swRegistration=await navigator.serviceWorker.register('./sw.js');
+       if(swRegistration.waiting)showUpdateNotice();
+       swRegistration.addEventListener('updatefound',()=>{
+         const worker=swRegistration.installing;
+         if(worker)worker.addEventListener('statechange',()=>{
+           if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice();
+         });
+       });
+       checkPublishedVersion();
+       window.addEventListener('online',checkPublishedVersion);
+       document.addEventListener('visibilitychange',()=>{
+         if(!document.hidden){swRegistration.update().catch(()=>{});checkPublishedVersion();}
+       });
+       setInterval(checkPublishedVersion,5*60*1000);
+     }catch(error){/* App remains usable if service worker registration fails. */}
+   },{once:true});
+ }
+ $('updateLater').addEventListener('click',hideUpdateNotice);
+ $('updateNow').addEventListener('click',async()=>{
+   $('updateNow').disabled=true;
+   $('updateNow').textContent='Updating...';
+   try{
+     if(swRegistration){
+       await swRegistration.update().catch(()=>{});
+       if(swRegistration.waiting){
+         updateReloadPending=true;
+         swRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+       }else if(swRegistration.installing){
+         const worker=swRegistration.installing;
+         worker.addEventListener('statechange',()=>{
+           if(worker.state==='installed'&&swRegistration.waiting){
+             updateReloadPending=true;
+             swRegistration.waiting.postMessage({type:'SKIP_WAITING'});
+           }
+         });
+       }else{
+         location.reload();
+       }
+     }else location.reload();
+   }catch(error){location.reload();}
+ });
+ if('serviceWorker' in navigator){
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+     if(updateReloadPending){updateReloadPending=false;location.reload();}
+   });
  }
 })();
 </script>
