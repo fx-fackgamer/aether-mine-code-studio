@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.1">
+<meta name="aether-app-version" content="1.0.2">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -463,7 +463,7 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
  window.addEventListener('load',()=>setTimeout(hideSplash,Math.max(650,900-(Date.now()-appStartupAt))),{once:true});
 
  // Increase the aether-app-version meta value whenever a new release is published.
- const APP_VERSION=document.querySelector('meta[name="aether-app-version"]')?.content||'1.0.1';
+ const APP_VERSION=document.querySelector('meta[name="aether-app-version"]')?.content||'1.0.2';
  let swRegistration=null;
  let updateReloadPending=false;
  const updateNotice=$('updateNotice');
