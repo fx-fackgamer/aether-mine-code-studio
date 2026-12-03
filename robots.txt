@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fx-fackgamer.github.io/aether-mine-code-studio/sitemap.xml
