@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.1">
+<meta name="aether-app-version" content="1.0.2">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -129,6 +129,34 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #updateNotice{position:fixed;z-index:9998;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:15px;border:1px solid #3b7198;border-radius:14px;background:#0b223b;color:#edf5ff;box-shadow:0 8px 30px #0008}
 #updateNotice p{margin:6px 0 12px;font-size:12px;line-height:1.5;color:#b8cde1}
 #updateNotice .btnrow{justify-content:flex-end}
+
+/* Game Library tabs, contextual menus and installer */
+.game-library-tabs{display:flex;gap:8px;margin:0 0 14px}
+.game-library-tab{flex:1;padding:11px 8px;border-radius:10px;background:#173654;color:#b8cde1;font-size:12px;font-weight:800}
+.game-library-tab.active{background:#168bd2;color:#fff}
+.game-card{position:relative}
+.game-card-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.game-menu-wrap{position:relative}
+.game-menu-button{width:34px;height:36px;border-radius:8px;background:#244764;color:#fff;font-size:20px;line-height:1}
+.game-menu{position:absolute;right:0;top:42px;z-index:20;min-width:142px;padding:5px;border:1px solid #426783;border-radius:10px;background:#092039;box-shadow:0 8px 24px #0008}
+.game-menu button{display:block;width:100%;padding:10px;text-align:left;border-radius:7px;background:transparent;color:#edf5ff;font-size:12px}
+.game-menu button:active{background:#1b4669}
+#gameInstaller{position:fixed;inset:0;z-index:70;overflow:auto;background:linear-gradient(160deg,#07182b,#102f4d);color:#edf5ff;padding:18px 14px calc(28px + env(safe-area-inset-bottom))}
+.installer-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.installer-head h2{font-size:17px;margin:0;flex:1}
+.installer-panel{max-width:560px;margin:0 auto;padding:17px;border:1px solid #315675;border-radius:15px;background:#102b49}
+.installer-icon{width:104px;height:104px;margin:0 auto 10px;border:1px dashed #5b7893;border-radius:20px;display:grid;place-items:center;overflow:hidden;background:#0a2037;color:#a9bfd4}
+.installer-icon img{width:100%;height:100%;object-fit:cover}
+.installer-note{font-size:11px;line-height:1.55;color:#b8cde1;margin:12px 0}
+.installer-status{padding:10px;border-radius:9px;background:#0a2037;color:#b8cde1;font-size:11px;line-height:1.5}
+#installGameImage{display:none}
+.dashboard-status{font-size:10px;color:#f0c36d;margin-top:5px}
+.game-about{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;background:#0009}
+.game-about-card{width:min(100%,420px);padding:18px;border:1px solid #426783;border-radius:14px;background:#0b223b;color:#edf5ff;box-shadow:0 12px 36px #0009}
+.game-about-card h3{margin:0 0 12px}
+.game-about-card p{font-size:12px;line-height:1.7;color:#c0d1e1}
+@media(max-width:380px){.game-card{gap:8px;padding:11px}.game-icon{width:42px;height:42px;flex-basis:42px}.game-card .vbtn{padding:8px}.game-menu-button{width:30px}}
+
 </style>
 </head>
 <body>
@@ -247,9 +275,33 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="gameLibrary" class="hidden">
  <div class="game-library-head"><button class="vbtn soft" id="gameLibraryHome">← Home</button><h2>START GAME</h2><button class="vbtn soft" id="refreshGames">↻</button></div>
- <div class="game-library-sub">Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে নাম বা Open চাপুন।</div>
+ <div class="game-library-tabs">
+  <button class="game-library-tab active" id="mainAppliedTab">Main Applied</button>
+  <button class="game-library-tab" id="dashboardTab">Dashboard</button>
+ </div>
+ <div class="game-library-sub" id="gameLibrarySubtitle">Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।</div>
  <div class="game-list" id="gameList"></div>
 </section>
+<section id="gameInstaller" class="hidden">
+ <div class="installer-head"><button class="vbtn soft" id="installerBack">← Back</button><h2>GAME INSTALLER</h2></div>
+ <div class="installer-panel">
+  <div class="installer-icon" id="installerIconPreview"><span>＋ GAME ICON</span></div>
+  <button class="vbtn soft full" id="chooseGameImage">Choose Image from Gallery</button>
+  <input id="installGameImage" type="file" accept="image/*">
+  <label class="small-label" for="installerGameName">Game Name</label>
+  <input class="dark-input" id="installerGameName" maxlength="80" placeholder="Enter game name">
+  <p class="installer-note">এই ধাপে গেমের নাম ও আইকন Dashboard-এর জন্য সংরক্ষণ করা হবে। আলাদা PWA হিসেবে মোবাইলে Install করতে গেমটিকে নিজস্ব প্রকাশিত HTTPS URL, manifest ও service worker-সহ হোস্ট করতে হবে। শুধু এই ওয়েবসাইটের IndexedDB থেকে অন্য একটি স্বতন্ত্র PWA সরাসরি ইনস্টল করা যায় না।</p>
+  <div class="installer-status" id="installerStatus">PWA প্রকাশের আগে: গেমের তথ্য প্রস্তুত করুন।</div>
+  <button class="vbtn blue full" id="installGameConfirm" style="margin-top:12px">SAVE GAME DETAILS</button>
+ </div>
+</section>
+<div id="gameAbout" class="game-about hidden" role="dialog" aria-modal="true">
+ <div class="game-about-card">
+  <h3 id="gameAboutTitle">Game About</h3>
+  <div id="gameAboutBody"></div>
+  <button class="vbtn blue full" id="closeGameAbout">Close</button>
+ </div>
+</div>
 <section id="gameRunner" class="hidden">
  <iframe id="gameFrame" title="Game or app" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; accelerometer; gyroscope" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads"></iframe>
  <div class="game-floatbar"><button class="vbtn soft" id="gameRotate">⟳ Rotate</button><button class="vbtn red" id="gameExit">✕ Exit</button></div>
@@ -281,12 +333,22 @@ function showHub(){ $('editorPanel').classList.add('hidden');$('projectsPage').c
 function showProjects(from){returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
 function newDraft(name=''){draft={html:'',css:'',js:''};activeTab='html';$('codeInput').value='';$('activeProjectName').value=name;$('newProjectName').value='';switchTab('html');showEditor();setStatus('New project · Ready');}
 function openWorkspace(){show('workspace');showHub();}
-function getDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return;}const r=indexedDB.open('AETHER_MINE_CODE_STUDIO_V3',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('projects'))r.result.createObjectStore('projects',{keyPath:'id'});if(!r.result.objectStoreNames.contains('games'))r.result.createObjectStore('games',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve(db);};r.onerror=()=>reject(r.error||Error('Database error'));});}
+function getDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return;}const r=indexedDB.open('AETHER_MINE_CODE_STUDIO_V3',3);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('projects'))r.result.createObjectStore('projects',{keyPath:'id'});if(!r.result.objectStoreNames.contains('games'))r.result.createObjectStore('games',{keyPath:'id'});if(!r.result.objectStoreNames.contains('installedGames'))r.result.createObjectStore('installedGames',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve(db);};r.onerror=()=>reject(r.error||Error('Database error'));});}
 async function getAll(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('projects','readonly').objectStore('projects').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function saveRecord(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').add(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
 async function removeRecord(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 async function getGames(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('games','readonly').objectStore('games').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function putGame(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('games','readwrite');tx.objectStore('games').put(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Apply failed'));});}
+
+async function getInstalledGames(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('installedGames','readonly').objectStore('installedGames').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+async function saveInstalledGame(item){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
+async function deleteInstalledGame(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Delete failed'));});}
+let activeLibraryTab='main',installerGame=null,installerImageData='';
+function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।';renderGames();}
+function closeGameMenus(except){document.querySelectorAll('.game-menu').forEach(m=>{if(m!==except)m.classList.add('hidden');});}
+function openGameInstaller(game){installerGame=game;installerImageData='';$('installerGameName').value=game.name||'';$('installerIconPreview').innerHTML='<span>＋ GAME ICON</span>';$('installerStatus').textContent='গেমের তথ্য সংরক্ষণ করুন। স্বতন্ত্র PWA install করতে পরে প্রকাশিত game URL লাগবে।';$('gameLibrary').classList.add('hidden');$('gameInstaller').classList.remove('hidden');}
+function showGameAbout(item){const installed=item.pwaStatus==='installed';$('gameAboutTitle').textContent=item.name;$('gameAboutBody').innerHTML='';const rows=[['Game Name',item.name],['Saved Date',item.savedAt?new Date(item.savedAt).toLocaleDateString():'—'],['Saved Time',item.savedAt?new Date(item.savedAt).toLocaleTimeString():'—'],['PWA Status',installed?'Installed':'Not installed — PWA publish pending']];rows.forEach(([k,v])=>{const p=document.createElement('p');const b=document.createElement('strong');b.textContent=k+': ';p.append(b,document.createTextNode(v));$('gameAboutBody').appendChild(p);});$('gameAbout').classList.remove('hidden');}
+
 function makeId(){return 'project_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);}
 async function createProject(){
  const name=$('newProjectName').value.trim();if(!name){toast('Project name লিখুন');return;}
@@ -361,6 +423,30 @@ async function applyGame(){
 async function renderGames(){
  const root=$('gameList');root.innerHTML='';
  try{
+  if(activeLibraryTab==='dashboard'){
+   const items=await getInstalledGames();items.sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
+   if(!items.length){const e=document.createElement('div');e.className='game-empty';e.textContent='Dashboard এখন খালি। Main Applied থেকে একটি গেম বেছে Install অপশনে গিয়ে তথ্য প্রস্তুত করুন।';root.appendChild(e);return;}
+   items.forEach(item=>{
+    const card=document.createElement('div');card.className='game-card';
+    const ico=document.createElement('div');ico.className='game-icon';
+    if(item.iconData){const img=document.createElement('img');img.src=item.iconData;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:12px';ico.textContent='';ico.appendChild(img);}else ico.textContent='▶';
+    const info=document.createElement('div');info.className='game-card-info';
+    const name=document.createElement('div');name.className='game-card-name';name.textContent=item.name;
+    const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Game / App · Dashboard';
+    const status=document.createElement('div');status.className='dashboard-status';status.textContent=item.pwaStatus==='installed'?'PWA Installed':'PWA publish pending';
+    info.append(name,meta,status);
+    const open=document.createElement('button');open.className='vbtn blue';open.textContent='OPEN';open.addEventListener('click',async()=>{const games=await getGames();const game=games.find(g=>g.id===item.gameId);if(game)launchGame(game);else toast('মূল Applied Game পাওয়া যায়নি।');});
+    const wrap=document.createElement('div');wrap.className='game-menu-wrap';
+    const menuBtn=document.createElement('button');menuBtn.className='game-menu-button';menuBtn.type='button';menuBtn.textContent='⋮';menuBtn.setAttribute('aria-label','Game options');
+    const menu=document.createElement('div');menu.className='game-menu hidden';
+    const about=document.createElement('button');about.textContent='About';about.addEventListener('click',()=>{closeGameMenus();showGameAbout(item);});
+    const install=document.createElement('button');install.textContent=item.pwaStatus==='installed'?'Uninstall':'Install';install.addEventListener('click',()=>{closeGameMenus();toast('আলাদা PWA install/uninstall চালু করতে game publishing URL ও manifest প্রয়োজন।');});
+    menu.append(about,install);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
+    const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);
+    card.append(ico,info,actions);root.appendChild(card);
+   });
+   return;
+  }
   const games=await getGames();games.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
   if(!games.length){const e=document.createElement('div');e.className='game-empty';e.textContent='এখনও কোনো Game/App Apply করা হয়নি। Code Editor-এ গিয়ে Project name ও কোড দিয়ে Apply করুন।';root.appendChild(e);return;}
   games.forEach(g=>{
@@ -371,11 +457,18 @@ async function renderGames(){
    const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Game / App · Tap to open';
    info.append(name,meta);
    const open=document.createElement('button');open.className='vbtn blue';open.textContent='OPEN';open.addEventListener('click',()=>launchGame(g));
-   card.addEventListener('click',e=>{if(e.target!==open)launchGame(g);});
-   card.append(ico,info,open);root.appendChild(card);
+   const wrap=document.createElement('div');wrap.className='game-menu-wrap';
+   const menuBtn=document.createElement('button');menuBtn.className='game-menu-button';menuBtn.type='button';menuBtn.textContent='⋮';menuBtn.setAttribute('aria-label','Game options');
+   const menu=document.createElement('div');menu.className='game-menu hidden';
+   const install=document.createElement('button');install.textContent='Install';install.addEventListener('click',()=>{closeGameMenus();openGameInstaller(g);});
+   const del=document.createElement('button');del.textContent='Delete';del.addEventListener('click',async()=>{closeGameMenus();if(!confirm('"'+g.name+'" Delete করবেন?'))return;try{const d=db||await getDB();await new Promise((resolve,reject)=>{const tx=d.transaction(['games','installedGames'],'readwrite');tx.objectStore('games').delete(g.id);const req=tx.objectStore('installedGames').getAll();req.onsuccess=()=>req.result.filter(x=>x.gameId===g.id).forEach(x=>tx.objectStore('installedGames').delete(x.id));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});renderGames();toast('Game Delete হয়েছে');}catch(e){toast('Delete করা যায়নি');}});
+   menu.append(install,del);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
+   const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);
+   card.append(ico,info,actions);root.appendChild(card);
   });
  }catch(e){const x=document.createElement('div');x.className='game-empty';x.textContent='Game list পড়া যায়নি: '+(e.message||'Storage error');root.appendChild(x);}
 }
+
 function showSplash(caption){
  const splash=$('customSplash');
  if(!splash)return;
@@ -440,10 +533,37 @@ $('findOpen').addEventListener('click',()=>{$('findBar').classList.remove('hidde
 $('replaceOpen').addEventListener('click',()=>{$('findBar').classList.remove('hidden');$('replaceText').classList.remove('hidden');$('replaceAll').classList.remove('hidden');$('findText').focus();});
 $('findNext').addEventListener('click',findNext);$('replaceAll').addEventListener('click',replaceAll);
 $('findClose').addEventListener('click',()=>$('findBar').classList.add('hidden'));
-$('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.add('hidden');show('home');});
+$('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.add('hidden');$('gameInstaller').classList.add('hidden');show('home');});
  $('refreshGames').addEventListener('click',renderGames);
  $('gameExit').addEventListener('click',()=>{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});leaveGame();});
  $('gameRotate').addEventListener('click',rotateGame);
+
+ $('mainAppliedTab').addEventListener('click',()=>switchGameLibraryTab('main'));
+ $('dashboardTab').addEventListener('click',()=>switchGameLibraryTab('dashboard'));
+ $('installerBack').addEventListener('click',()=>{$('gameInstaller').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
+ $('chooseGameImage').addEventListener('click',()=>$('installGameImage').click());
+ $('installGameImage').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){toast('একটি ছবি নির্বাচন করুন');return;}
+  if(file.size>2*1024*1024){toast('ছবির আকার 2 MB-এর মধ্যে রাখুন');e.target.value='';return;}
+  const reader=new FileReader();reader.onload=()=>{installerImageData=String(reader.result||'');$('installerIconPreview').innerHTML='';const img=document.createElement('img');img.src=installerImageData;img.alt='Game icon preview';$('installerIconPreview').appendChild(img);};reader.readAsDataURL(file);
+ });
+ $('installGameConfirm').addEventListener('click',async()=>{
+  const name=$('installerGameName').value.trim();if(!name){toast('Game Name লিখুন');$('installerGameName').focus();return;}
+  if(!installerGame){toast('Applied Game পাওয়া যায়নি');return;}
+  try{
+   const item={id:'installed_'+installerGame.id,gameId:installerGame.id,name,iconData:installerImageData,savedAt:new Date().toISOString(),pwaStatus:'pending'};
+   await saveInstalledGame(item);
+   $('installerStatus').textContent='Game details Dashboard-এ সংরক্ষিত হয়েছে। এটি এখনো আলাদা Android PWA হিসেবে install হয়নি; প্রকাশিত game URL ও per-game manifest/service worker যুক্ত হলে Install for Mobile সক্রিয় হবে।';
+   $('installGameConfirm').textContent='SAVED TO DASHBOARD';
+   toast('Game details Dashboard-এ সংরক্ষিত');
+   setTimeout(()=>{$('gameInstaller').classList.add('hidden');$('gameLibrary').classList.remove('hidden');switchGameLibraryTab('dashboard');$('installGameConfirm').textContent='SAVE GAME DETAILS';},900);
+  }catch(e){toast('তথ্য সংরক্ষণ করা যায়নি: '+(e.message||'Storage error'));}
+ });
+ $('closeGameAbout').addEventListener('click',()=>$('gameAbout').classList.add('hidden'));
+ $('gameAbout').addEventListener('click',e=>{if(e.target===$('gameAbout'))$('gameAbout').classList.add('hidden');});
+ document.addEventListener('click',e=>{if(!e.target.closest('.game-menu-wrap'))closeGameMenus();});
+
  getDB().catch(()=>toast('Local storage চালু হয়নি; browser storage permission পরীক্ষা করুন.'));
  // PWA install prompt: supported browsers show the install button when available.
  let installPrompt=null;
