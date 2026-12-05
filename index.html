@@ -71,8 +71,8 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .project-strip{padding:7px 10px;background:#0b2036;border-bottom:1px solid #1d3d5b}
 .project-strip .dark-input{height:34px;font-size:11px}
 .editor-wrap{display:flex;flex:1;min-height:230px;height:calc(100dvh - 205px);overflow:hidden;background:var(--editor);border-bottom:1px solid #203c58}
-#lineNumbers{flex:0 0 38px;width:38px;margin:0;padding:10px 7px 18px 0;overflow:hidden;text-align:right;white-space:pre;color:#6886a3;background:var(--gutter);border-right:1px solid #1d3853;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none}
-#codeInput{flex:1;min-width:0;width:0;height:100%;resize:none;border:0;outline:0;padding:10px 9px 18px;background:var(--editor);color:#dce9f7;caret-color:#fff;white-space:pre;overflow:auto;tab-size:2;wrap:off;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;-webkit-overflow-scrolling:touch}
+#lineNumbers{flex:0 0 42px;width:42px;min-height:0;margin:0;padding:10px 7px 18px 0;overflow:hidden;text-align:right;white-space:pre;color:#6886a3;background:var(--gutter);border-right:1px solid #1d3853;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none;pointer-events:none}
+#codeInput{flex:1;min-width:0;width:0;height:100%;min-height:0;resize:none;border:0;outline:0;padding:10px 9px 18px;background:var(--editor);color:#dce9f7;caret-color:#fff;white-space:pre;overflow:auto;tab-size:2;wrap:off;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;contain:layout style}
 #codeInput::placeholder{color:#647f9b}
 .editor-bottom{padding:7px 9px;background:#0a2037;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .editor-bottom .vbtn{font-size:10px;padding:7px 9px}
@@ -129,6 +129,14 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #updateNotice{position:fixed;z-index:9998;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:15px;border:1px solid #3b7198;border-radius:14px;background:#0b223b;color:#edf5ff;box-shadow:0 8px 30px #0008}
 #updateNotice p{margin:6px 0 12px;font-size:12px;line-height:1.5;color:#b8cde1}
 #updateNotice .btnrow{justify-content:flex-end}
+#gameFilesList{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.game-file-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #315675;border-radius:9px;background:#0a2037;color:#dce9f7;font-size:11px}
+.publisher-choice{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:18px;background:#020b14eF;color:#edf5ff}
+.publisher-choice-card{width:min(100%,420px);padding:20px;border:1px solid #426783;border-radius:18px;background:linear-gradient(150deg,#123858,#07182b);box-shadow:0 14px 40px #0009}
+.publisher-choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.publisher-choice-actions button{min-height:48px}
+.editor-large-note{font-size:10px;color:#9cb1c7;margin-left:auto}
+
 
 /* Game Library tabs, contextual menus and installer */
 .game-library-tabs{display:flex;gap:8px;margin:0 0 14px}
@@ -257,7 +265,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
       <button class="vbtn soft" id="applyCode">Apply</button>
       <button class="vbtn soft" id="backHub">Back</button>
       <span style="flex:1"></span>
-      <span style="font-size:9px;color:#91abc4">No auto code checking</span>
+      <span style="font-size:9px;color:#91abc4">No auto code checking · Large paste supported</span>
     </div>
     <div class="statusbar" id="editorStatus">Ready · Local editor</div>
   </section>
@@ -321,6 +329,27 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <button class="vbtn blue full" id="closeGameAbout">Close</button>
  </div>
 </div>
+<div id="gameFilesModal" class="game-about hidden" role="dialog" aria-modal="true">
+ <div class="game-about-card">
+  <h3 id="gameFilesTitle">Generated PWA Files</h3>
+  <p class="installer-note">এই Game-এর ZIP package Dashboard-এ সংরক্ষিত আছে।</p>
+  <div id="gameFilesList"></div>
+  <button class="vbtn blue full" id="downloadSavedGameZip">Download ZIP</button>
+  <button class="vbtn soft full" id="closeGameFiles" style="margin-top:8px">Close</button>
+ </div>
+</div>
+<div id="publisherChoice" class="publisher-choice hidden" role="dialog" aria-modal="true">
+ <div class="publisher-choice-card">
+  <div class="publisher-progress-logo">AETHER MINE</div>
+  <h3 style="margin:8px 0">Choose Publishing Method</h3>
+  <p style="font-size:12px;line-height:1.6;color:#b8cde1">PWA ZIP তৈরি ও Dashboard-এ সংরক্ষণ হয়েছে। এখন কোথায় প্রকাশ করতে চাও?</p>
+  <div class="publisher-choice-actions">
+   <button class="vbtn blue" id="publishWithMobile">With Mobile</button>
+   <button class="vbtn green" id="publishWithGithub">With GitHub</button>
+  </div>
+  <button class="vbtn soft full" id="closePublisherChoice" style="margin-top:10px">Later</button>
+ </div>
+</div>
 <div id="publisherProgress" class="hidden" role="status" aria-live="polite">
  <div class="publisher-progress-card" id="publisherProgressCard">
   <div class="publisher-progress-logo">AETHER MINE</div>
@@ -344,11 +373,19 @@ const show=(id)=>{['home','workspace','previewScreen'].forEach(x=>$(x).classList
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
 function setStatus(msg){$('editorStatus').textContent=msg;}
 function updateNumbers(){
- if(numberUpdateQueued)return;numberUpdateQueued=true;
+ if(numberUpdateQueued)return;
+ numberUpdateQueued=true;
  requestAnimationFrame(()=>{
   numberUpdateQueued=false;
-  const value=$('codeInput').value,count=Math.max(1,value.split('\\n').length);
-  if(count!==numberCacheCount){numberCacheCount=count;$('lineNumbers').textContent=Array.from({length:count},(_,i)=>i+1).join('\\n')+'\\n';}
+  const value=$('codeInput').value;
+  let count=1;
+  for(let i=0;i<value.length;i++)if(value.charCodeAt(i)===10)count++;
+  if(count!==numberCacheCount){
+   numberCacheCount=count;
+   const lines=new Array(count);
+   for(let i=0;i<count;i++)lines[i]=String(i+1);
+   $('lineNumbers').textContent=lines.join('\\n')+'\\n';
+  }
   $('lineNumbers').scrollTop=$('codeInput').scrollTop;
   $('lineStatus').textContent=count.toLocaleString()+' lines · '+value.length.toLocaleString()+' chars';
  });
@@ -370,7 +407,7 @@ async function putGame(p){const d=db||await getDB();return new Promise((resolve,
 async function getInstalledGames(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('installedGames','readonly').objectStore('installedGames').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function saveInstalledGame(item){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
 async function deleteInstalledGame(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Delete failed'));});}
-let activeLibraryTab='main',installerGame=null,installerImageData='';
+let activeLibraryTab='main',installerGame=null,installerImageData='',pendingPublishItem=null,pendingPublishFiles=null,pendingPublishBackend='',pendingPublishKey='';
 function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।';renderGames();}
 function closeGameMenus(except){document.querySelectorAll('.game-menu').forEach(m=>{if(m!==except)m.classList.add('hidden');});}
 function showPublisherProgress(message,done=false){
@@ -387,6 +424,19 @@ function showUninstallHelp(item){
  $('gameAbout').classList.remove('hidden');
 }
 function openGameInstaller(game){installerGame=game;installerImageData='';$('installerGameName').value=game.name||'';$('installerIconPreview').innerHTML='<span>＋ GAME ICON</span>';$('installerStatus').textContent='গেমের তথ্য সংরক্ষণ করুন। স্বতন্ত্র PWA install করতে পরে প্রকাশিত game URL লাগবে।';$('gameLibrary').classList.add('hidden');$('gameInstaller').classList.remove('hidden');}
+function showGameFiles(item){
+ $('gameFilesTitle').textContent='Files · '+item.name;
+ const root=$('gameFilesList');root.innerHTML='';
+ const names=item.packageFiles||['index.html','manifest.webmanifest','sw.js','icons/icon-192.png','icons/icon-512.png','README-BN.txt','.github/workflows/deploy-pages.yml'];
+ names.forEach(name=>{const row=document.createElement('div');row.className='game-file-row';const label=document.createElement('span');label.textContent=name;const state=document.createElement('span');state.textContent='✓';state.style.color='#16a875';row.append(label,state);root.appendChild(row);});
+ $('downloadSavedGameZip').disabled=!(item.zipBlob instanceof Blob);
+ $('downloadSavedGameZip').textContent=item.zipBlob instanceof Blob?'Download ZIP':'ZIP not stored in this Dashboard record';
+ $('downloadSavedGameZip').onclick=()=>{
+  if(!(item.zipBlob instanceof Blob)){toast('এই পুরোনো রেকর্ডে ZIP নেই। নতুন করে Generate করো।');return;}
+  const url=URL.createObjectURL(item.zipBlob),a=document.createElement('a');a.href=url;a.download=(item.slug||'game')+'-AETHER-MINE-PWA.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ };
+ $('gameFilesModal').classList.remove('hidden');
+}
 function showGameAbout(item){$('gameAboutTitle').textContent=item.name;$('gameAboutBody').innerHTML='';const rows=[['Game Name',item.name],['Description',item.description||'—'],['Developer Gmail',item.email||'Not provided'],['Saved Date',item.savedAt?new Date(item.savedAt).toLocaleDateString():'—'],['Saved Time',item.savedAt?new Date(item.savedAt).toLocaleTimeString():'—'],['Publishing Status',item.pwaUrl?'Published':'Package ready — publish required'],['PWA Install Status','Browser does not expose a reliable cross-browser installed/uninstalled status here. Open the Game URL to install or manage it.'],['Game URL',item.pwaUrl||item.suggestedUrl||'—']];rows.forEach(([k,v])=>{const p=document.createElement('p');const b=document.createElement('strong');b.textContent=k+': ';p.append(b,document.createTextNode(v));$('gameAboutBody').appendChild(p);});$('gameAbout').classList.remove('hidden');}
 function slugifyGameName(name){
  return name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -473,18 +523,51 @@ async function exportGamePwaPackage(item){
  };
  const gameVersion=(item.game&&item.game.updatedAt?String(item.game.updatedAt).replace(/[^0-9]/g,'').slice(-12):'v1');
  const gameSw=`const CACHE='aether-game-${item.slug}-${gameVersion}';const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(CORE.map(async p=>{try{const r=await fetch(p);if(r.ok)await c.put(p,r)}catch(_){}})})()));self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('aether-game-${item.slug}-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const c=await caches.open(CACHE);c.put(e.request,r.clone())}return r}catch(_){return(await caches.match(e.request))||(await caches.match('./index.html'))}})())});`;
- const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: your game with AETHER MINE startup screen and install prompt\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- icons/: 192px and 512px PNG icons\\n\\nPUBLISH STEPS (GitHub Pages):\\n1. Extract this ZIP.\\n2. In your public GitHub Pages repository, create folder: games/${item.slug}/\\n3. Upload all files and the icons folder into that folder.\\n4. Commit and wait for GitHub Pages Deploy to finish.\\n5. Open: ${item.suggestedUrl}\\n6. In Chrome, use Install Game or menu > Install app.\\n\\nOffline note: the app shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\n\\nDeveloper contact: Not published in this public package.\\n`;
+ const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: game with AETHER MINE startup screen\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- icons/icon-192.png and icons/icon-512.png\\n- .github/workflows/deploy-pages.yml: GitHub Pages deployment workflow\\n\\nWITH GITHUB (manual sign-in required):\\n1. Create a new repository on GitHub and sign in.\\n2. Extract this ZIP and upload ALL contents, including the hidden .github folder, to the repository root.\\n3. Commit the files.\\n4. In Settings > Pages, select GitHub Actions if it is not already selected.\\n5. Wait for Actions > Deploy Game PWA to finish.\\n6. Open https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ and install from Chrome.\\n\\nWITH MOBILE: use the AETHER MINE Publisher Worker from the Installer page. Enter its HTTPS URL and Publisher Access Key, then choose With Mobile.\\n\\nOffline note: the shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\nDeveloper contact is not published in this public package.\\n`;
+ const workflow=`name: Deploy Game PWA
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+`;;
  const files=[
   {name:'index.html',data:makeGamePwaHtml(item.game)},
   {name:'manifest.webmanifest',data:JSON.stringify(manifest,null,2)},
   {name:'sw.js',data:gameSw},
   {name:'icons/icon-192.png',data:icon192},
   {name:'icons/icon-512.png',data:icon512},
-  {name:'README-BN.txt',data:readme}
+  {name:'README-BN.txt',data:readme},
+  {name:'.github/workflows/deploy-pages.yml',data:workflow}
  ];
- const blob=makeZip(files),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const blob=makeZip(files);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=item.slug+'-AETHER-MINE-PWA.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- return files;
+ return {files,zipBlob:blob};
 }
 function bytesToBase64(bytes){
  let binary='';const chunk=0x8000;
@@ -605,7 +688,9 @@ async function renderGames(){
     const uninstallHelp=document.createElement('button');uninstallHelp.textContent='Uninstall Help';uninstallHelp.addEventListener('click',()=>{closeGameMenus();showUninstallHelp(item);});
     const setUrl=document.createElement('button');setUrl.textContent='Set Published URL';setUrl.addEventListener('click',async()=>{closeGameMenus();const entered=prompt('Deploy শেষ হলে গেমের HTTPS URL দিন:',item.pwaUrl||item.suggestedUrl||'');if(entered===null)return;try{const u=new URL(entered.trim());if(u.protocol!=='https:')throw Error();item.pwaUrl=u.href;await saveInstalledGame(item);renderGames();toast('Published URL Dashboard-এ সংরক্ষিত');}catch(e){toast('সঠিক HTTPS URL দিন');}});
     const remove=document.createElement('button');remove.textContent='Remove from Dashboard';remove.addEventListener('click',async()=>{closeGameMenus();if(!confirm('এই গেমের Dashboard তথ্য সরাবেন?'))return;await deleteInstalledGame(item.id);renderGames();toast('Dashboard তথ্য সরানো হয়েছে। ফোনে ইনস্টল করা PWA আলাদাভাবে App Info / Browser settings থেকে uninstall করতে হবে।');});
-    menu.append(about,openPwa,uninstallHelp,setUrl,remove);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
+    const filesShow=document.createElement('button');filesShow.textContent='File Show';filesShow.addEventListener('click',()=>{closeGameMenus();showGameFiles(item);});
+    const installAgain=document.createElement('button');installAgain.textContent='Install Again';installAgain.addEventListener('click',()=>{closeGameMenus();if(item.pwaUrl)window.open(item.pwaUrl,'_blank','noopener');else toast('প্রথমে With Mobile বা With GitHub দিয়ে Game publish করুন।');});
+    menu.append(about,openPwa,installAgain,filesShow,uninstallHelp,setUrl,remove);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
     const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);
     card.append(ico,info,actions);root.appendChild(card);
    });
@@ -664,7 +749,16 @@ async function rotateGame(){
   else toast('এই Browser-এ orientation lock নেই। ফোন ঘুরিয়ে ব্যবহার করুন।');
  }catch(e){toast('Rotate করতে ফোনের Auto-rotate চালু করুন।');}
 }
-function runProject(p){if(!(p.html||'').trim()&&!(p.css||'').trim()&&!(p.js||'').trim()){toast('No updated');return;}lastPreview={...p};$('previewTitle').textContent=p.name||'Preview';$('previewFrame').srcdoc=buildDocument(p);show('previewScreen');}
+function runProject(p){
+ if(!(p.html||'').trim()&&!(p.css||'').trim()&&!(p.js||'').trim()){toast('No updated');return;}
+ lastPreview={...p};
+ $('previewTitle').textContent=p.name||'Preview';
+ show('previewScreen');
+ requestAnimationFrame(()=>{
+  try{$('previewFrame').srcdoc=buildDocument(p);}
+  catch(e){show('workspace');toast('Run করা যায়নি: '+(e.message||'Code/Memory error'));}
+ });
+}
 function runDraft(){readTab();runProject({name:$('activeProjectName').value.trim()||'Preview',...draft});}
 function copyCurrent(){readTab();const v=draft[activeTab];if(!v){toast('Copy করার মতো কোড নেই');return;}if(navigator.clipboard?.writeText){navigator.clipboard.writeText(v).then(()=>toast('Code copied')).catch(()=>fallbackCopy(v));}else fallbackCopy(v);}
 function fallbackCopy(v){const a=document.createElement('textarea');a.value=v;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Code copied');}catch(e){toast('Copy করা যায়নি');}a.remove();}
@@ -687,6 +781,16 @@ $('previewReload').addEventListener('click',()=>{if(lastPreview)$('previewFrame'
 $('applyCode').addEventListener('click',applyGame);
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('codeInput').addEventListener('input',()=>{readTab();updateNumbers();});
+$('codeInput').addEventListener('paste',e=>{
+ const text=e.clipboardData&&e.clipboardData.getData('text/plain');
+ if(typeof text!=='string')return;
+ e.preventDefault();
+ const el=$('codeInput'),start=el.selectionStart,end=el.selectionEnd;
+ el.setRangeText(text,start,end,'end');
+ readTab();
+ updateNumbers();
+ setStatus('Paste complete · '+text.length.toLocaleString()+' characters added');
+});
 $('codeInput').addEventListener('scroll',()=>$('lineNumbers').scrollTop=$('codeInput').scrollTop);
 $('codeInput').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target,s=el.selectionStart,en=el.selectionEnd;el.setRangeText('  ',s,en,'end');readTab();updateNumbers();}});
 $('zoomIn').addEventListener('click',()=>{fontSize=Math.min(28,fontSize+1);$('codeInput').style.fontSize=fontSize+'px';$('lineNumbers').style.fontSize=fontSize+'px';});
