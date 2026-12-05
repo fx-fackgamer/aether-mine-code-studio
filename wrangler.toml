@@ -1,0 +1,10 @@
+name = "aether-mine-pwa-publisher"
+main = "publisher-worker.js"
+compatibility_date = "2026-12-04"
+
+[vars]
+GITHUB_OWNER = "fx-fackgamer"
+GITHUB_REPO = "aether-mine-code-studio"
+GITHUB_BRANCH = "main"
+PAGES_BASE_URL = "https://fx-fackgamer.github.io/aether-mine-code-studio"
+ALLOWED_ORIGIN = "https://fx-fackgamer.github.io"
