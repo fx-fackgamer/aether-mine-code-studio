@@ -1,0 +1,77 @@
+AETHER MINE — PWA GAME PUBLISHER (FINAL PHASE 1)
+================================================
+
+WHAT THIS PACKAGE BUILDS
+- Main site: Start Game -> Main Applied / Dashboard.
+- Main Applied: each applied game has ⋮ -> Install / Delete.
+- Game Installer: Gallery icon, Game Name, description, optional developer email.
+- Individual PWA package: index.html, manifest.webmanifest, sw.js, 192/512 icons.
+- Publisher Worker: validates uploads and commits each game to games/<slug>/
+  in the configured GitHub Pages repository.
+- Dashboard: About, published URL, open/install page, remove Dashboard record.
+- Generated game PWA has AETHER MINE loading screen, install instructions and offline cache.
+
+IMPORTANT TECHNICAL LIMITS
+1. A website cannot silently install a PWA. User opens the individual HTTPS game URL
+   and accepts the browser's Install app / Add to Home screen prompt.
+2. A website cannot force-uninstall another installed PWA. Dashboard can open the game
+   page and explain how to uninstall from Android App Info / browser settings.
+3. Browsers do not provide a reliable cross-browser installed/uninstalled status for
+   arbitrary PWA URLs. Dashboard therefore reports Published / URL available, not a
+   false Installed state.
+4. Offline play works for same-origin files already cached. Remote scripts, APIs,
+   multiplayer servers and external assets may still require internet.
+5. Game performance depends on the submitted HTML/CSS/JS and device capabilities.
+6. GitHub Pages repository is public, so published game source files are public.
+
+FILES
+- index.html: replace the main website's root index.html with this file.
+- publisher-worker.js: paste into the new Cloudflare Worker.
+- wrangler.toml: configuration reference (the Dashboard variables below are equivalent).
+- PWA-PUBLISHER-SETUP-BN.txt: this setup guide.
+- manifest.webmanifest, sw.js, robots.txt, sitemap.xml, icons/: main site support files.
+
+CLOUDFLARE WORKER
+Worker name: aether-mine-pwa-publisher
+1. Cloudflare -> Workers & Pages -> Create -> Worker.
+2. Set the name exactly as above. Deploy the starter Worker.
+3. Open Edit Code, replace all code with publisher-worker.js, Save and Deploy.
+4. Worker -> Settings -> Variables and Secrets -> add Variables:
+   GITHUB_OWNER = fx-fackgamer
+   GITHUB_REPO = aether-mine-code-studio
+   GITHUB_BRANCH = main
+   PAGES_BASE_URL = https://fx-fackgamer.github.io/aether-mine-code-studio
+   ALLOWED_ORIGIN = https://fx-fackgamer.github.io
+5. Add these as Secrets (not plain variables):
+   GITHUB_TOKEN = GitHub fine-grained token, repository access limited to
+                  aether-mine-code-studio, Contents Read and write, Metadata Read-only.
+   PUBLISHER_ACCESS_KEY = create a long random password/key (at least 32 characters).
+   Keep both secrets private. Never paste either into index.html, GitHub, or chat.
+6. Save and Deploy again. Check: https://<your-worker-subdomain>.workers.dev/health
+   Expected JSON includes ok:true and service AETHER MINE PWA Game Publisher.
+
+MAIN WEBSITE
+1. Replace root index.html in fx-fackgamer/aether-mine-code-studio with this package's index.html.
+2. Keep the current manifest.webmanifest, sw.js, robots.txt, sitemap.xml and icons.
+3. Commit and wait for GitHub Actions / Pages Deploy to succeed.
+4. Open https://fx-fackgamer.github.io/aether-mine-code-studio/
+5. Start Game -> Main Applied -> ⋮ -> Install.
+6. In Game Installer enter the Worker URL and the PUBLISHER_ACCESS_KEY secret.
+   Do NOT enter the GitHub token. Choose a gallery icon and confirm game name.
+7. Tap GENERATE PWA & PUBLISH GAME. The worker commits to games/<slug>/.
+8. Wait for the main repository's GitHub Pages deployment to finish. Then open the
+   published URL shown in Dashboard and install from the game page's Install Game button
+   or browser menu.
+
+PUBLISHER API
+GET  /health   public health check
+POST /publish  requires Origin allowlist + Authorization: Bearer <PUBLISHER_ACCESS_KEY>
+The Worker never returns or exposes the GitHub token. The browser does not store the
+Publisher Access Key; it is cleared from the form after each publish attempt.
+
+BACKUP / MANUAL PUBLISH
+The website also downloads a ZIP backup. If automatic publishing is unavailable,
+extract the ZIP and upload its contents to games/<slug>/ in the same GitHub Pages repo.
+
+OLD APK WORKER
+This PWA Publisher is separate. Do not change, delete, or reuse the old APK Worker.
