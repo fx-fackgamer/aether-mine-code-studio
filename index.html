@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.3">
+<meta name="aether-app-version" content="1.0.4">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -70,7 +70,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .tab.active{background:#2678b4;color:#fff}
 .project-strip{padding:7px 10px;background:#0b2036;border-bottom:1px solid #1d3d5b}
 .project-strip .dark-input{height:34px;font-size:11px}
-.editor-wrap{display:flex;flex:1;min-height:230px;height:calc(100dvh - 205px);overflow:hidden;background:var(--editor);border-bottom:1px solid #203c58}
+.editor-wrap{display:flex;flex:1 1 auto;min-height:42vh;height:calc(100dvh - 165px);overflow:hidden;background:var(--editor);border-bottom:1px solid #203c58}
 #lineNumbers{flex:0 0 42px;width:42px;min-height:0;margin:0;padding:10px 7px 18px 0;overflow:hidden;text-align:right;white-space:pre;color:#6886a3;background:var(--gutter);border-right:1px solid #1d3853;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none;pointer-events:none}
 #codeInput{flex:1;min-width:0;width:0;height:100%;min-height:0;resize:none;border:0;outline:0;padding:10px 9px 18px;background:var(--editor);color:#dce9f7;caret-color:#fff;white-space:pre;overflow:auto;tab-size:2;wrap:off;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;contain:layout style}
 #codeInput::placeholder{color:#647f9b}
@@ -96,8 +96,8 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #findBar{display:flex;gap:5px;padding:6px 9px;background:#102b48;border-top:1px solid #244563}
 #findBar input{min-width:0;flex:1}
-#editorPanel.fullscreen-editor{position:fixed;inset:0;z-index:25;margin:0}
-#editorPanel.fullscreen-editor .editor-wrap{height:auto;flex:1}
+#editorPanel.fullscreen-editor{position:fixed;inset:0;z-index:999;margin:0;height:100dvh;min-height:0;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#editorPanel.fullscreen-editor .editor-wrap{height:auto;min-height:0;flex:1 1 auto}
 
 #gameLibrary{position:fixed;inset:0;z-index:40;overflow:auto;background:linear-gradient(160deg,#07182b,#102f4d);color:#edf5ff;padding:18px 12px 28px}
 .game-library-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
@@ -384,7 +384,7 @@ function updateNumbers(){
    numberCacheCount=count;
    const lines=new Array(count);
    for(let i=0;i<count;i++)lines[i]=String(i+1);
-   $('lineNumbers').textContent=lines.join('\\n')+'\\n';
+   $('lineNumbers').textContent=lines.join('\n')+'\n';
   }
   $('lineNumbers').scrollTop=$('codeInput').scrollTop;
   $('lineStatus').textContent=count.toLocaleString()+' lines · '+value.length.toLocaleString()+' chars';
@@ -781,16 +781,7 @@ $('previewReload').addEventListener('click',()=>{if(lastPreview)$('previewFrame'
 $('applyCode').addEventListener('click',applyGame);
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('codeInput').addEventListener('input',()=>{readTab();updateNumbers();});
-$('codeInput').addEventListener('paste',e=>{
- const text=e.clipboardData&&e.clipboardData.getData('text/plain');
- if(typeof text!=='string')return;
- e.preventDefault();
- const el=$('codeInput'),start=el.selectionStart,end=el.selectionEnd;
- el.setRangeText(text,start,end,'end');
- readTab();
- updateNumbers();
- setStatus('Paste complete · '+text.length.toLocaleString()+' characters added');
-});
+// Use native browser paste; the input handler captures the complete pasted value.
 $('codeInput').addEventListener('scroll',()=>$('lineNumbers').scrollTop=$('codeInput').scrollTop);
 $('codeInput').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target,s=el.selectionStart,en=el.selectionEnd;el.setRangeText('  ',s,en,'end');readTab();updateNumbers();}});
 $('zoomIn').addEventListener('click',()=>{fontSize=Math.min(28,fontSize+1);$('codeInput').style.fontSize=fontSize+'px';$('lineNumbers').style.fontSize=fontSize+'px';});
