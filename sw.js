@@ -1,7 +1,7 @@
 /* AETHER MINE CODE STUDIO V3 — PWA service worker
    A new worker waits until the user selects Update Now.
 */
-const CACHE_NAME = 'aether-mine-code-studio-v3-v4';
+const CACHE_NAME = 'aether-mine-code-studio-v3-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

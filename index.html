@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.4">
+<meta name="aether-app-version" content="1.0.5">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -378,8 +378,8 @@ function updateNumbers(){
  requestAnimationFrame(()=>{
   numberUpdateQueued=false;
   const value=$('codeInput').value;
-  let count=1;
-  for(let i=0;i<value.length;i++)if(value.charCodeAt(i)===10)count++;
+  let count=1,pos=-1;
+  while((pos=value.indexOf('\n',pos+1))!==-1)count++;
   if(count!==numberCacheCount){
    numberCacheCount=count;
    const lines=new Array(count);
@@ -642,8 +642,8 @@ function loadProject(p){
  toast('সংরক্ষিত কোড Editor-এ এসেছে। নতুন নামে Save করুন।');
 }
 function buildDocument(src){
- let html=(src.html||'').trim(),css=src.css||'',js=src.js||'';
- if(!html)html='<!doctype html><html><head></head><body></body></html>';
+ let html=String(src.html??''),css=String(src.css??''),js=String(src.js??'');
+ if(!html.trim())html='<!doctype html><html><head></head><body></body></html>';
  const viewport='<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">';
  const style=css?'<style>\n'+css+'\n</style>':'';
  const isModule=/\b(import\s+(?:[\w*{]|['"])|export\s+(?:default|const|let|var|function|class|\{|\*))/.test(js);
@@ -781,7 +781,30 @@ $('previewReload').addEventListener('click',()=>{if(lastPreview)$('previewFrame'
 $('applyCode').addEventListener('click',applyGame);
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('codeInput').addEventListener('input',()=>{readTab();updateNumbers();});
-// Use native browser paste; the input handler captures the complete pasted value.
+// Large-code paste: insert the complete plain-text clipboard payload without a custom size limit.
+$('codeInput').addEventListener('paste',e=>{
+ const clip=e.clipboardData||window.clipboardData;
+ if(!clip)return;
+ let pasted='';
+ try{pasted=clip.getData('text/plain');}catch(error){return;}
+ if(typeof pasted!=='string'||pasted.length===0)return;
+ e.preventDefault();
+ const el=$('codeInput'),start=el.selectionStart,end=el.selectionEnd,before=el.value;
+ const normalized=pasted.replace(/\r\n?/g,'\n');
+ try{el.setRangeText(normalized,start,end,'end');}
+ catch(error){
+  el.value=before.slice(0,start)+normalized+before.slice(end);
+  const caret=start+normalized.length;el.setSelectionRange(caret,caret);
+ }
+ el.dispatchEvent(new Event('input',{bubbles:true}));
+ requestAnimationFrame(()=>{
+  const expected=normalized.length;
+  const inserted=el.value.length-(before.length-(end-start));
+  let lines=1;for(let i=0;i<el.value.length;i++)if(el.value.charCodeAt(i)===10)lines++;
+  if(inserted===expected)setStatus('Paste complete · '+lines.toLocaleString()+' total lines · '+inserted.toLocaleString()+' characters added');
+  else setStatus('Paste warning · expected '+expected.toLocaleString()+' characters, inserted '+inserted.toLocaleString());
+ });
+});
 $('codeInput').addEventListener('scroll',()=>$('lineNumbers').scrollTop=$('codeInput').scrollTop);
 $('codeInput').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target,s=el.selectionStart,en=el.selectionEnd;el.setRangeText('  ',s,en,'end');readTab();updateNumbers();}});
 $('zoomIn').addEventListener('click',()=>{fontSize=Math.min(28,fontSize+1);$('codeInput').style.fontSize=fontSize+'px';$('lineNumbers').style.fontSize=fontSize+'px';});
