@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.5">
+<meta name="aether-app-version" content="1.0.6">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -89,9 +89,12 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .project-actions .vbtn{padding:7px 8px}
 .empty{padding:26px 14px;text-align:center;border:1px dashed #3b5c79;border-radius:10px;color:#a6bbcf;font-size:12px}
 #previewScreen{position:fixed;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column}
-.preview-head{height:45px;flex:0 0 45px;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#0a2037;color:#fff}
+.preview-head{min-height:45px;flex:0 0 45px;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#0a2037;color:#fff}
 .preview-head strong{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#previewFrame{border:0;width:100%;height:calc(100% - 45px);background:#fff}
+#previewState{flex:0 0 auto;padding:5px 9px;background:#eaf3fb;color:#25445f;font:11px/1.4 system-ui;white-space:normal}
+#previewState.error{background:#fff0f0;color:#9e2020}
+#previewFrame{border:0;width:100%;flex:1 1 auto;min-height:0;background:#fff}
+.preview-head .vbtn{white-space:nowrap}
 #toast{position:fixed;z-index:60;bottom:22px;left:50%;transform:translate(-50%,18px);max-width:90%;padding:10px 14px;border-radius:8px;background:#e8f2fc;color:#102a43;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 4px 18px #0004;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #findBar{display:flex;gap:5px;padding:6px 9px;background:#102b48;border-top:1px solid #244563}
@@ -286,6 +289,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
     <strong id="previewTitle">Preview</strong>
     <button class="vbtn soft" id="previewReload">Reload</button>
   </header>
+  <div id="previewState" role="status" aria-live="polite">Preview প্রস্তুত হচ্ছে…</div>
   <iframe id="previewFrame" title="Code preview" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking"></iframe>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -368,7 +372,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 'use strict';
 const $=id=>document.getElementById(id);
 const tabs=['html','css','js'];
-let activeTab='html',draft={html:'',css:'',js:''},fontSize=12,db=null,lastPreview=null,toastTimer=null,returnFromProjects='hub',numberCacheCount=0,numberUpdateQueued=false;
+let activeTab='html',draft={html:'',css:'',js:''},fontSize=12,db=null,lastPreview=null,toastTimer=null,returnFromProjects='hub',numberCacheCount=0,numberUpdateQueued=false,previewRunId='';
 const show=(id)=>{['home','workspace','previewScreen'].forEach(x=>$(x).classList.toggle('hidden',x!==id));};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
 function setStatus(msg){$('editorStatus').textContent=msg;}
@@ -562,7 +566,9 @@ jobs:
   {name:'icons/icon-192.png',data:icon192},
   {name:'icons/icon-512.png',data:icon512},
   {name:'README-BN.txt',data:readme},
-  {name:'.github/workflows/deploy-pages.yml',data:workflow}
+  {name:'.github/workflows/deploy-pages.yml',data:workflow},
+  {name:'WORKFLOW-DEPLOY-PAGES-COPY.yml',data:workflow},
+  {name:'WORKFLOW-SETUP-BN.txt',data:'গুরুত্বপূর্ণ: Android File Manager অনেক সময় .github নামের Hidden Folder দেখায় না। ZIP-এর ভিতরে আসল Workflow এই ঠিকানায় আছে: .github/workflows/deploy-pages.yml\n\nRoot folder-এ WORKFLOW-DEPLOY-PAGES-COPY.yml নামে দৃশ্যমান কপি রাখা হয়েছে। যদি Extract করার পর .github folder না দেখায়, GitHub repository-তে Add file > Create new file নির্বাচন করে ফাইলের নাম দিন .github/workflows/deploy-pages.yml এবং দৃশ্যমান কপির সম্পূর্ণ YAML content বসিয়ে Commit করুন।\n\nতারপর GitHub > Actions-এ Deploy Game PWA workflow চালু হয়েছে কি না দেখুন। Settings > Pages-এ Source হিসেবে GitHub Actions নির্বাচন করুন।'}
  ];
  const blob=makeZip(files);
  const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -641,17 +647,26 @@ function loadProject(p){
  setStatus('Loaded: '+p.name+' · পরিবর্তনের পর নতুন Project name দিয়ে Save করুন');
  toast('সংরক্ষিত কোড Editor-এ এসেছে। নতুন নামে Save করুন।');
 }
-function buildDocument(src){
+function buildDocument(src,runId){
  let html=String(src.html??''),css=String(src.css??''),js=String(src.js??'');
  if(!html.trim())html='<!doctype html><html><head></head><body></body></html>';
  const viewport='<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">';
- const style=css?'<style>\n'+css+'\n</style>':'';
+ const safeCss=css.replace(/<\/style/gi,'<\\/style');
+ const style=css?'<style>\n'+safeCss+'\n</style>':'';
  const isModule=/\b(import\s+(?:[\w*{]|['"])|export\s+(?:default|const|let|var|function|class|\{|\*))/.test(js);
- const script=js?'<script'+(isModule?' type="module"':'')+'>\n'+js+'\n<\/script>':'';
- if(/<head[\s>]/i.test(html)){if(/<\/head>/i.test(html))html=html.replace(/<\/head>/i,viewport+style+'</head>');else html=html.replace(/<head([^>]*)>/i,'<head$1>'+viewport+style);}
- else if(/<html[\s>]/i.test(html))html=html.replace(/<html([^>]*)>/i,'<html$1><head>'+viewport+style+'</head>');
- else html='<!doctype html><html><head>'+viewport+style+'</head><body>'+html+'</body></html>';
- if(script){if(/<\/body>/i.test(html))html=html.replace(/<\/body>/i,script+'</body>');else html+=script;}
+ const safeJs=js.replace(/<\/script/gi,'<\\/script');
+ const script=js?'<script'+(isModule?' type="module"':'')+'>\n'+safeJs+'\n<\/script>':'';
+ // Normalize fragments into a complete document while preserving a supplied full HTML document.
+ if(!/<html[\s>]/i.test(html))html='<!doctype html><html><head></head><body>'+html+'</body></html>';
+ if(!/<head[\s>]/i.test(html))html=html.replace(/<html([^>]*)>/i,'<html$1><head></head>');
+ if(!/<body[\s>]/i.test(html))html=html.replace(/<\/html>/i,'<body></body></html>');
+ const headInsert=viewport+style;
+ if(/<\/head>/i.test(html))html=html.replace(/<\/head>/i,headInsert+'</head>');
+ else html=html.replace(/<head([^>]*)>/i,'<head$1>'+headInsert);
+ // Diagnostics are installed before user scripts so synchronous and asynchronous failures are caught.
+ const diagnostic=`<script>(function(){var id=${JSON.stringify(runId||'')};function send(type,message,stack){try{parent.postMessage({__aetherPreview:true,id:id,type:type,message:String(message||'Unknown error'),stack:String(stack||'')},'*')}catch(e){}}window.addEventListener('error',function(e){send('error',e.message||'Script error',e.error&&e.error.stack||((e.filename||'')+':'+(e.lineno||''))) });window.addEventListener('unhandledrejection',function(e){var r=e.reason;send('rejection',r&&r.message||r,r&&r.stack||'')});var old=console.error;console.error=function(){var a=[].slice.call(arguments);send('console',a.map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' '));if(old)old.apply(console,a)};document.addEventListener('DOMContentLoaded',function(){send('ready','Preview চালু হয়েছে','')},{once:true});})();<\/script>`;
+ html=html.replace(/<head([^>]*)>/i,'<head$1>'+diagnostic);
+ if(script){if(/<\/body>/i.test(html))html=html.replace(/<\/body>/i,script+'</body>');else html=html.replace(/<\/html>/i,script+'</html>');}
  return html;
 }
 async function applyGame(){
@@ -749,13 +764,22 @@ async function rotateGame(){
   else toast('এই Browser-এ orientation lock নেই। ফোন ঘুরিয়ে ব্যবহার করুন।');
  }catch(e){toast('Rotate করতে ফোনের Auto-rotate চালু করুন।');}
 }
+function setPreviewState(message,isError){const el=$('previewState');el.textContent=message;el.classList.toggle('error',!!isError);}
+function receivePreviewMessage(event){
+ const frame=$('previewFrame');if(event.source!==frame.contentWindow)return;
+ const d=event.data;if(!d||d.__aetherPreview!==true||d.id!==previewRunId)return;
+ if(d.type==='ready'){setPreviewState('✓ '+(lastPreview?.name||'Preview')+' চালু হয়েছে · Runtime error হলে এখানে দেখাবে',false);return;}
+ const label=d.type==='rejection'?'Promise Error':d.type==='console'?'Console Error':'Runtime Error';
+ const detail=(d.message||'Unknown error')+(d.stack?'\n'+d.stack:'');
+ setPreviewState('⚠ '+label+': '+detail,true);
+}
+window.addEventListener('message',receivePreviewMessage);
 function runProject(p){
  if(!(p.html||'').trim()&&!(p.css||'').trim()&&!(p.js||'').trim()){toast('No updated');return;}
- lastPreview={...p};
- $('previewTitle').textContent=p.name||'Preview';
- show('previewScreen');
+ lastPreview={...p};previewRunId='aether-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ $('previewTitle').textContent=p.name||'Preview';setPreviewState('⏳ Code চালানো হচ্ছে…',false);show('previewScreen');
  requestAnimationFrame(()=>{
-  try{$('previewFrame').srcdoc=buildDocument(p);}
+  try{$('previewFrame').srcdoc=buildDocument(p,previewRunId);}
   catch(e){show('workspace');toast('Run করা যায়নি: '+(e.message||'Code/Memory error'));}
  });
 }
@@ -777,7 +801,7 @@ $('projectsFromEditor').addEventListener('click',()=>{readTab();showProjects('ed
 $('saveCode').addEventListener('click',saveProject);
 $('runCode').addEventListener('click',runDraft);
 $('previewBack').addEventListener('click',()=>show('workspace'));
-$('previewReload').addEventListener('click',()=>{if(lastPreview)$('previewFrame').srcdoc=buildDocument(lastPreview);});
+$('previewReload').addEventListener('click',()=>{if(lastPreview)runProject(lastPreview);});
 $('applyCode').addEventListener('click',applyGame);
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('codeInput').addEventListener('input',()=>{readTab();updateNumbers();});
