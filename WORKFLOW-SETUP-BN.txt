@@ -1,0 +1,17 @@
+AETHER MINE — GitHub Pages Workflow সহায়িকা
+
+এই ZIP-এ আসল GitHub Actions workflow আছে:
+.github/workflows/deploy-pages.yml
+
+Android-এর কিছু File Manager dot দিয়ে শুরু হওয়া .github ফোল্ডারকে Hidden হিসেবে লুকিয়ে রাখে। তাই একই YAML-এর একটি দৃশ্যমান কপি WORKFLOW-DEPLOY-PAGES-COPY.yml নামে Root folder-এ রাখা হয়েছে।
+
+যদি Extract করার পর .github ফোল্ডার দেখা না যায়:
+1. GitHub repository খুলুন।
+2. Add file > Create new file নির্বাচন করুন।
+3. ফাইলের নাম দিন: .github/workflows/deploy-pages.yml
+4. WORKFLOW-DEPLOY-PAGES-COPY.yml ফাইলের সম্পূর্ণ লেখা কপি করে নতুন ফাইলে বসান।
+5. Commit changes করুন।
+6. Actions ট্যাবে Deploy AETHER MINE PWA Publisher workflow সফল হয়েছে কি না দেখুন।
+7. Settings > Pages > Build and deployment > Source-এ GitHub Actions নির্বাচন করুন।
+
+ZIP-এর ভিতরের আসল Hidden workflow সরানো হয়নি। দৃশ্যমান কপিটি শুধু বিকল্প হিসেবে রাখা হয়েছে।
