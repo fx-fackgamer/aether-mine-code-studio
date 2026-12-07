@@ -17,3 +17,8 @@ With GitHub বোতাম GitHub-এর New Repository পেজ খোলে�
 
 পুরোনো ফিচার:
 Code Editor, Project Manager, Preview, Main Applied, Dashboard, PWA Installer এবং offline PWA।
+
+
+UPDATE 1.0.6: Large-code preview diagnostics and GitHub Pages workflow visibility copy are included in this release. The actual workflow remains at .github/workflows/deploy-pages.yml.
+
+Workflow note (Update 1.0.6): The GitHub Pages workflow is included at .github/workflows/deploy-pages.yml. Some Android file managers hide dot-prefixed folders; use WORKFLOW-SETUP-BN.txt and the visible WORKFLOW-DEPLOY-PAGES-COPY.yml copy if needed.

@@ -75,3 +75,12 @@ extract the ZIP and upload its contents to games/<slug>/ in the same GitHub Page
 
 OLD APK WORKER
 This PWA Publisher is separate. Do not change, delete, or reuse the old APK Worker.
+
+
+UPDATE 1.0.6: Large-code preview diagnostics and GitHub Pages workflow visibility copy are included in this release. The actual workflow remains at .github/workflows/deploy-pages.yml.
+
+UPDATE 1.0.6 — Run Preview ও Workflow
+- Preview-তে JavaScript Runtime Error, Promise Error এবং console.error দেখানো হয়।
+- বড় কোডের জন্য editor/paste flow-এ custom character limit যোগ করা হয়নি; বাস্তব সীমা ফোনের RAM ও Browser-এর ওপর নির্ভর করে।
+- GitHub Pages workflow: .github/workflows/deploy-pages.yml
+- Android File Manager .github লুকালে WORKFLOW-SETUP-BN.txt দেখুন।
