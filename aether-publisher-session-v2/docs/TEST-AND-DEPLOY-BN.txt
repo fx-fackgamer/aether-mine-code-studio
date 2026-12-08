@@ -1,0 +1,40 @@
+AETHER MINE PUBLISHER — নিরাপদ সেটআপ ও পরীক্ষার নির্দেশনা
+
+এই প্যাকেজে আছে:
+- worker/publisher-worker-v2-session-publisher.js : Session-authenticated Worker
+- generator/pwa-package-generator.js : Browser-side PWA package generator
+
+গুরুত্বপূর্ণ অবস্থা:
+1) Worker-এর JavaScript syntax check সফল।
+2) Static source review-এ /publish endpoint verified active account session চায় এবং Origin যাচাই করে।
+3) Worker GitHub API-তে games/<slug>/ ফোল্ডারে ছয়টি নির্দিষ্ট ফাইল commit করে।
+4) Generator browser Canvas দিয়ে icon-192.png ও icon-512.png তৈরি করে।
+5) Generator AETHER MINE launch splash যুক্ত index.html, manifest, service worker, README তৈরি করে।
+
+সীমাবদ্ধতা/পরীক্ষা বাকি:
+- এই প্যাকেজ তৈরি করার সময় live Cloudflare Worker-এ deploy করা হয়নি।
+- প্রকৃত GitHub publish test করা হয়নি; তার জন্য ব্যবহারকারীর Cloudflare secrets ও live Worker প্রয়োজন।
+- Google/Email auth end-to-end live test হয়নি।
+- Android PWA install ও launch test ব্যবহারকারীর ফোনে করতে হবে।
+- Rate limiting / abuse throttling এখনো Worker-এ যুক্ত নয়; production-এর আগে Cloudflare rate limiting/WAF rule যোগ করতে হবে।
+- /publish বর্তমানে verified active account session-এ অনুমতি দেয়; আলাদা publisher role/approval workflow এখনো নেই।
+- GitHub Pages deployment সম্পন্ন হতে কিছু সময় লাগতে পারে। Publish API success মানেই Pages সঙ্গে সঙ্গে live হবে না।
+
+Worker deploy করার আগে:
+1) বর্তমান Worker source backup রাখুন।
+2) এই Worker source-টি Cloudflare Editor-এ replace করুন কেবল review ও approval-এর পর।
+3) Production Variables: ALLOWED_ORIGIN, APP_URL, GITHUB_OWNER, GITHUB_REPO, GITHUB_BRANCH, PAGES_BASE_URL, GOOGLE_CLIENT_ID, EMAIL_FROM
+4) Production Secrets: GITHUB_TOKEN, RESEND_API_KEY
+5) D1 binding: DB -> aether-mine-accounts
+6) Deploy-এর পর GET /health পরীক্ষা করুন।
+
+Publish API:
+POST /publish
+Headers:
+  Origin: https://fx-fackgamer.github.io
+  Authorization: Bearer <session token>
+  Content-Type: application/json
+Body:
+  {"slug":"sample-game","name":"Sample Game","description":"Demo","files":[six generated files]}
+
+Session token auth response থেকে পাওয়া token। Token কখনো public HTML-এ hard-code করবেন না। Frontend-এ token নিরাপদভাবে session handling করে Authorization header-এ পাঠাতে হবে। Browser localStorage-এ দীর্ঘমেয়াদি token রাখার ঝুঁকি আছে; production frontend integration-এর আগে token storage strategy পর্যালোচনা করুন।
