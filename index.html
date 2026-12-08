@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.6">
+<meta name="aether-app-version" content="1.0.7">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -316,9 +316,17 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <input class="dark-input" id="installerDeveloperEmail" type="email" maxlength="120" placeholder="developer@gmail.com">
   <label class="small-label" for="installerBackendUrl">Game Publisher Backend URL</label>
   <input class="dark-input" id="installerBackendUrl" type="url" placeholder="https://aether-mine-pwa-publisher.YOUR-SUBDOMAIN.workers.dev" autocomplete="url">
-  <label class="small-label" for="installerAccessKey">Publisher Access Key (Cloudflare Secret)</label>
-  <input class="dark-input" id="installerAccessKey" type="password" maxlength="160" placeholder="Cloudflare-এ সেট করা PUBLISHER_ACCESS_KEY" autocomplete="off">
-  <p class="hint">এই Access Key শুধু Publish request-এর সময় পাঠানো হবে; ওয়েবসাইটে বা Local Storage-এ সংরক্ষণ করা হবে না।</p>
+  <div class="installer-status" id="publisherAccountState" style="margin-top:12px">Account: Sign in প্রয়োজন। Google দিয়ে নতুন account তৈরি বা Username/Email দিয়ে login করুন।</div>
+  <label class="small-label" for="installerAuthIdentity">Username / Email</label>
+  <input class="dark-input" id="installerAuthIdentity" maxlength="254" placeholder="তোমার username অথবা email" autocomplete="username">
+  <label class="small-label" for="installerAuthPassword">Password</label>
+  <input class="dark-input" id="installerAuthPassword" type="password" maxlength="128" placeholder="Account password" autocomplete="current-password">
+  <div class="btnrow" style="margin-top:8px"><button class="vbtn blue grow" id="publisherLogin">Login</button><button class="vbtn red" id="publisherLogout">Logout</button></div>
+  <label class="small-label" for="installerGoogleClientId">Google OAuth Client ID (public)</label>
+  <input class="dark-input" id="installerGoogleClientId" type="text" placeholder="Google Cloud Console-এর Web Client ID" autocomplete="off">
+  <button class="vbtn soft full" id="loadGoogleSignIn" style="margin-top:8px">Load Google Sign-In</button>
+  <div id="googleSignInMount" style="display:flex;justify-content:center;margin-top:9px"></div>
+  <p class="hint">Google Client ID public identifier; এখানে Client Secret বা GitHub Token দেবে না। Session token শুধু এই browser tab-এর sessionStorage-এ থাকবে।</p>
   <label class="small-label" for="installerGameUrl">Published Game URL (backend publish হলে স্বয়ংক্রিয়)</label>
   <input class="dark-input" id="installerGameUrl" type="url" placeholder="https://username.github.io/repository/games/game-name/">
   <p class="installer-note">Backend URL হলো নতুন Cloudflare Worker-এর public endpoint। Access Key ও GitHub Token আলাদা; GitHub Token কখনো এখানে লিখবে না। Worker গেমের HTML/CSS/JavaScript ও icon GitHub Pages repository-তে games/slug/ path-এ প্রকাশ করবে। Backend URL না দিলে শুধু PWA ZIP তৈরি হবে। Public repository হলে গেমের source-ও public হবে। Gmail ঐচ্ছিক এবং Publisher Worker-এ পাঠানো হয় না।</p>
@@ -411,7 +419,9 @@ async function putGame(p){const d=db||await getDB();return new Promise((resolve,
 async function getInstalledGames(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('installedGames','readonly').objectStore('installedGames').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function saveInstalledGame(item){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
 async function deleteInstalledGame(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('installedGames','readwrite');tx.objectStore('installedGames').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Delete failed'));});}
-let activeLibraryTab='main',installerGame=null,installerImageData='',pendingPublishItem=null,pendingPublishFiles=null,pendingPublishBackend='',pendingPublishKey='';
+let activeLibraryTab='main',installerGame=null,installerImageData='',pendingPublishItem=null,pendingPublishFiles=null,pendingPublishBackend='';
+let publisherSessionToken='';
+try{publisherSessionToken=sessionStorage.getItem('aether_publisher_session')||'';}catch(e){}
 function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।';renderGames();}
 function closeGameMenus(except){document.querySelectorAll('.game-menu').forEach(m=>{if(m!==except)m.classList.add('hidden');});}
 function showPublisherProgress(message,done=false){
@@ -427,7 +437,7 @@ function showUninstallHelp(item){
  lines.forEach(line=>{const p=document.createElement('p');p.textContent=line;$('gameAboutBody').appendChild(p);});
  $('gameAbout').classList.remove('hidden');
 }
-function openGameInstaller(game){installerGame=game;installerImageData='';$('installerGameName').value=game.name||'';$('installerIconPreview').innerHTML='<span>＋ GAME ICON</span>';$('installerStatus').textContent='গেমের তথ্য সংরক্ষণ করুন। স্বতন্ত্র PWA install করতে পরে প্রকাশিত game URL লাগবে।';$('gameLibrary').classList.add('hidden');$('gameInstaller').classList.remove('hidden');}
+function openGameInstaller(game){installerGame=game;installerImageData='';$('installerGameName').value=game.name||'';$('installerIconPreview').innerHTML='<span>＋ GAME ICON</span>';$('installerStatus').textContent='গেমের তথ্য সংরক্ষণ করুন। স্বতন্ত্র PWA install করতে পরে প্রকাশিত game URL লাগবে।';$('gameLibrary').classList.add('hidden');$('gameInstaller').classList.remove('hidden');refreshPublisherSession().catch(()=>setPublisherAccount(null));}
 function showGameFiles(item){
  $('gameFilesTitle').textContent='Files · '+item.name;
  const root=$('gameFilesList');root.innerHTML='';
@@ -524,7 +534,7 @@ async function exportGamePwaPackage(item){
  };
  const gameVersion=(item.game&&item.game.updatedAt?String(item.game.updatedAt).replace(/[^0-9]/g,'').slice(-12):'v1');
  const gameSw=`const CACHE='aether-game-${item.slug}-${gameVersion}';const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(CORE.map(async p=>{try{const r=await fetch(p);if(r.ok)await c.put(p,r)}catch(_){}})})()));self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('aether-game-${item.slug}-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const c=await caches.open(CACHE);c.put(e.request,r.clone())}return r}catch(_){return(await caches.match(e.request))||(await caches.match('./index.html'))}})())});`;
- const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: game with AETHER MINE startup screen\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- icons/icon-192.png and icons/icon-512.png\\n- .github/workflows/deploy-pages.yml: GitHub Pages deployment workflow\\n\\nWITH GITHUB (manual sign-in required):\\n1. Create a new repository on GitHub and sign in.\\n2. Extract this ZIP and upload ALL contents, including the hidden .github folder, to the repository root.\\n3. Commit the files.\\n4. In Settings > Pages, select GitHub Actions if it is not already selected.\\n5. Wait for Actions > Deploy Game PWA to finish.\\n6. Open https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ and install from Chrome.\\n\\nWITH MOBILE: use the AETHER MINE Publisher Worker from the Installer page. Enter its HTTPS URL and Publisher Access Key, then choose With Mobile.\\n\\nOffline note: the shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\nDeveloper contact is not published in this public package.\\n`;
+ const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: game with AETHER MINE startup screen\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- icons/icon-192.png and icons/icon-512.png\\n- .github/workflows/deploy-pages.yml: GitHub Pages deployment workflow\\n\\nWITH GITHUB (manual sign-in required):\\n1. Create a new repository on GitHub and sign in.\\n2. Extract this ZIP and upload ALL contents, including the hidden .github folder, to the repository root.\\n3. Commit the files.\\n4. In Settings > Pages, select GitHub Actions if it is not already selected.\\n5. Wait for Actions > Deploy Game PWA to finish.\\n6. Open https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ and install from Chrome.\\n\\nWITH MOBILE: use the AETHER MINE Publisher Worker from the Installer page. Enter its HTTPS URL and sign in with a verified AETHER MINE account, then publish.\\n\\nOffline note: the shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\nDeveloper contact is not published in this public package.\\n`;
  const workflow=`name: Deploy Game PWA
 on:
   push:
@@ -577,23 +587,16 @@ function bytesToBase64(bytes){
  for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
  return btoa(binary);
 }
-async function publishGameFiles(apiUrl,item,files,accessKey){
- if(!accessKey||accessKey.length<16)throw Error('Publisher Access Key দিন (Cloudflare Secret PUBLISHER_ACCESS_KEY)।');
- const endpoint=new URL('/publish',apiUrl);
- const payloadFiles=files.map(file=>({
-  path:file.name,
-  encoding:typeof file.data==='string'?'utf-8':'base64',
-  content:typeof file.data==='string'?file.data:bytesToBase64(file.data)
- }));
- const response=await fetch(endpoint.toString(),{
-  method:'POST',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessKey},
-  body:JSON.stringify({slug:item.slug,name:item.name,description:item.description||'',files:payloadFiles})
- });
- const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.ok)throw Error(result.error||('Publish failed ('+response.status+')'));
- return result;
-}
+const PUBLISHER_REQUIRED_FILES=['index.html','manifest.webmanifest','sw.js','icons/icon-192.png','icons/icon-512.png','README-BN.txt'];
+function publisherApiUrl(){const value=$('installerBackendUrl').value.trim();if(!value)throw Error('Game Publisher Backend URL দিন।');const u=new URL(value);if(u.protocol!=='https:')throw Error('Backend URL অবশ্যই HTTPS হতে হবে।');return u.href.replace(/\/$/,'');}
+function setPublisherAccount(user){const box=$('publisherAccountState');if(user){box.textContent='Signed in: '+(user.displayName||user.username||user.email)+' · '+(user.emailVerified?'Verified':'Not verified');box.style.color=user.emailVerified?'#9de6c5':'#f0c36d';}else{box.textContent='Account: Sign in প্রয়োজন। Google দিয়ে নতুন account তৈরি বা Username/Email দিয়ে login করুন।';box.style.color='#b8cde1';}}
+function savePublisherSession(data){if(!data||!data.token)throw Error('Server session token দেয়নি।');publisherSessionToken=data.token;try{sessionStorage.setItem('aether_publisher_session',publisherSessionToken);}catch(e){throw Error('Browser session token সংরক্ষণ করতে পারছে না।');}setPublisherAccount(data.user||null);}
+async function publisherAuthRequest(path,body,token){const base=publisherApiUrl();const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;const response=await fetch(new URL(path,base+'/').toString(),{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||('Account request failed ('+response.status+')'));return result;}
+async function refreshPublisherSession(){if(!publisherSessionToken){setPublisherAccount(null);return false;}try{const result=await publisherAuthRequest('/auth/me',null,publisherSessionToken);setPublisherAccount(result.user);return true;}catch(e){publisherSessionToken='';try{sessionStorage.removeItem('aether_publisher_session');}catch(_){}setPublisherAccount(null);return false;}}
+async function publisherLogin(){const identity=$('installerAuthIdentity').value.trim(),password=$('installerAuthPassword').value;if(!identity||!password)throw Error('Username/Email ও Password লিখুন।');const result=await publisherAuthRequest('/auth/login',{identity,password});savePublisherSession(result);$('installerAuthPassword').value='';toast('Account Login সফল হয়েছে');}
+async function publisherLogout(){try{if(publisherSessionToken)await publisherAuthRequest('/auth/logout',{},publisherSessionToken);}catch(e){}publisherSessionToken='';try{sessionStorage.removeItem('aether_publisher_session');}catch(e){}setPublisherAccount(null);toast('Logout সম্পন্ন হয়েছে');}
+async function loadGoogleSignIn(){const clientId=$('installerGoogleClientId').value.trim();if(!clientId||!clientId.endsWith('.apps.googleusercontent.com'))throw Error('Google Web Client ID সঠিকভাবে দিন।');try{localStorage.setItem('aether_google_client_id',clientId);}catch(e){}if(!window.google?.accounts?.id){await new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-google-identity]');if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.dataset.googleIdentity='1';script.onload=resolve;script.onerror=()=>reject(Error('Google Sign-In library load হয়নি।'));document.head.appendChild(script);});}if(!window.google?.accounts?.id)throw Error('Google Sign-In চালু করা যায়নি।');$('googleSignInMount').innerHTML='';google.accounts.id.initialize({client_id:clientId,callback:async response=>{try{const result=await publisherAuthRequest('/auth/google',{credential:response.credential});savePublisherSession(result);toast('Google Sign-In সফল হয়েছে');}catch(e){toast('Google Sign-In হয়নি: '+e.message);}}});google.accounts.id.renderButton($('googleSignInMount'),{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',width:260});}
+async function publishGameFiles(apiUrl,item,files,sessionToken){if(!sessionToken)throw Error('প্রথমে AETHER MINE account-এ Sign in করুন।');const byName=new Map(files.map(file=>[file.name,file]));if(PUBLISHER_REQUIRED_FILES.some(name=>!byName.has(name)))throw Error('PWA package-এর প্রয়োজনীয় ফাইল অসম্পূর্ণ।');const payloadFiles=PUBLISHER_REQUIRED_FILES.map(name=>{const file=byName.get(name);return {path:name,encoding:typeof file.data==='string'?'utf-8':'base64',content:typeof file.data==='string'?file.data:bytesToBase64(file.data)};});const response=await fetch(new URL('/publish',apiUrl),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionToken},body:JSON.stringify({slug:item.slug,name:item.name,description:item.description||'',files:payloadFiles})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||('Publish failed ('+response.status+')'));return result;}
 
 
 function makeId(){return 'project_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);}
@@ -844,8 +847,12 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
  $('mainAppliedTab').addEventListener('click',()=>switchGameLibraryTab('main'));
  $('dashboardTab').addEventListener('click',()=>switchGameLibraryTab('dashboard'));
  $('installerBack').addEventListener('click',()=>{$('gameInstaller').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
- try{$('installerBackendUrl').value=localStorage.getItem('aether_pwa_publisher_url')||'';}catch(e){}
+ try{$('installerBackendUrl').value=localStorage.getItem('aether_pwa_publisher_url')||'';$('installerGoogleClientId').value=localStorage.getItem('aether_google_client_id')||'';}catch(e){}
  $('installerBackendUrl').addEventListener('change',()=>{try{localStorage.setItem('aether_pwa_publisher_url',$('installerBackendUrl').value.trim());}catch(e){}});
+ $('publisherLogin').addEventListener('click',async()=>{const b=$('publisherLogin');b.disabled=true;try{await publisherLogin();}catch(e){toast('Login হয়নি: '+e.message);}finally{b.disabled=false;}});
+ $('publisherLogout').addEventListener('click',publisherLogout);
+ $('loadGoogleSignIn').addEventListener('click',async()=>{const b=$('loadGoogleSignIn');b.disabled=true;try{await loadGoogleSignIn();toast('Google Sign-In প্রস্তুত');}catch(e){toast('Google Sign-In: '+e.message);}finally{b.disabled=false;}});
+ refreshPublisherSession().catch(()=>setPublisherAccount(null));
  $('chooseGameImage').addEventListener('click',()=>$('installGameImage').click());
  $('installGameImage').addEventListener('change',e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
@@ -859,7 +866,6 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
   const email=$('installerDeveloperEmail').value.trim();
   const pwaUrl=$('installerGameUrl').value.trim();
   const backendUrl=$('installerBackendUrl').value.trim();
-  const accessKey=$('installerAccessKey').value.trim();
   if(!name){toast('Game Name লিখুন');$('installerGameName').focus();return;}
   if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){toast('সঠিক Gmail / Email লিখুন');$('installerDeveloperEmail').focus();return;}
   if(pwaUrl){try{const u=new URL(pwaUrl);if(u.protocol!=='https:')throw Error();}catch(e){toast('Published URL অবশ্যই HTTPS হতে হবে');return;}}
@@ -875,10 +881,12 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
    $('installerStatus').textContent='প্রতিটি গেমের index.html, manifest, service worker ও icon তৈরি হচ্ছে...';
    const files=await exportGamePwaPackage({...item,game:{html:installerGame.html||'',css:installerGame.css||'',js:installerGame.js||'',updatedAt:installerGame.updatedAt||new Date().toISOString()}});
    if(backendUrl){
-    if(!accessKey){toast('Publisher Access Key লিখুন');$('installerAccessKey').focus();throw Error('Publisher Access Key প্রয়োজন।');}
-    $('installerStatus').textContent='Secure connection দিয়ে Publisher Backend-এ পাঠানো হচ্ছে...';
+    if(!publisherSessionToken){toast('প্রথমে Account Login করুন');$('installerAuthIdentity').focus();throw Error('প্রথমে Google Sign-In অথবা Username/Email দিয়ে Login করুন।');}
+    const sessionValid=await refreshPublisherSession();
+    if(!sessionValid)throw Error('Account session শেষ হয়েছে। আবার Login করুন।');
+    $('installerStatus').textContent='Verified account session দিয়ে Publisher Backend-এ পাঠানো হচ্ছে...';
     showPublisherProgress('Publishing game securely to GitHub Pages...');
-    const published=await publishGameFiles(backendUrl,item,files,accessKey);
+    const published=await publishGameFiles(backendUrl,item,files,publisherSessionToken);
     item.pwaUrl=published.url;
     item.pwaStatus='published';
     item.publishedAt=new Date().toISOString();
@@ -895,7 +903,7 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
    hidePublisherProgress();
    $('installerStatus').textContent='কাজ সম্পন্ন হয়নি: '+(e.message||'Unknown error')+'। ZIP download হয়েছে; চাইলে manual publish করা যাবে।';
    toast('Publish হয়নি: '+(e.message||'Error'));
-  }finally{$('installerAccessKey').value='';$('installGameConfirm').disabled=false;$('installGameConfirm').textContent='GENERATE PWA & PUBLISH GAME';}
+  }finally{$('installGameConfirm').disabled=false;$('installGameConfirm').textContent='GENERATE PWA & PUBLISH GAME';}
  });
  $('closeGameAbout').addEventListener('click',()=>$('gameAbout').classList.add('hidden'));
  $('gameAbout').addEventListener('click',e=>{if(e.target===$('gameAbout'))$('gameAbout').classList.add('hidden');});
