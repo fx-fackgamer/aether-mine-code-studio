@@ -39,6 +39,7 @@ jobs:
           [[ -n "$GAME_NAME" ]]
           [[ ${#GAME_NAME} -le 80 ]]
           [[ "$GAME_NAME" != *$'\n'* ]]
+          [[ "$GAME_NAME" != *$'\r'* ]]
 
           GAME_DIR="games/$GAME_SLUG"
 
@@ -114,7 +115,6 @@ jobs:
           python3 - <<'PY'
           import hashlib
           import os
-          import re
 
           slug = os.environ["GAME_SLUG"]
           path = "apk-builder/app/build.gradle"
@@ -152,8 +152,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # FIX: Do not install the obsolete Android SDK "tools" package.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools
 
       - name: Install Android SDK components
         shell: bash
@@ -161,7 +167,6 @@ jobs:
           set -euo pipefail
 
           sdkmanager --install \
-            "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
@@ -177,6 +182,7 @@ jobs:
 
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -d "$ANDROID_HOME/platform-tools"
 
           grep -q "compileSdk 35" \
             apk-builder/app/build.gradle
