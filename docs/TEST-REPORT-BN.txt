@@ -4,3 +4,4 @@ Static validation report
 - Existing PWA generator JavaScript: node --check passed.
 - ZIP archive integrity: unzip -t passed.
 - Live Cloudflare deployment, GitHub repository_dispatch, GitHub Actions Android Gradle build, APK installation and real PWA browser install have NOT been run from this environment. They must be tested after deployment.
+
