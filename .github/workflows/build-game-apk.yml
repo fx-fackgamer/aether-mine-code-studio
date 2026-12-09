@@ -1,0 +1,71 @@
+name: AETHER MINE Android APK Cloud Build
+on:
+  repository_dispatch:
+    types: [aether_game_apk_build]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: aether-apk-${{ github.event.client_payload.build_id }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published game and builder
+        uses: actions/checkout@v4
+      - name: Validate game package
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          BUILD_ID: ${{ github.event.client_payload.build_id }}
+        run: |
+          [[ "$GAME_SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          [[ "$BUILD_ID" =~ ^g_[a-z0-9]+_[a-z0-9]{5,10}$ ]]
+          test -f "games/$GAME_SLUG/index.html"
+          test -f "games/$GAME_SLUG/manifest.webmanifest"
+      - name: Prepare Android WebView project
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          GAME_NAME: ${{ github.event.client_payload.name }}
+        run: |
+          mkdir -p apk-builder/app/src/main/assets/game
+          cp -R "games/$GAME_SLUG/." apk-builder/app/src/main/assets/game/
+          mkdir -p apk-builder/app/src/main/res/drawable-nodpi apk-builder/app/src/main/res/values
+          cp "games/$GAME_SLUG/icons/icon-512.png" apk-builder/app/src/main/res/drawable-nodpi/ic_launcher.png
+          python3 -c 'import os,xml.sax.saxutils as x; open("apk-builder/app/src/main/res/values/strings.xml","w").write("<resources><string name=\"app_name\">"+x.escape(os.environ["GAME_NAME"])+"</string></resources>")'
+          SAFE_ID=$(echo "$GAME_SLUG" | tr -d '-')
+          sed -i "s/applicationId 'com.aethermine.game'/applicationId 'com.aethermine.games.g${SAFE_ID}'/" apk-builder/app/build.gradle
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android APK
+        working-directory: apk-builder
+        run: gradle --no-daemon assembleDebug
+      - name: Prepare APK artifact
+        run: cp apk-builder/app/build/outputs/apk/debug/app-debug.apk aether-game.apk
+      - name: Publish APK release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE APK - ${{ github.event.client_payload.name }}
+          body: "AETHER_STATUS=READY\nGame: ${{ github.event.client_payload.name }}\nBuild ID: ${{ github.event.client_payload.build_id }}\nThis APK was built by GitHub Actions."
+          files: aether-game.apk
+          fail_on_unmatched_files: true
+  mark-failed:
+    if: failure()
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish failed build status
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE APK Build Failed
+          body: "AETHER_STATUS=FAILED\nGame: ${{ github.event.client_payload.name }}\nBuild ID: ${{ github.event.client_payload.build_id }}\nOpen GitHub Actions logs for details."
+          fail_on_unmatched_files: false
