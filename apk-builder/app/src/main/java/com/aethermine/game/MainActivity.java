@@ -1,4 +1,3 @@
-
 package com.aethermine.game;
 
 import android.app.Activity;
