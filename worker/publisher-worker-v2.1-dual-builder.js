@@ -308,38 +308,235 @@ async function authRouter(request,env,url,headers) {
 }
 
 
-// Android APK Cloud Build API. Uses GitHub Actions repository_dispatch.
-function validBuildId(v) { return typeof v === "string" && /^g_[a-z0-9]+_[a-z0-9]{5,10}$/.test(v); }
-async function startApkBuild(request, env, headers) {
-  if ((request.headers.get("Origin") || "") !== (env.ALLOWED_ORIGIN || "")) return json({ok:false,error:"Origin not allowed."},403,headers);
-  const user = await currentUser(request, env);
-  if (!user || !user.email_verified) return json({ok:false,error:"Verified sign-in required."},401,headers);
-  if (!env.GITHUB_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) return json({ok:false,error:"GitHub build configuration incomplete."},500,headers);
-  const body = await request.json().catch(()=>null);
-  if (!body || !validSlug(body.slug) || !validBuildId(body.buildId) || typeof body.name !== "string" || !body.name.trim() || body.name.length>80)
-    return json({ok:false,error:"Invalid APK build request."},400,headers);
-  await githubRequest(env, `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/dispatches`, {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({event_type:"aether_game_apk_build", client_payload:{slug:body.slug, name:body.name, build_id:body.buildId}})
-  });
-  return json({ok:true,status:"building",buildId:body.buildId,message:"Android APK Cloud Build queued."},202,headers);
+/**
+ * AETHER MINE — APK Build API v2.1.1
+ * D1 table: apk_builds
+ * Per-account limit: 3 accepted build requests per rolling hour.
+ */
+const APK_BUILDS_PER_HOUR = 3;
+const APK_BUILD_WINDOW_MS = 60 * 60 * 1000;
+const APK_BUILD_MAX_BODY_BYTES = 16 * 1024;
+
+function validBuildId(value) {
+  return typeof value === "string" && /^g_[a-z0-9]+_[a-z0-9]{5,10}$/.test(value);
 }
-async function apkBuildStatus(request, env, headers, url) {
-  if ((request.headers.get("Origin") || "") !== (env.ALLOWED_ORIGIN || "")) return json({ok:false,error:"Origin not allowed."},403,headers);
+
+function githubBuildConfigReady(env) {
+  return !!(env.DB && env.GITHUB_TOKEN && env.GITHUB_OWNER && env.GITHUB_REPO && env.GITHUB_BRANCH);
+}
+
+function checkBuildOrigin(request, env) {
+  return !!env.ALLOWED_ORIGIN && (request.headers.get("Origin") || "") === env.ALLOWED_ORIGIN;
+}
+
+async function publishedGameExists(env, slug) {
+  const owner = encodeURIComponent(env.GITHUB_OWNER);
+  const repo = encodeURIComponent(env.GITHUB_REPO);
+  const branch = encodeURIComponent(env.GITHUB_BRANCH);
+  const requiredFiles = [
+    "index.html",
+    "manifest.webmanifest",
+    "sw.js",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "README-BN.txt"
+  ];
+
+  // GitHub Contents API returns 404 if any required file is absent.
+  const results = await Promise.all(requiredFiles.map(async file => {
+    try {
+      await githubRequest(env, `/repos/${owner}/${repo}/contents/games/${slug}/${file}?ref=${branch}`);
+      return true;
+    } catch (error) {
+      if (/Not Found|404/i.test(String(error && error.message || error))) return false;
+      throw error;
+    }
+  }));
+  return results.every(Boolean);
+}
+
+async function countRecentBuilds(env, userId, since) {
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM apk_builds WHERE user_id=? AND created_at>=?"
+  ).bind(userId, since).first();
+  return Number(row && row.total || 0);
+}
+
+async function startApkBuild(request, env, headers) {
+  if (!checkBuildOrigin(request, env)) {
+    return json({ ok: false, error: "Origin not allowed." }, 403, headers);
+  }
+  if (!githubBuildConfigReady(env)) {
+    return json({ ok: false, error: "APK Build configuration is incomplete." }, 500, headers);
+  }
+
   const user = await currentUser(request, env);
-  if (!user || !user.email_verified) return json({ok:false,error:"Verified sign-in required."},401,headers);
-  const buildId=url.searchParams.get("buildId");
-  if (!validBuildId(buildId)) return json({ok:false,error:"Invalid build ID."},400,headers);
+  if (!user || !user.email_verified) {
+    return json({ ok: false, error: "Verified sign-in required." }, 401, headers);
+  }
+
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > APK_BUILD_MAX_BODY_BYTES) {
+    return json({ ok: false, error: "Request is too large." }, 413, headers);
+  }
+  const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).byteLength > APK_BUILD_MAX_BODY_BYTES) {
+    return json({ ok: false, error: "Request is too large." }, 413, headers);
+  }
+
+  let body;
+  try { body = JSON.parse(rawBody); }
+  catch { return json({ ok: false, error: "Invalid JSON request." }, 400, headers); }
+
+  if (!body || !validSlug(body.slug) || !validBuildId(body.buildId) ||
+      typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 80) {
+    return json({ ok: false, error: "Invalid APK build request." }, 400, headers);
+  }
+
+  const slug = body.slug;
+  const buildId = body.buildId;
+  const gameName = body.name.trim();
+  const existing = await env.DB.prepare(
+    "SELECT build_id FROM apk_builds WHERE build_id=?"
+  ).bind(buildId).first();
+  if (existing) {
+    return json({ ok: false, error: "This Build ID has already been used." }, 409, headers);
+  }
+
+  const now = nowIso();
+  const since = new Date(Date.now() - APK_BUILD_WINDOW_MS).toISOString();
+
+  // Fast rejection before making GitHub API calls. The INSERT below repeats
+  // this limit atomically, so concurrent requests cannot exceed the quota.
+  if (await countRecentBuilds(env, user.id, since) >= APK_BUILDS_PER_HOUR) {
+    return json({ ok: false, error: "Build limit reached. Maximum 3 APK builds per hour." }, 429, headers);
+  }
+
+  let published;
   try {
-    const release=await githubRequest(env, `/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/releases/tags/apk-${encodeURIComponent(buildId)}`);
-    const body=String(release.body||"");
-    if(body.includes("AETHER_STATUS=FAILED")) return json({ok:true,status:"failed",message:"GitHub Actions APK build failed. Check the Actions log."},200,headers);
-    const asset=(release.assets||[]).find(a=>a.name==="aether-game.apk");
-    if(asset) return json({ok:true,status:"ready",apkUrl:asset.browser_download_url,buildId},200,headers);
-    return json({ok:true,status:"building",buildId},200,headers);
-  } catch(e) {
-    if(/Not Found|404/i.test(e.message)) return json({ok:true,status:"building",buildId},200,headers);
-    throw e;
+    published = await publishedGameExists(env, slug);
+  } catch (error) {
+    return json({ ok: false, error: "Could not verify the published game with GitHub." }, 502, headers);
+  }
+  if (!published) {
+    return json({ ok: false, error: "Published game not found or its PWA package is incomplete." }, 404, headers);
+  }
+
+  // A single D1 INSERT both claims the Build ID and atomically enforces the
+  // per-account rolling-hour quota. GitHub dispatch is impossible before it.
+  const inserted = await env.DB.prepare(`
+    INSERT OR IGNORE INTO apk_builds
+      (build_id,user_id,game_slug,game_name,status,created_at,updated_at)
+    SELECT ?,?,?,?,'queued',?,?
+    WHERE (SELECT COUNT(*) FROM apk_builds WHERE user_id=? AND created_at>=?) < ?
+  `).bind(buildId, user.id, slug, gameName, now, now, user.id, since, APK_BUILDS_PER_HOUR).run();
+
+  if (Number(inserted && inserted.meta && inserted.meta.changes || 0) !== 1) {
+    const duplicate = await env.DB.prepare(
+      "SELECT build_id FROM apk_builds WHERE build_id=?"
+    ).bind(buildId).first();
+    if (duplicate) {
+      return json({ ok: false, error: "This Build ID has already been used." }, 409, headers);
+    }
+    return json({ ok: false, error: "Build limit reached. Maximum 3 APK builds per hour." }, 429, headers);
+  }
+
+  const owner = encodeURIComponent(env.GITHUB_OWNER);
+  const repo = encodeURIComponent(env.GITHUB_REPO);
+  try {
+    await githubRequest(env, `/repos/${owner}/${repo}/dispatches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_type: "aether_game_apk_build",
+        client_payload: { slug, name: gameName, build_id: buildId }
+      })
+    });
+
+    await env.DB.prepare(
+      "UPDATE apk_builds SET status='building',updated_at=? WHERE build_id=? AND user_id=?"
+    ).bind(nowIso(), buildId, user.id).run();
+
+    return json({ ok: true, status: "building", buildId, message: "Android APK Cloud Build queued." }, 202, headers);
+  } catch (error) {
+    await env.DB.prepare(`
+      UPDATE apk_builds
+      SET status='failed',failure_reason='GitHub dispatch failed.',updated_at=?,completed_at=?
+      WHERE build_id=? AND user_id=?
+    `).bind(nowIso(), nowIso(), buildId, user.id).run();
+    return json({ ok: false, error: "GitHub could not start the APK build. Please try again later." }, 502, headers);
+  }
+}
+
+async function apkBuildStatus(request, env, headers, url) {
+  if (!checkBuildOrigin(request, env)) {
+    return json({ ok: false, error: "Origin not allowed." }, 403, headers);
+  }
+  if (!githubBuildConfigReady(env)) {
+    return json({ ok: false, error: "APK Build configuration is incomplete." }, 500, headers);
+  }
+
+  const user = await currentUser(request, env);
+  if (!user || !user.email_verified) {
+    return json({ ok: false, error: "Verified sign-in required." }, 401, headers);
+  }
+
+  const buildId = url.searchParams.get("buildId");
+  if (!validBuildId(buildId)) {
+    return json({ ok: false, error: "Invalid Build ID." }, 400, headers);
+  }
+
+  // Never query a public GitHub Release until D1 proves ownership.
+  const record = await env.DB.prepare(`
+    SELECT build_id,game_slug,game_name,status,release_url
+    FROM apk_builds WHERE build_id=? AND user_id=?
+  `).bind(buildId, user.id).first();
+  if (!record) {
+    return json({ ok: false, error: "Build not found." }, 404, headers);
+  }
+
+  if (record.status === "ready" && record.release_url) {
+    return json({ ok: true, status: "ready", buildId, apkUrl: record.release_url }, 200, headers);
+  }
+  if (record.status === "failed") {
+    return json({ ok: true, status: "failed", buildId, message: "APK build failed." }, 200, headers);
+  }
+
+  const owner = encodeURIComponent(env.GITHUB_OWNER);
+  const repo = encodeURIComponent(env.GITHUB_REPO);
+  try {
+    const release = await githubRequest(
+      env,
+      `/repos/${owner}/${repo}/releases/tags/apk-${encodeURIComponent(buildId)}`
+    );
+    const releaseBody = String(release.body || "");
+
+    if (releaseBody.includes("AETHER_STATUS=FAILED")) {
+      await env.DB.prepare(`
+        UPDATE apk_builds SET status='failed',failure_reason='GitHub Actions APK build failed.',
+          updated_at=?,completed_at=? WHERE build_id=? AND user_id=?
+      `).bind(nowIso(), nowIso(), buildId, user.id).run();
+      return json({ ok: true, status: "failed", buildId, message: "GitHub Actions APK build failed." }, 200, headers);
+    }
+
+    const asset = (release.assets || []).find(item => item.name === "aether-game.apk");
+    if (asset && asset.browser_download_url) {
+      await env.DB.prepare(`
+        UPDATE apk_builds SET status='ready',release_url=?,failure_reason=NULL,
+          updated_at=?,completed_at=? WHERE build_id=? AND user_id=?
+      `).bind(asset.browser_download_url, nowIso(), nowIso(), buildId, user.id).run();
+      return json({ ok: true, status: "ready", buildId, apkUrl: asset.browser_download_url }, 200, headers);
+    }
+
+    await env.DB.prepare(
+      "UPDATE apk_builds SET status='building',updated_at=? WHERE build_id=? AND user_id=?"
+    ).bind(nowIso(), buildId, user.id).run();
+    return json({ ok: true, status: "building", buildId }, 200, headers);
+  } catch (error) {
+    if (/Not Found|404/i.test(String(error && error.message || error))) {
+      return json({ ok: true, status: "building", buildId }, 200, headers);
+    }
+    throw error;
   }
 }
 
@@ -350,7 +547,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.1.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.1.1',database:!!env.DB},200,headers);
     try {
       // Publishing requires a verified account session and the D1 database.
       if(url.pathname==='/publish' && request.method==='POST') return await publish(request,env,headers);
