@@ -1,0 +1,246 @@
+
+name: AETHER MINE Android APK Cloud Build
+
+on:
+  repository_dispatch:
+    types:
+      - aether_game_apk_build
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: aether-apk-${{ github.event.client_payload.build_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout published game and builder
+        uses: actions/checkout@v4
+
+      - name: Validate build request and game package
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          BUILD_ID: ${{ github.event.client_payload.build_id }}
+          GAME_NAME: ${{ github.event.client_payload.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ "$GAME_SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          [[ ${#GAME_SLUG} -le 48 ]]
+
+          [[ "$BUILD_ID" =~ ^g_[a-z0-9]+_[a-z0-9]{5,10}$ ]]
+
+          [[ -n "$GAME_NAME" ]]
+          [[ ${#GAME_NAME} -le 80 ]]
+          [[ "$GAME_NAME" != *$'\n'* ]]
+
+          GAME_DIR="games/$GAME_SLUG"
+
+          REQUIRED_FILES=(
+            "index.html"
+            "manifest.webmanifest"
+            "sw.js"
+            "icons/icon-192.png"
+            "icons/icon-512.png"
+            "README-BN.txt"
+          )
+
+          for FILE in "${REQUIRED_FILES[@]}"; do
+            if [[ ! -s "$GAME_DIR/$FILE" ]]; then
+              echo "::error::Required game file missing: $GAME_DIR/$FILE"
+              exit 1
+            fi
+          done
+
+          echo "Game package validation successful."
+
+      - name: Prepare Android WebView project
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          GAME_NAME: ${{ github.event.client_payload.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          GAME_DIR="games/$GAME_SLUG"
+          ASSET_DIR="apk-builder/app/src/main/assets/game"
+          RESOURCE_DIR="apk-builder/app/src/main/res"
+
+          test -f apk-builder/app/build.gradle
+          test -f apk-builder/app/src/main/AndroidManifest.xml
+          test -f apk-builder/app/src/main/java/com/aethermine/game/MainActivity.java
+
+          mkdir -p "$ASSET_DIR"
+          cp -R "$GAME_DIR/." "$ASSET_DIR/"
+
+          mkdir -p "$RESOURCE_DIR/drawable-nodpi"
+          mkdir -p "$RESOURCE_DIR/values"
+
+          cp "$GAME_DIR/icons/icon-512.png" \
+            "$RESOURCE_DIR/drawable-nodpi/ic_launcher.png"
+
+          python3 - <<'PY'
+          import os
+          import xml.sax.saxutils as xml
+
+          name = os.environ["GAME_NAME"]
+
+          if not name or len(name) > 80 or "\n" in name or "\r" in name:
+              raise SystemExit("Invalid game name")
+
+          safe_name = xml.escape(name)
+
+          content = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<resources>\n'
+              f'    <string name="app_name">{safe_name}</string>\n'
+              '</resources>\n'
+          )
+
+          with open(
+              "apk-builder/app/src/main/res/values/strings.xml",
+              "w",
+              encoding="utf-8"
+          ) as file:
+              file.write(content)
+          PY
+
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import re
+
+          slug = os.environ["GAME_SLUG"]
+          path = "apk-builder/app/build.gradle"
+
+          safe_slug = slug.replace("-", "")
+          suffix = hashlib.sha256(slug.encode()).hexdigest()[:8]
+          application_id = f"com.aethermine.games.g{safe_slug}{suffix}"
+
+          with open(path, "r", encoding="utf-8") as file:
+              content = file.read()
+
+          old = "applicationId 'com.aethermine.game'"
+
+          if content.count(old) != 1:
+              raise SystemExit(
+                  "Expected applicationId declaration was not found exactly once."
+              )
+
+          content = content.replace(
+              old,
+              f"applicationId '{application_id}'"
+          )
+
+          with open(path, "w", encoding="utf-8") as file:
+              file.write(content)
+
+          print("Application ID:", application_id)
+          PY
+
+          echo "Android project prepared."
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Verify Android build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+
+          grep -q "compileSdk 35" \
+            apk-builder/app/build.gradle
+
+          echo "Android SDK configuration verified."
+
+      - name: Build Android APK
+        working-directory: apk-builder
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gradle --no-daemon assembleDebug
+
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Prepare APK artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cp apk-builder/app/build/outputs/apk/debug/app-debug.apk \
+            aether-game.apk
+
+          test -s aether-game.apk
+
+          sha256sum aether-game.apk
+
+      - name: Publish APK release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE APK - ${{ github.event.client_payload.name }}
+          body: |
+            AETHER_STATUS=READY
+            Game: ${{ github.event.client_payload.name }}
+            Build ID: ${{ github.event.client_payload.build_id }}
+            This APK was built by GitHub Actions.
+          files: aether-game.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  mark-failed:
+    name: Mark APK Build Failed
+    if: ${{ failure() }}
+    needs:
+      - build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Publish failed build status
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE APK Build Failed
+          body: |
+            AETHER_STATUS=FAILED
+            Game: ${{ github.event.client_payload.name }}
+            Build ID: ${{ github.event.client_payload.build_id }}
+            Open GitHub Actions logs for details.
+          fail_on_unmatched_files: false
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
