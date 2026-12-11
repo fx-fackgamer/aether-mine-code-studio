@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="bn">
+<head><script>(function(){var id="";function send(type,message,stack){try{parent.postMessage({__aetherPreview:true,id:id,type:type,message:String(message||'Unknown error'),stack:String(stack||'')},'*')}catch(e){}}window.addEventListener('error',function(e){send('error',e.message||'Script error',e.error&&e.error.stack||((e.filename||'')+':'+(e.lineno||''))) });window.addEventListener('unhandledrejection',function(e){var r=e.reason;send('rejection',r&&r.message||r,r&&r.stack||'')});var old=console.error;console.error=function(){var a=[].slice.call(arguments);send('console',a.map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' '));if(old)old.apply(console,a)};document.addEventListener('DOMContentLoaded',function(){send('ready','Preview চালু হয়েছে','')},{once:true});})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07182b">
+<meta name="description" content="Button Mobile Snake — মোবাইলের বাটন দিয়ে ক্লাসিক সাপের গেম খেলুন।">
+<title>Button Mobile Snake</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#07182b;--panel:#102b49;--blue:#168cff;--green:#39e36b;--text:#f5fbff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0%,#123b65,var(--bg) 65%);color:var(--text);font-family:system-ui,Arial,sans-serif}
+body{min-height:100svh;display:flex;justify-content:center;align-items:center;padding:14px;touch-action:pan-x pan-y}
+.app{width:min(100%,470px);display:flex;flex-direction:column;gap:12px}
+header{text-align:center}
+h1{font-size:clamp(25px,7vw,36px);margin:2px 0;color:#72e6ff;text-shadow:0 2px 15px #087dff}
+.subtitle{font-size:13px;color:#b8d7f5}
+.scorebar{display:flex;justify-content:space-between;gap:8px;background:#0d2440;border:1px solid #23649b;border-radius:12px;padding:10px 14px;font-weight:800}
+.board-wrap{position:relative;background:#061326;border:2px solid #168cff;border-radius:16px;padding:7px;box-shadow:0 0 22px #087dff40}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1/1.08;border-radius:9px;background:#081b31;touch-action:none}
+.overlay{position:absolute;inset:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;border-radius:9px;background:#041326df}
+.overlay.hidden{display:none}
+.overlay h2{margin:0 0 8px;font-size:28px;color:#8df3a9}
+.overlay p{margin:4px 0 15px;color:#d7eaff;line-height:1.5}
+button{border:0;color:white;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.primary{background:linear-gradient(180deg,#39ed75,#0b9c48);border-radius:999px;padding:13px 28px;font-size:18px;box-shadow:0 4px 0 #05652e}
+.secondary{background:#174b7a;border:1px solid #328bd0;border-radius:10px;padding:9px 14px}
+.toolbar{display:flex;gap:8px;justify-content:center}
+.controls{display:grid;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(2,58px);gap:7px;justify-content:center;align-items:center}
+.controls button{width:66px;height:58px;border-radius:15px;background:linear-gradient(145deg,#167ed2,#064b91);border:1px solid #52baff;font-size:25px;box-shadow:0 3px 0 #03315e}
+.controls button:active,.primary:active{transform:translateY(2px);filter:brightness(1.15)}
+.controls .empty{visibility:hidden}
+.help{text-align:center;color:#a9c9e8;font-size:12px;line-height:1.5}
+@media(min-height:800px){.app{gap:14px}.controls{grid-template-rows:repeat(2,62px)}}
+</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07182b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><style>#aetherGameSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 60%,#030b14);color:#fff;font:700 16px Arial;transition:opacity .3s}#aetherGameSplash.hide{opacity:0;visibility:hidden;pointer-events:none}#aetherGameSplash b{font-size:clamp(28px,8vw,44px);letter-spacing:2px}#aetherGameSplash small{color:#9bdcff;letter-spacing:3px}</style></head>
+<body><div id="aetherGameSplash"><b>AETHER MINE</b><small>GAME LOADING</small><span>Loading...</span></div><script>
+ (function(){var s=document.getElementById('aetherGameSplash');
+ function done(){setTimeout(function(){s.classList.add('hide')},650)}
+ window.addEventListener('load',done,{once:true});setTimeout(done,5000);
+ if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+ })();
+ </script>
+<main class="app">
+  <header>
+    <h1>🐍 BUTTON SNAKE</h1>
+    <div class="subtitle">AETHER PLAY • মোবাইল বাটন দিয়ে খেলুন</div>
+  </header>
+  <section class="scorebar" aria-live="polite">
+    <span>স্কোর: <b id="score">0</b></span>
+    <span>সেরা: <b id="best">0</b></span>
+    <span id="status">প্রস্তুত</span>
+  </section>
+  <section class="board-wrap">
+    <canvas id="board" width="360" height="388" aria-label="Snake game board"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="overlayTitle">খেলা শুরু করো!</h2>
+      <p id="overlayText">বাটন দিয়ে সাপ চালাও, আপেল খেয়ে স্কোর বাড়াও।<br>দেয়াল বা নিজের শরীরে ধাক্কা দিও না।</p>
+      <button class="primary" id="startBtn">▶ শুরু করো</button>
+    </div>
+  </section>
+  <div class="toolbar">
+    <button class="secondary" id="pauseBtn">Ⅱ বিরতি</button>
+    <button class="secondary" id="restartBtn">↻ নতুন খেলা</button>
+  </div>
+  <div class="controls" aria-label="Direction controls">
+    <span class="empty"></span><button data-dir="up" aria-label="উপরে">▲</button><span class="empty"></span>
+    <button data-dir="left" aria-label="বামে">◀</button><button data-dir="down" aria-label="নিচে">▼</button><button data-dir="right" aria-label="ডানে">▶</button>
+  </div>
+  <div class="help">কিবোর্ডের Arrow key দিয়েও খেলা যাবে। ফোনে নীল দিক-নির্দেশক বাটন চাপুন।</div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("score");
+  const bestEl = document.getElementById("best");
+  const statusEl = document.getElementById("status");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayText = document.getElementById("overlayText");
+  const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const COLS = 18, ROWS = 19, CELL = 20;
+  let snake, food, direction, nextDirection, score, best = 0;
+  let running = false, paused = false, timer = null;
+  try { best = Number(localStorage.getItem("buttonSnakeBest") || 0); } catch (_) {}
+  bestEl.textContent = best;
+
+  function randomFood() {
+    let p;
+    do {
+      p = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS)};
+    } while (snake.some(s => s.x === p.x && s.y === p.y));
+    return p;
+  }
+  function reset() {
+    snake = [{x:8,y:9},{x:7,y:9},{x:6,y:9}];
+    direction = "right"; nextDirection = "right";
+    score = 0; scoreEl.textContent = "0";
+    food = randomFood();
+    draw();
+  }
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#081b31"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = "#123454"; ctx.lineWidth = 1;
+    for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,ROWS*CELL);ctx.stroke();}
+    for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(COLS*CELL,y*CELL);ctx.stroke();}
+    // Apple
+    ctx.font = "18px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText("🍎", food.x*CELL+CELL/2, food.y*CELL+CELL/2+1);
+    snake.forEach((part,i)=>{
+      const x=part.x*CELL+2, y=part.y*CELL+2;
+      ctx.fillStyle = i===0 ? "#a0ff67" : "#35d95d";
+      ctx.beginPath(); ctx.roundRect(x,y,CELL-4,CELL-4,6); ctx.fill();
+      if(i===0){
+        ctx.fillStyle="#082b22";
+        let ex= x+ (direction==="left"?5:direction==="right"?12:7);
+        ctx.beginPath();ctx.arc(ex,y+6,2,0,Math.PI*2);ctx.arc(ex+6,y+6,2,0,Math.PI*2);ctx.fill();
+      }
+    });
+  }
+  function setDirection(d) {
+    const opposite = {up:"down",down:"up",left:"right",right:"left"};
+    if(d !== opposite[direction]) nextDirection = d;
+  }
+  function step() {
+    if(!running || paused) return;
+    direction = nextDirection;
+    const head = {...snake[0]};
+    if(direction==="up") head.y--;
+    if(direction==="down") head.y++;
+    if(direction==="left") head.x--;
+    if(direction==="right") head.x++;
+    const ate = head.x===food.x && head.y===food.y;
+    const body = ate ? snake : snake.slice(0,-1);
+    if(head.x<0 || head.x>=COLS || head.y<0 || head.y>=ROWS || body.some(p=>p.x===head.x && p.y===head.y)){
+      endGame(); return;
+    }
+    snake.unshift(head);
+    if(ate){
+      score += 10; scoreEl.textContent = score;
+      if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem("buttonSnakeBest",String(best));}catch(_){}}
+      food = randomFood();
+    } else snake.pop();
+    draw();
+  }
+  function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+  function startGame(){
+    if(!snake || statusEl.textContent==="শেষ"){
+      reset();
+    }
+    overlay.classList.add("hidden"); running=true; paused=false;
+    statusEl.textContent="চলছে"; pauseBtn.textContent="Ⅱ বিরতি";
+    stopTimer(); timer=setInterval(step,145);
+  }
+  function endGame(){
+    running=false; paused=false; stopTimer();
+    statusEl.textContent="শেষ";
+    overlayTitle.textContent="গেম ওভার!";
+    overlayText.innerHTML="তোমার স্কোর: <b>"+score+"</b><br>আবার চেষ্টা করো!";
+    startBtn.textContent="↻ আবার খেলো";
+    overlay.classList.remove("hidden");
+  }
+  function pauseGame(){
+    if(!running) return;
+    paused=!paused;
+    pauseBtn.textContent=paused?"▶ চালু":"Ⅱ বিরতি";
+    statusEl.textContent=paused?"বিরতি":"চলছে";
+    if(paused){overlayTitle.textContent="বিরতি";overlayText.textContent="আবার খেলতে চালু বাটনে চাপ দাও।";startBtn.textContent="▶ চালু";overlay.classList.remove("hidden");}
+    else overlay.classList.add("hidden");
+  }
+  startBtn.addEventListener("click",()=>{
+    if(running && paused){pauseGame();return;}
+    if(statusEl.textContent==="শেষ"){reset();overlayTitle.textContent="খেলা শুরু করো!";startBtn.textContent="▶ শুরু করো";}
+    startGame();
+  });
+  pauseBtn.addEventListener("click",pauseGame);
+  restartBtn.addEventListener("click",()=>{
+    stopTimer();running=false;paused=false;reset();
+    overlayTitle.textContent="নতুন খেলা প্রস্তুত";overlayText.textContent="শুরু করতে নিচের বাটনে চাপ দাও।";
+    startBtn.textContent="▶ শুরু করো";statusEl.textContent="প্রস্তুত";overlay.classList.remove("hidden");
+  });
+  document.querySelectorAll("[data-dir]").forEach(btn=>{
+    btn.addEventListener("click",()=>setDirection(btn.dataset.dir));
+  });
+  window.addEventListener("keydown",e=>{
+    const map={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
+    if(map[e.key]){e.preventDefault();setDirection(map[e.key]);}
+    if(e.key===" "){e.preventDefault();pauseGame();}
+  });
+  reset();
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
