@@ -177,26 +177,20 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 @media(max-width:380px){.game-card{gap:8px;padding:11px}.game-icon{width:42px;height:42px;flex-basis:42px}.game-card .vbtn{padding:8px}.game-menu-button{width:30px}}
 
 
-/* AETHER PLAY */
-#aetherPlay{min-height:100dvh;background:#07182b;color:#edf5ff;padding:16px}
-#aetherPlay .game-library-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:900px;margin:0 auto 16px}
-#aetherPlay .game-library-head h2{font-size:20px;letter-spacing:1px;margin:0}
-#aetherPlay .game-library-sub{max-width:900px;margin:0 auto 14px;color:#9cb1c7;font-size:13px}
-#aetherPlay .game-list{max-width:900px;margin:0 auto;display:grid;gap:10px}
-.aether-play-card{display:flex;align-items:center;gap:13px;padding:12px;background:#102b49;border:1px solid #244766;border-radius:14px;min-height:82px}
-.aether-play-card img,.aether-play-card .aether-play-card-icon{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#153858;flex:none}
-.aether-play-card .aether-play-card-name{font-weight:800;min-width:0;overflow-wrap:anywhere;flex:1}
-.aether-play-card .aether-play-open{background:linear-gradient(135deg,#168bd2,#24a8e8);color:#fff;border-radius:10px;padding:11px 17px;font-weight:800}
-.aether-play-player{position:fixed;inset:0;z-index:99999;background:#07182b;display:flex;flex-direction:column}
-.aether-play-player-head{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#0b223b;border-bottom:1px solid #244766;color:#edf5ff;font-weight:800}
-#aetherPlayFrame{border:0;width:100%;height:calc(100% - 54px);background:#07182b;flex:1}
-.aether-play-loading{position:absolute;inset:54px 0 0;z-index:2;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 60%,#030b14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;transition:opacity .35s}
-.aether-play-loading.hide{opacity:0;pointer-events:none}
-.aether-play-logo{font-size:clamp(30px,8vw,48px);font-weight:900;letter-spacing:3px;color:#24a8e8;text-shadow:0 0 24px #168bd2}
-.aether-play-loading-caption{font-size:12px;letter-spacing:4px;color:#9bdcff}
-.aether-play-spinner{width:34px;height:34px;border:3px solid #28506d;border-top-color:#24a8e8;border-radius:50%;animation:aetherPlaySpin .8s linear infinite}
-@keyframes aetherPlaySpin{to{transform:rotate(360deg)}}
-@media(min-width:700px){#aetherPlay .game-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* AETHER PLAY — shares Main Applied card and runner dimensions */
+#aetherPlay{min-height:100dvh;background:linear-gradient(160deg,#07182b,#102f4d);color:#edf5ff;padding:18px 12px 28px}
+#aetherPlay .game-library-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;max-width:900px;margin-left:auto;margin-right:auto}
+#aetherPlay .game-library-head h2{font-size:18px;flex:1;margin:0;letter-spacing:.5px}
+#aetherPlay .game-library-sub{max-width:900px;margin:-8px auto 15px;color:#a9bfd4;font-size:11px}
+#aetherPlay .game-list{display:grid;grid-template-columns:1fr;gap:11px;max-width:900px;margin:0 auto}
+#aetherPlay .game-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+#aetherPlay .game-card-name{font-size:14px;font-weight:900;overflow-wrap:anywhere}
+#aetherPlay .game-card-meta{font-size:10px;color:#a9bfd4;margin-top:5px}
+#aetherPlay .game-card .vbtn{padding:9px 11px}
+#aetherPlay .game-menu{min-width:190px}
+#aetherPlay .game-menu button{white-space:nowrap}
+@media(min-width:600px){#aetherPlay .game-list{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){#aetherPlay .game-card{gap:8px;padding:11px}#aetherPlay .game-icon{width:42px;height:42px;flex-basis:42px}#aetherPlay .game-card .vbtn{padding:8px}#aetherPlay .game-menu-button{width:30px}}
 
 </style>
 </head>
@@ -326,13 +320,11 @@ button{border:0;cursor:pointer;touch-action:manipulation}
  <div class="game-list" id="gameList"></div>
 </section>
 <section id="aetherPlay" class="hidden">
- <div class="game-library-head"><button class="vbtn soft" id="aetherPlayHome">← Home</button><h2>AETHER PLAY</h2><button class="vbtn soft" id="aetherPlayRefresh">↻</button></div>
+ <div class="game-library-head"><button class="vbtn soft" id="aetherPlayHome">← Home</button><h2>AETHER PLAY</h2><button class="vbtn soft hidden" id="aetherPlayReports">Reports</button><button class="vbtn soft" id="aetherPlayRefresh">↻</button></div>
  <div class="game-library-sub" id="aetherPlayStatus">গেমের তালিকা লোড হচ্ছে…</div>
  <div class="game-list" id="aetherPlayList"></div>
 </section>
-<div id="aetherPlayPlayer" class="aether-play-player hidden" role="dialog" aria-modal="true" aria-label="AETHER PLAY Game">
- <div class="aether-play-player-head"><span id="aetherPlayGameTitle">AETHER MINE</span><button class="vbtn soft" id="aetherPlayClose">✕ Close</button></div>
- <div class="aether-play-loading" id="aetherPlayLoading"><div class="aether-play-logo">AETHER MINE</div><div class="aether-play-loading-caption">GAME LOADING</div><div class="aether-play-spinner"></div><div id="aetherPlayLoadingText">Loading...</div></div>
+
  <iframe id="aetherPlayFrame" title="AETHER PLAY Game" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; pointer-lock" allowfullscreen></iframe>
 </div>
 <section id="gameInstaller" class="hidden">
@@ -781,7 +773,9 @@ function hideSplash(){
  const splash=$('customSplash');
  if(splash)splash.classList.add('hide');
 }
+let gameRunnerReturn='main';
 function launchGame(g){
+ gameRunnerReturn='main';
  showSplash('GAME LOADING...');
  $('gameLibrary').classList.add('hidden');
  $('gameRunner').classList.remove('hidden');
@@ -793,7 +787,7 @@ function launchGame(g){
  frame.srcdoc=buildDocument(g);
  setTimeout(finish,9000);
 }
-function leaveGame(){$('gameFrame').srcdoc='about:blank';$('gameRunner').classList.add('hidden');$('gameLibrary').classList.remove('hidden');document.documentElement.style.overflow='';}
+function leaveGame(){const f=$('gameFrame');f.srcdoc='about:blank';f.removeAttribute('src');$('gameRunner').classList.add('hidden');$('gameLibrary').classList.toggle('hidden',gameRunnerReturn!=='main');$('aetherPlay').classList.toggle('hidden',gameRunnerReturn!=='play');document.documentElement.style.overflow='';}
 async function rotateGame(){
  try{
   const el=$('gameRunner');if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen();
@@ -828,67 +822,20 @@ function findNext(){const q=$('findText').value;if(!q){toast('Find text লি�
 function replaceAll(){const q=$('findText').value;if(!q){toast('Find text লিখুন');return;}readTab();const before=draft[activeTab];const after=before.split(q).join($('replaceText').value);draft[activeTab]=after;$('codeInput').value=after;updateNumbers();toast('Replace সম্পন্ন');}
 
 const AETHER_PLAY_CATALOG_URL='./aether-play-library.json';
-let aetherPlayGames=[];
-function safePlayPath(slug){
- if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(slug||'')))throw Error('Invalid game identifier');
- return './games/'+slug+'/';
-}
-async function loadAetherPlayGames(){
- const status=$('aetherPlayStatus'),list=$('aetherPlayList');
- status.textContent='গেমের তালিকা লোড হচ্ছে…';
- try{
-  const response=await fetch(AETHER_PLAY_CATALOG_URL,{cache:'no-store'});
-  if(!response.ok)throw Error('Library পাওয়া যায়নি');
-  const data=await response.json();
-  if(!Array.isArray(data.games))throw Error('Library format সঠিক নয়');
-  aetherPlayGames=data.games.filter(g=>g&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(g.slug)&&typeof g.name==='string'&&g.name.length<=80);
-  renderAetherPlayGames();
-  status.textContent=aetherPlayGames.length?aetherPlayGames.length+'টি গেম পাওয়া গেছে। OPEN চাপলে গেম চালু হবে।':'এখনো কোনো গেম যোগ করা হয়নি।';
-  try{const c=await caches.open('aether-play-library-v1');await c.put(AETHER_PLAY_CATALOG_URL,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}));}catch(_){}
- }catch(error){
-  try{
-   const cached=await caches.match(AETHER_PLAY_CATALOG_URL);
-   if(cached){const data=await cached.json();aetherPlayGames=Array.isArray(data.games)?data.games:[];renderAetherPlayGames();status.textContent='Offline Library · '+aetherPlayGames.length+'টি গেম';return;}
-  }catch(_){}
-  status.textContent='গেমের তালিকা লোড হয়নি। Internet সংযোগ দিয়ে Refresh করুন।';
-  list.innerHTML='';
- }
-}
-function renderAetherPlayGames(){
- const list=$('aetherPlayList');list.innerHTML='';
- if(!aetherPlayGames.length){list.innerHTML='<div class="game-library-sub">এখনো কোনো গেম পাওয়া যায়নি।</div>';return;}
- aetherPlayGames.forEach(game=>{
-  const card=document.createElement('div');card.className='aether-play-card';
-  const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=game.icon||safePlayPath(game.slug)+'icons/icon-192.png';
-  img.onerror=()=>{img.style.display='none';};
-  const name=document.createElement('div');name.className='aether-play-card-name';name.textContent=game.name;
-  const open=document.createElement('button');open.className='aether-play-open';open.textContent='OPEN';open.addEventListener('click',()=>openAetherPlayGame(game));
-  card.append(img,name,open);list.appendChild(card);
- });
-}
-function openAetherPlayGame(game){
- const url=safePlayPath(game.slug);
- $('aetherPlayGameTitle').textContent=game.name;
- const loading=$('aetherPlayLoading');loading.classList.remove('hide');
- const frame=$('aetherPlayFrame');frame.onload=()=>setTimeout(()=>loading.classList.add('hide'),450);
- frame.src=url;
- $('aetherPlayPlayer').classList.remove('hidden');
-}
-function closeAetherPlayGame(){
- const frame=$('aetherPlayFrame');frame.src='about:blank';
- $('aetherPlayPlayer').classList.add('hidden');
-}
-function showAetherPlay(){
- $('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.add('hidden');
- $('aetherPlay').classList.remove('hidden');loadAetherPlayGames();
-}
-
+let aetherPlayGames=[],aetherPlayIsOwner=false;
+function safePlayPath(slug){if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(slug||'')))throw Error('Invalid game identifier');return './games/'+slug+'/';}
+async function aetherPlayApi(path,body){if(!publisherSessionToken)throw Error('Owner Account-এ Google Sign-In করুন।');const r=await fetch(new URL(path,PUBLISHER_BACKEND_URL),{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+publisherSessionToken},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.error||('Request failed '+r.status));return j;}
+async function checkAetherPlayOwner(){aetherPlayIsOwner=false;$('aetherPlayReports').classList.add('hidden');if(!publisherSessionToken)return;try{const r=await aetherPlayApi('/aether-play/owner');aetherPlayIsOwner=!!r.isOwner;if(aetherPlayIsOwner)$('aetherPlayReports').classList.remove('hidden');}catch(_){}}
+async function loadAetherPlayGames(){const status=$('aetherPlayStatus'),list=$('aetherPlayList');status.textContent='গেমের তালিকা লোড হচ্ছে…';try{await checkAetherPlayOwner();const response=await fetch(AETHER_PLAY_CATALOG_URL,{cache:'no-store'});if(!response.ok)throw Error('Library পাওয়া যায়নি');const data=await response.json();if(!Array.isArray(data.games))throw Error('Library format সঠিক নয়');aetherPlayGames=data.games.filter(g=>g&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(g.slug)&&typeof g.name==='string'&&g.name.length<=80);renderAetherPlayGames();status.textContent=aetherPlayGames.length?aetherPlayGames.length+'টি গেম পাওয়া গেছে। OPEN চাপলে গেম চালু হবে।':'এখনো কোনো অনুমোদিত গেম যোগ করা হয়নি।';try{const c=await caches.open('aether-play-library-v1');await c.put(AETHER_PLAY_CATALOG_URL,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}));}catch(_){}}catch(error){try{const cached=await caches.match(AETHER_PLAY_CATALOG_URL);if(cached){const data=await cached.json();aetherPlayGames=Array.isArray(data.games)?data.games:[];renderAetherPlayGames();status.textContent='Offline Library · '+aetherPlayGames.length+'টি গেম';return;}}catch(_){}status.textContent='গেমের তালিকা লোড হয়নি। Internet সংযোগ দিয়ে Refresh করুন।';list.innerHTML='';}}
+function renderAetherPlayGames(){const list=$('aetherPlayList');list.innerHTML='';if(!aetherPlayGames.length){list.innerHTML='<div class="game-empty">এখনো কোনো গেম পাওয়া যায়নি।</div>';return;}aetherPlayGames.forEach(game=>{const card=document.createElement('div');card.className='game-card';const ico=document.createElement('div');ico.className='game-icon';const img=document.createElement('img');img.alt=game.name+' icon';img.loading='lazy';img.src=game.icon||safePlayPath(game.slug)+'icons/icon-192.png';img.onerror=()=>{img.remove();ico.textContent='▶';};ico.appendChild(img);const info=document.createElement('div');info.className='game-card-info';const name=document.createElement('div');name.className='game-card-name';name.textContent=game.name;const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Game / App · Public Library';info.append(name,meta);const open=document.createElement('button');open.className='vbtn blue';open.textContent='OPEN';open.addEventListener('click',()=>openAetherPlayGame(game));const wrap=document.createElement('div');wrap.className='game-menu-wrap';const menuBtn=document.createElement('button');menuBtn.className='game-menu-button';menuBtn.type='button';menuBtn.textContent='⋮';menuBtn.setAttribute('aria-label','Game options');const menu=document.createElement('div');menu.className='game-menu hidden';const report=document.createElement('button');report.textContent='Report / Feedback';report.addEventListener('click',async()=>{closeGameMenus();const message=prompt('এই গেম সম্পর্কে ভালো বা খারাপ মতামত লিখুন:');if(!message||!message.trim())return;try{const rr=await fetch(new URL('/aether-play/report',PUBLISHER_BACKEND_URL),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:game.slug,name:game.name,message:message.trim()}),cache:'no-store'});const jj=await rr.json().catch(()=>({}));if(!rr.ok||!jj.ok)throw Error(jj.error||'Report পাঠানো যায়নি');toast('Report Owner-এর কাছে পাঠানো হয়েছে।');}catch(e){toast('Report পাঠানো যায়নি: '+e.message);}});menu.appendChild(report);if(aetherPlayIsOwner){const remove=document.createElement('button');remove.textContent='Remove from AETHER PLAY';remove.addEventListener('click',async()=>{closeGameMenus();if(!confirm('“'+game.name+'” শুধু AETHER PLAY Library থেকে সরাবেন? মূল PWA, ZIP ও APK থাকবে।'))return;try{await aetherPlayApi('/aether-play/remove',{slug:game.slug});toast('AETHER PLAY থেকে সরানো হয়েছে।');await loadAetherPlayGames();}catch(e){toast('Remove হয়নি: '+e.message);}});menu.appendChild(remove);}menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);card.append(ico,info,actions);list.appendChild(card);});}
+function openAetherPlayGame(game){gameRunnerReturn='play';showSplash('GAME LOADING...');$('aetherPlay').classList.add('hidden');$('gameLibrary').classList.add('hidden');$('gameRunner').classList.remove('hidden');document.documentElement.style.overflow='hidden';const frame=$('gameFrame');frame.removeAttribute('srcdoc');frame.onload=()=>setTimeout(hideSplash,450);frame.src=safePlayPath(game.slug);setTimeout(hideSplash,9000);}
+function showAetherPlay(){$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.add('hidden');$('aetherPlay').classList.remove('hidden');loadAetherPlayGames();}
+async function showAetherPlayReports(){try{const r=await aetherPlayApi('/aether-play/reports');if(!r.reports.length){alert('এখনো কোনো Report আসেনি।');return;}const text=r.reports.map(x=>`${x.name} (${x.slug})\n${x.created_at}\n${x.message}`).join('\n\n----------------\n\n');alert(text.slice(0,12000));}catch(e){toast('Reports দেখা যায়নি: '+e.message);}}
+$('openAetherPlay').addEventListener('click',showAetherPlay);
+$('aetherPlayHome').addEventListener('click',()=>{$('aetherPlay').classList.add('hidden');$('home').classList.remove('hidden');});
+$('aetherPlayRefresh').addEventListener('click',loadAetherPlayGames);$('aetherPlayReports').addEventListener('click',showAetherPlayReports);
 $('openEditor').addEventListener('click',openWorkspace);
 $('startGame').addEventListener('click',()=>{$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
-$('openAetherPlay').addEventListener('click',showAetherPlay);
-$('aetherPlayHome').addEventListener('click',()=>{closeAetherPlayGame();$('aetherPlay').classList.add('hidden');$('home').classList.remove('hidden');});
-$('aetherPlayRefresh').addEventListener('click',loadAetherPlayGames);
-$('aetherPlayClose').addEventListener('click',closeAetherPlayGame);
 
 $('goHome').addEventListener('click',()=>{show('home');showHub();});
 $('createProject').addEventListener('click',createProject);
@@ -984,6 +931,7 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
    const published=await publishGameFiles(backendUrl,item,generated.files,publisherSessionToken);
    item.pwaUrl=published.url;item.pwaStatus='published';item.publishedAt=new Date().toISOString();$('installerGameUrl').value=published.url;
    await saveInstalledGame(item);
+   try{const ownerCheck=await aetherPlayApi('/aether-play/owner');if(ownerCheck.isOwner&&confirm('AETHER PLAY-তে গেম Upload করবেন?\n\nগেম: '+item.name+'\n\nYES দিলে Public Game Library-তে যুক্ত হবে।')){await aetherPlayApi('/aether-play/approve',{slug:item.slug,name:item.name,description:item.description||''});toast('AETHER PLAY-তে গেম অনুমোদিত হয়েছে। Deploy শেষ হলে দেখা যাবে।');}}catch(ownerErr){console.warn('AETHER PLAY approval prompt:',ownerErr);}
    showPublisherProgress('Android APK Cloud Build শুরু হচ্ছে...');
    const build=await startAndroidApkBuild(backendUrl,item,publisherSessionToken);
    item.apkStatus='building';item.apkBuildId=build.buildId||item.buildId;await saveInstalledGame(item);
