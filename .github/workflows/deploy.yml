@@ -1,30 +1,184 @@
-name: Deploy AETHER MINE PWA Publisher
+name: Deploy AETHER MINE PWA + AETHER PLAY Library
+
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   deploy:
+    name: Generate Library and Deploy Website
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
-      - name: Setup Pages
+
+      - name: Generate AETHER PLAY Game Catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path, PurePosixPath
+
+          root = Path("games")
+          games = []
+
+          if root.exists():
+              for folder in sorted(
+                  root.iterdir(),
+                  key=lambda p: p.name.lower()
+              ):
+                  if not folder.is_dir():
+                      continue
+
+                  slug = folder.name
+
+                  if not re.fullmatch(
+                      r"[a-z0-9]+(?:-[a-z0-9]+)*",
+                      slug
+                  ):
+                      print(f"Skipped invalid folder: {slug}")
+                      continue
+
+                  index_file = folder / "index.html"
+                  manifest_file = folder / "manifest.webmanifest"
+
+                  if not index_file.is_file() or not manifest_file.is_file():
+                      print(f"Skipped incomplete game: {slug}")
+                      continue
+
+                  try:
+                      manifest = json.loads(
+                          manifest_file.read_text(encoding="utf-8")
+                      )
+                  except Exception as error:
+                      print(f"Skipped invalid manifest: {slug}: {error}")
+                      continue
+
+                  if not isinstance(manifest, dict):
+                      continue
+
+                  name = str(
+                      manifest.get("name")
+                      or manifest.get("short_name")
+                      or slug.replace("-", " ").title()
+                  ).strip()
+
+                  if not name or len(name) > 80:
+                      continue
+
+                  icon_url = None
+                  icons = manifest.get("icons", [])
+
+                  if isinstance(icons, list):
+                      for entry in icons:
+                          if not isinstance(entry, dict):
+                              continue
+
+                          src = entry.get("src")
+
+                          if not isinstance(src, str) or not src.strip():
+                              continue
+
+                          path = PurePosixPath(src.strip())
+
+                          if path.is_absolute() or ".." in path.parts:
+                              continue
+
+                          if "://" in src or src.startswith("//"):
+                              continue
+
+                          icon_file = folder.joinpath(*path.parts)
+
+                          if icon_file.is_file():
+                              icon_url = (
+                                  f"games/{slug}/"
+                                  + "/".join(path.parts)
+                              )
+                              break
+
+                  if not icon_url:
+                      fallback_icon = folder / "icons" / "icon-192.png"
+
+                      if fallback_icon.is_file():
+                          icon_url = (
+                              f"games/{slug}/icons/icon-192.png"
+                          )
+
+                  if not icon_url:
+                      print(f"Skipped game without a valid icon: {slug}")
+                      continue
+
+                  description = str(
+                      manifest.get("description") or ""
+                  ).strip()[:240]
+
+                  games.append({
+                      "slug": slug,
+                      "name": name,
+                      "description": description,
+                      "icon": icon_url
+                  })
+
+                  print(f"Added game: {name} ({slug})")
+
+          catalog = {
+              "version": 1,
+              "games": games
+          }
+
+          output = Path("aether-play-library.json")
+
+          output.write_text(
+              json.dumps(
+                  catalog,
+                  ensure_ascii=False,
+                  indent=2
+              ) + "\n",
+              encoding="utf-8"
+          )
+
+          print()
+          print(
+              f"AETHER PLAY catalog generated: "
+              f"{len(games)} game(s)"
+          )
+          PY
+
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload site artifact
+
+      - name: Upload Website Artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deployment Summary
+        shell: bash
+        run: |
+          echo "AETHER MINE website deployment completed."
+          echo "AETHER PLAY catalog: aether-play-library.json"
+          echo "Website URL: ${{ steps.deployment.outputs.page_url }}"
