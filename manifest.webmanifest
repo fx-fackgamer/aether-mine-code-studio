@@ -2,7 +2,7 @@
   "id": "./",
   "name": "AETHER MINE CODE STUDIO V3",
   "short_name": "AETHER MINE",
-  "description": "HTML, CSS ও JavaScript Code Studio",
+  "description": "AETHER MINE Code Studio ও AETHER PLAY Game Library",
   "lang": "bn",
   "start_url": "./",
   "scope": "./",
@@ -11,17 +11,7 @@
   "background_color": "#07182b",
   "theme_color": "#07182b",
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
