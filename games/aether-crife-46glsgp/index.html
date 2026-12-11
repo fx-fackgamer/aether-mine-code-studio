@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head><script>(function(){var id="";function send(type,message,stack){try{parent.postMessage({__aetherPreview:true,id:id,type:type,message:String(message||'Unknown error'),stack:String(stack||'')},'*')}catch(e){}}window.addEventListener('error',function(e){send('error',e.message||'Script error',e.error&&e.error.stack||((e.filename||'')+':'+(e.lineno||''))) });window.addEventListener('unhandledrejection',function(e){var r=e.reason;send('rejection',r&&r.message||r,r&&r.stack||'')});var old=console.error;console.error=function(){var a=[].slice.call(arguments);send('console',a.map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' '));if(old)old.apply(console,a)};document.addEventListener('DOMContentLoaded',function(){send('ready','Preview চালু হয়েছে','')},{once:true});})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AETHER MINE - Island Survival V3</title>
+<style>
+/* CSS আলাদা (style.css) */
+</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#fff}
+button{border:1px solid #a8c9ad;border-radius:10px;background:#174c2d;color:white;padding:10px 12px;font-weight:bold}
+button:active{background:#347b49}
+#home,#select{position:fixed;inset:0;z-index:20;background:#fff;color:#173321;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#home h1{font-size:35px;letter-spacing:4px;color:#176b38}
+#home p{color:#54705b}
+#select{display:none}
+#players{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+.player{width:95px;height:115px;background:#edf5ee;color:#183b24;border:2px solid #b9d4be}
+.player.selected{border:3px solid #168b43;background:#dff5e4}
+.player span{display:block;font-size:12px;margin-top:8px}
+.preview{font-size:37px;margin-top:8px}
+#game{position:fixed;inset:0;display:none;background:#18251d}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;display:none;pointer-events:none;color:white}
+#health{position:absolute;top:8px;left:8px;background:#07150ddd;padding:8px;border-radius:9px;font-size:12px;line-height:1.55}
+#message{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#07150ddd;padding:8px;border-radius:9px;font-size:12px;text-align:center;max-width:58%}
+#pad{position:absolute;bottom:16px;left:16px;width:138px;height:138px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#355d49dd,#07150dbb 72%);border:2px solid #d4f2d277;box-shadow:inset 0 0 0 7px #d6f2d21a,0 5px 18px #0008;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#pad:before{content:"";position:absolute;inset:13px;border:1px solid #c8ebd044;border-radius:50%;pointer-events:none}
+#stick{width:56px;height:56px;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 28%,#f1fff4,#83b99a 68%,#3b7651);border:3px solid #e4f7e7;box-shadow:0 3px 12px #000a,inset 0 -4px 7px #24523588;will-change:left,top}
+#actions{position:absolute;right:8px;bottom:10px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#actions button{min-width:84px;padding:9px 4px;font-size:10px}
+#topButtons{position:absolute;right:8px;top:48px;display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+#topButtons button{font-size:10px;padding:7px}
+#menu,#inventory,#aimMenu{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#07150df5;border:1px solid #8dc59a;border-radius:12px;padding:13px;min-width:190px;max-width:92%;max-height:75%;overflow:auto;pointer-events:auto;text-align:center}
+#menu h3,#inventory h3{margin:0 0 10px;color:#b7efc1}
+#inventory{
+ display:none;overflow:visible;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ width:min(460px,calc(100vw - 30px));min-width:0;max-width:none;max-height:82vh;
+ padding:20px 16px 16px;background:linear-gradient(145deg,#102b1bf7,#06130df7);
+ border:2px solid #86d99a;border-radius:18px;box-shadow:0 0 0 3px #07150d99,0 14px 38px #000c;
+ text-align:center;pointer-events:auto;
+}
+#inventory h3{font-size:19px;letter-spacing:.5px;margin:0 0 14px;padding:4px 36px 12px;border-bottom:1px solid #6b9b75}
+#inventoryX{position:absolute;top:-18px;right:-18px;z-index:20;width:42px;height:42px;border:2px solid #ffd0d0;border-radius:50%;font-size:25px;line-height:1;padding:0;background:#a51f2b;box-shadow:0 3px 12px #000c}
+#pausePanel{display:none;position:fixed;inset:0;z-index:40;background:#06120dcc;align-items:center;justify-content:center;pointer-events:auto}
+#pauseCard{background:#0b1d12;border:1px solid #8dc59a;border-radius:14px;padding:20px;min-width:220px;text-align:center;color:white;display:flex;flex-direction:column;gap:10px}
+#pauseCard h3{margin:0 0 8px;color:#b7efc1}
+#lookSmoothBtn{background:#245b38}
+#opts{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+#close,#inventoryClose{margin-top:10px;background:#454d46}
+#crosshair{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;font-weight:bold;color:white;text-shadow:0 0 5px black;pointer-events:none}
+#aimMenu{top:105px;left:auto;right:8px;transform:none;min-width:0}
+#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;min-width:0;max-height:43vh;overflow-y:auto;overflow-x:hidden;padding:3px 4px 8px;overscroll-behavior:contain}
+#items>div{min-width:0;gap:5px}
+ #orientationPanel button{padding:7px 3px;background:#315c3c;font-size:11px}
+.item{width:100%;min-width:0;min-height:88px;padding:8px 4px;background:linear-gradient(145deg,#304b37,#192d20);border:1px solid #83a98a;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;overflow-wrap:anywhere;white-space:normal}
+#items>div>button:not(.item){width:100%;min-width:0;background:#315c3c;border:1px solid #709879;border-radius:7px;font-size:10px;padding:5px 2px}
+#inventoryClose,#craftOpen,#createBlockBtn{margin-top:9px}
+.cube-icon{width:25px;height:25px;border:2px solid #ffffff66}
+#selectedItem{position:absolute;bottom:145px;left:50%;transform:translateX(-50%);background:#07150ddd;color:white;border-radius:8px;padding:6px 10px;font-size:11px;white-space:nowrap;pointer-events:none}
+#placeBlock{position:absolute;right:104px;bottom:14px;pointer-events:auto;font-size:10px;padding:9px 7px}
+#craftPanel{display:none;position:absolute;inset:8% 5%;z-index:6;background:#07150df7;border:1px solid #8dc59a;border-radius:12px;padding:12px;pointer-events:auto;overflow:auto;color:white;text-align:center}
+#craftPanel h3{margin:0 0 8px;color:#b7efc1}
+.craftHelp{font-size:11px;color:#d3e5d5}
+.recipe{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#17271b;border:1px solid #405c45;border-radius:8px;padding:8px;margin:6px 0;font-size:12px}
+.recipe strong{display:block;color:#fff}.recipe small{display:block;color:#c1d3c3;margin-top:3px}
+.recipe button{min-width:76px}.recipe button:disabled{filter:grayscale(1);}
+#jsonPanel{display:none;position:absolute;inset:7% 5%;z-index:5;background:#07150df5;border:1px solid #8dc59a;border-radius:12px;padding:12px;pointer-events:auto;overflow:auto;color:white}
+#jsonPanel textarea{width:100%;height:145px;background:#101c14;color:#d9f5df;border:1px solid #77947c;border-radius:8px;padding:8px;font:12px monospace}
+#jsonPanel input{width:100%;padding:8px;margin:5px 0;background:#101c14;color:white;border:1px solid #77947c;border-radius:7px}
+#codeEditor{display:none;position:fixed;inset:3%;z-index:50;background:#07150d;color:#e8f5e9;border:2px solid #8dc59a;border-radius:12px;padding:10px;overflow:hidden;flex-direction:column;text-align:left}
+#codeEditor h3{margin:2px 0 8px;color:#b7efc1}
+#editorArea{display:flex;flex:1;min-height:0;border:1px solid #66866c;border-radius:7px;overflow:hidden}
+#lineNums{width:42px;overflow:hidden;background:#17271b;color:#9db6a1;text-align:right;padding:8px 5px;font:11px/1.45 monospace;white-space:pre;user-select:none}
+#sourceCode{flex:1;min-width:0;resize:none;background:#101c14;color:#d9f5df;border:0;padding:8px;font:11px/1.45 monospace;white-space:pre;overflow:auto;tab-size:2}
+#editorStatus{font-size:11px;min-height:18px;color:#cce8d0}
+#over{display:none;position:fixed;inset:0;z-index:30;background:#fff;color:#183b24;align-items:center;justify-content:center;flex-direction:column}
+@media(orientation:portrait){
+ #pad{transform:scale(.82);transform-origin:bottom left}
+ #ladderControls{bottom:142px!important}
+ #actions{transform:scale(.86);transform-origin:bottom right}
+ #selectedItem{bottom:125px}
+ #placeBlock{right:92px;bottom:12px}
+}
+
+#flyControls{display:none;position:absolute;right:104px;bottom:112px;z-index:9;gap:7px;pointer-events:auto;flex-direction:column;align-items:center}
+#flyControls button{min-width:48px;font-size:18px;padding:9px;background:#145c9b;border-color:#8bd8ff}
+#flyToggle{background:#145c9b;border-color:#8bd8ff}
+#codeMeta{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0}
+#codeName,#codeType{min-width:0;flex:1;padding:9px;background:#101c14;color:#fff;border:1px solid #77947c;border-radius:7px}
+#codeLibrary{display:none;position:fixed;inset:3%;z-index:70;background:#07150d;color:#e8f5e9;border:2px solid #8dc59a;border-radius:12px;padding:12px;overflow:auto;flex-direction:column}
+#codeLibrary h3{margin:2px 0 10px;color:#b7efc1}
+#savedCodeList{display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:0}
+.savedCodeCard{background:#17271b;border:1px solid #66866c;border-radius:10px;padding:10px}
+.savedCodeHead{display:flex;align-items:flex-start;gap:8px}
+.savedCodeName{flex:1;text-align:left;background:#203b29;border:1px solid #83a98a;padding:11px;border-radius:8px;color:#e8f5e9;min-width:0}
+.savedCodeMeta{font-size:11px;color:#b9d2bd;line-height:1.55;margin-top:7px;white-space:normal}
+.savedVersion{display:flex;align-items:center;gap:7px;margin-top:7px;background:#0d2115;border:1px solid #49664e;border-radius:7px;padding:7px;font-size:11px}
+.savedVersion span{flex:1;text-align:left;color:#d9eadb}
+.deleteCode{background:#8b2525;border-color:#d98a8a;padding:8px 10px}
+.versionOpen{padding:7px 9px;font-size:10px}
+#uploadCodeFile{display:none}
+#codeEditorActions button,#libraryActions button{flex:1;min-width:92px}
+#codeLibrary p{margin:0 0 10px;color:#c7ddcb}
+@media(max-width:420px){#codeEditor{inset:1%;padding:7px}#codeMeta{gap:5px}#sourceCode{font-size:10px}#codeLibrary{inset:1%;padding:8px}}
+</style><meta name="theme-color" content="#07182b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><style>#aetherGameSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 60%,#030b14);color:#fff;font:700 16px Arial;transition:opacity .3s}#aetherGameSplash.hide{opacity:0;visibility:hidden;pointer-events:none}#aetherGameSplash b{font-size:clamp(28px,8vw,44px);letter-spacing:2px}#aetherGameSplash small{color:#9bdcff;letter-spacing:3px}</style></head>
+<body><div id="aetherGameSplash"><b>AETHER MINE</b><small>GAME LOADING</small><span>Loading...</span></div><script>
+ (function(){var s=document.getElementById('aetherGameSplash');
+ function done(){setTimeout(function(){s.classList.add('hide')},650)}
+ window.addEventListener('load',done,{once:true});setTimeout(done,5000);
+ if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+ })();
+ </script>
+<section id="home">
+ <h1>AETHER MINE</h1><h3>ISLAND SURVIVAL</h3>
+ <p>Explore • Build • Discover</p>
+ <div style="display:flex;gap:10px;align-items:center;justify-content:center">
+   <button id="updateLauncher" aria-label="Update launcher" style="background:#fff;color:#176b38;border:2px solid #176b38;padding:10px 12px;font-size:15px">:±:</button>
+   <button id="start">START GAME</button>
+   <button id="secretEditor" aria-label="Secret code editor" style="background:#fff;color:#176b38;border:2px solid #176b38;padding:10px 12px;font-size:15px">:+:</button>
+  </div>
+ <p style="font-size:12px">3D OPEN WORLD • BUILD MODE</p>
+</section>
+<section id="accountPanel" style="display:none;position:fixed;inset:8%;z-index:45;background:#07150df7;color:white;border:2px solid #8dc59a;border-radius:14px;padding:18px;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+ <h2 id="accountTitle">ID SEARCH</h2><p id="accountHint">তোমার ID ও Password দাও।</p>
+ <input id="accountName" autocomplete="username" placeholder="ID / নাম" style="width:min(90%,360px);padding:12px;background:#101c14;color:white;border:1px solid #77947c;border-radius:8px">
+ <input id="accountPass" type="password" autocomplete="current-password" placeholder="Password" style="width:min(90%,360px);padding:12px;background:#101c14;color:white;border:1px solid #77947c;border-radius:8px">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="accountSearch">ID SEARCH</button><button id="accountNew">NEW ID</button><button id="accountCancel" style="background:#454d46">CLOSE</button></div>
+ <div id="accountStatus" style="font-size:12px;color:#cce8d0"></div>
+</section>
+<section id="updateRunner" style="display:none;position:fixed;inset:0;z-index:60;background:#07150d;color:white">
+ <div style="height:42px;display:flex;align-items:center;justify-content:space-between;padding:4px 10px"><b>AETHER MINE UPDATE</b><button id="exitUpdate">EXIT</button></div>
+ <iframe id="updateFrame" title="Saved update" style="width:100%;height:calc(100% - 44px);border:0;background:white"></iframe>
+</section>
+<section id="select">
+ <h2>SELECT PLAYER</h2><p>তোমার পছন্দের Minecraft Boy নির্বাচন করো</p>
+ <div id="players">
+  <button class="player selected" data-player="0"><div class="preview">????????</div><span>BLUE SHIRT</span></button>
+  <button class="player" data-player="1"><div class="preview">????????</div><span>RED HOODIE</span></button>
+  <button class="player" data-player="2"><div class="preview">????????</div><span>PREMIUM BLUE</span></button>
+ </div>
+ <button id="play">ENTER ISLAND</button><button id="back" style="margin-top:9px;background:#68766b">BACK</button>
+</section>
+<div id="game"></div>
+<div id="hud">
+ <div id="health">❤️ HEALTH: <span id="hp">100</span>%<br>???? WOOD: <span id="wood">0</span> | ???? STONE: <span id="stones">0</span><br>???? SOIL: <span id="soilCount">0</span> | ???? CAPTURED: <span id="captured">0</span></div>
+ <div id="message">দ্বীপটি ঘুরে দেখো!</div>
+ <div id="topButtons">
+  <button id="teleportLand" style="background:#a65316;border-color:#ffd18a">TELEPORT TO LAND</button><button id="run">RUN</button><button id="jump">JUMP 1</button><button id="jump2">JUMP 2</button><button id="jump3" style="background:#68418f">JUMP 3</button><button id="flyToggle" style="display:none">FLY: OFF</button>
+  <button id="inventoryBtn">INVENTORY</button><button id="lookSmoothBtn">LOOK SMOOTH: ON</button><button id="lampModeBtn">LAMP: AUTO</button><button id="daylightBtn">DAYLIGHT: DAY</button><button id="pauseBtn">MENU</button><button id="aimBtn">+ AIM</button>
+ </div>
+ <div id="pad"><div id="stick"></div></div>
+ <div id="flyControls"><button id="flyUp">＋</button><span id="flyHeight" style="font-size:10px;color:#dff5ff">0 / 500 m</span><button id="flyDown">－</button></div>
+  <div id="ladderControls" style="display:none;position:absolute;left:50%;bottom:155px;transform:translateX(-50%);z-index:8;gap:8px;pointer-events:auto">
+  <button id="ladderUp" style="background:#176b38;font-size:18px;min-width:48px">↑</button>
+  <button id="ladderDown" style="background:#176b38;font-size:18px;min-width:48px">↓</button>
+  <button id="ladderCancel" style="background:#8b2525;font-size:18px;min-width:48px">×</button>
+ </div>
+ <div id="selectedItem">SELECTED: মাটির ঘনক</div>
+ <div id="crosshair">+</div>
+ <div id="aimMenu"><button id="withAim">1. WITH +</button><button id="withoutAim">2. WITHOUT +</button><button id="hitOptions">HIT / OPTIONS</button></div>
+ <div id="actions">
+  <button id="object">INTERACT</button><button id="tool">TOOL: STICK</button>
+  <button id="use">MINE / USE</button><button id="shelter">HOUSE</button>
+ </div>
+ <button id="placeBlock">PLACE BLOCK</button><button id="breakBlock" style="position:absolute;right:104px;bottom:58px;pointer-events:auto;font-size:10px;padding:9px 7px">BREAK BLOCK</button>
+ <div id="menu"><h3 id="menuTitle">OBJECT</h3><div id="opts"></div><button id="close">CLOSE</button></div>
+ <div id="inventory"><button id="inventoryX" aria-label="Close inventory" style="float:right;background:#8b2525;padding:4px 10px">×</button><h3>???? INVENTORY BOX</h3><div id="items"></div><div id="orientationPanel" style="display:none;margin:8px auto;padding:9px;background:#10251a;border:1px solid #83a98a;border-radius:10px"><b id="orientationTitle">দিক নির্বাচন</b><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px"><button data-dir="0">সামনে</button><button data-dir="1">ডান</button><button data-dir="2">পেছনে</button><button data-dir="3">বাম</button></div></div><div style="margin:8px auto;padding:7px;background:#10251a;border-radius:8px;font-size:12px">PLACEMENT PREVIEW: <button id="previewModeBtn" type="button">ALL: ON</button></div><button id="craftOpen">????️ CRAFTING TABLE</button><button id="createBlockBtn">＋ CREATE BLOCK (JSON)</button><button id="inventoryClose">CLOSE</button></div>
+<div id="craftPanel"><h3>????️ CRAFTING TABLE</h3><p class="craftHelp">উপকরণ থাকলে Craft চাপো। তৈরি জিনিস Inventory-তে যোগ হবে।</p><div id="recipes"></div><button id="craftClose" style="background:#454d46">BACK TO INVENTORY</button></div>
+ <div id="jsonPanel"><h3>＋ Create 3D Block</h3><p style="font-size:11px">নাম, রং, 3D আকৃতি, মাপ, ধাতব ভাব ও আলো নির্ধারণ করো। Type: cube, sphere, cylinder, cone, pyramid, diamond, torus, capsule, pillar, arch.</p><textarea id="blockJSON">{
+  "id":"copper",
+  "name":"তামার ব্লক",
+  "color":"#b87333",
+  "type":"cube",
+  "count":5
+}</textarea><button id="addJSONBlock">ADD BLOCK</button><button id="jsonClose" style="background:#454d46">CLOSE</button></div>
+</div>
+<div id="pausePanel"><div id="pauseCard"><h3>GAME MENU</h3><button id="resumeGame">BACK TO GAME</button><button id="returnHome" style="background:#8b2525">HOME</button></div></div>
+<section id="codeEditor"><h3> AETHER MINE — CODE EDITOR</h3>
+<div id="codeMeta"><input id="codeName" placeholder="কোডের নাম দাও (যেমন: My Game)"><select id="codeType"><option value="html">HTML / Full App</option><option value="js">JavaScript</option><option value="css">CSS</option></select></div>
+<div id="editorStatus">কোড সম্পাদনা করো। SAVE CODE শুধু SAVE DONE-এ জমা করবে; :±: এর জন্য CONFIRM প্রয়োজন।</div>
+<div id="editorArea"><div id="lineNums">1</div><textarea id="sourceCode" spellcheck="false"></textarea></div>
+<input id="uploadCodeFile" type="file" accept=".html,.htm,.js,.css,.txt,.json,text/html,text/javascript,text/css,text/plain,application/json">
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<button id="zoomOutCode">ZOOM −</button><button id="zoomInCode">ZOOM +</button><button id="addLineCode">ADD LINE</button><button id="replaceCode">REPLACE SELECTED</button><button id="validateCode">VALIDATE</button>
+<button id="saveCode">SAVE CODE</button><button id="previewCode">PREVIEW</button><button id="confirmCode">CONFIRM</button><button id="uploadCode">UPLOAD CODE</button><button id="saveDone">SAVE DONE</button>
+<button id="applyCode">APPLY & RELOAD</button><button id="copyCode">COPY</button><button id="editorBack" style="background:#59665b">BACK</button><button id="closeCode" style="background:#454d46">CLOSE</button></div></section>
+<section id="codeLibrary"><h3>HAXYA — SAVED CODE LIBRARY</h3><p style="font-size:12px">কোডের নাম নির্বাচন করলে সর্বশেষ কোড খুলবে। প্রতিটি Save-এর আগের Version-ও থাকবে।</p><div id="savedCodeList"></div><div id="libraryActions" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px"><button id="libraryNew">NEW CODE</button><button id="libraryClose" style="background:#454d46">BACK</button></div></section>
+<section id="codePreview" style="display:none;position:fixed;inset:1%;z-index:90;background:#07150d;color:white;border:2px solid #8dc59a;border-radius:12px;padding:8px;flex-direction:column;gap:7px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>AETHER MINE — LIVE PREVIEW</b><button id="previewBack" style="background:#59665b">BACK TO EDITOR</button></div>
+ <iframe id="codePreviewFrame" title="Code preview" sandbox="allow-scripts allow-forms allow-modals" style="width:100%;flex:1;min-height:0;border:1px solid #66866c;border-radius:7px;background:white"></iframe>
+</section>
+<section id="over"><h1>GAME OVER</h1><button id="again">PLAY AGAIN</button><button id="homeBtn">HOME</button></section>
+<div id="sleepOverlay" style="display:none;position:fixed;inset:0;z-index:45;pointer-events:none;background:rgba(2,5,20,.82);color:#aeeaff;text-align:center;font-size:34px;font-weight:bold;padding-top:24vh;text-shadow:0 0 12px #7ceaff">Zzz <small style="display:block;font-size:14px">ঘুমাচ্ছো...</small></div><div id="damageOverlay" style="display:none;position:fixed;inset:0;z-index:44;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,rgba(180,15,25,.45));"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// JavaScript আলাদা (script_part1.js + script_part2.js)
+</script>
+<script>
+(() => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const home = $("home"), select = $("select"), game = $("game"), hud = $("hud");
+    let chosen = 0, scene, camera, renderer, started = false, last = 0, jumpHigh = false;
+    let px = 0, pz = 10, yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, lookSmooth = localStorage.getItem("AETHER_LOOK_SMOOTH") !== "off", health = 100, wood = 0, stones = 0, captured = 0;
+    let keys = {}, running = false, inside = false, vehicle = null;
+    let trees = [], rocks = [], animals = [], birds = [], npcs = [], houses = [], cars = [], boats = [], lamps = [], tigers = [];
+    let hand, heldTool, toolIndex = 0, toolSwing = 0;
+    let joyX = 0, joyY = 0, joyPointer = null, smoothJoyX = 0, smoothJoyY = 0;
+    let moveSpeed = 4;
+    let flightPackOwned = false, jetpackEquipped = false, flyOn = false, flyUpHeld = false, flyDownHeld = false, jetpack3D = null, jetpackFlames = [], jetpackAnim = 0, fallImpactTimer = 0, fallFromHeight = 0;
+    let groundMesh, groundRayMesh;
+    let dirtHoles = [], placedBlocks = [], activeObject = null, digPermanent = false, dirtParticles = [];
+    let worldClock = 0, sunLight = null, hemiLight = null, plantedAt = new Map(), undergroundMode = false;
+    let daylightMode = "DAY";
+    let previewMode = "ALL", previewMesh = null, sleepTimer = 0, sleeping = false, tigerDamageCooldown = 0, dayBeforeSleep = 0;
+    let lampMode = "AUTO"; // AUTO = night only; ON/OFF = manual override
+    let crosshairEnabled = true, selectedBlock = "soil", selectedRotationY = 0, playerY = 1.65, vertical = 0, onGround = true;
+    let climbing = false, climbingLadder = null, ladderCommand = 0, ladderAnim = 0;
+    const inventory = { soil: 0, stone: 0, wood: 0, iron: 0, gem: 0, coal: 0, glass: 0, ice: 0, pumpkin: 5, lantern: 3, fire: 0, door: 0, window: 0, ladder: 5, stairs: 8, flower_seed: 5, banyan_seed: 2,
+        bed: 0, table: 0, chair: 0, book: 0, stove: 0, plate: 0, pillar: 0, pillar_side: 0, carved_block: 0, glow_pumpkin: 0,
+        flower_red: 0, flower_blue: 0, flower_yellow: 0, flight_pack: 1 };
+    const blockDefs = {
+        soil: { name: "মাটি", color: "#5b3a22", solid: true }, wood: { name: "কাঠ", color: "#80502b", solid: true }, stone: { name: "পাথর", color: "#555b60", solid: true }, iron: { name: "লোহা", color: "#9ba6ad", solid: true, metal: .7 }, gem: { name: "মূল্যবান রত্ন", color: "#45e0c2", solid: true, metal: .35 }, coal: { name: "কয়লা", color: "#202327", solid: true }, glass: { name: "কাচ", color: "#83d8e8", solid: true, transparent: true }, ice: { name: "বরফ", color: "#b9edff", solid: true, transparent: true }, pumpkin: { name: "কুমড়া", color: "#ff861b", solid: true }, lantern: { name: "হারিকেন", color: "#e7b84e", solid: false }, fire: { name: "আগুন", color: "#ff4b08", solid: false }, door: { name: "দরজা", color: "#302016", solid: true }, window: { name: "জানালা", color: "#302016", solid: true }, ladder: { name: "মই", color: "#8b5a2b", solid: false }, stairs: { name: "সিঁড়ি", color: "#8b5a2b", solid: true }, flower_seed: { name: "ফুল গাছের চারা", color: "#e77bb4", solid: false }, banyan_seed: { name: "বট গাছের চারা", color: "#27733a", solid: false },
+        bed: {name:"কারুকাজ করা বিছানা",color:"#9b6b91",solid:false}, table:{name:"টেবিল",color:"#80502b",solid:false},
+        chair:{name:"চেয়ার",color:"#9a6539",solid:false}, book:{name:"বই",color:"#7b3f9d",solid:false}, stove:{name:"চুলা",color:"#454b55",solid:true},
+        plate:{name:"থালা",color:"#cbd7df",solid:false}, pillar:{name:"দাঁড়ানো কারুকাজের পিলার",color:"#e1e8ec",solid:true},
+        pillar_side:{name:"শোয়ানো কারুকাজের পিলার",color:"#c6d9e8",solid:true}, carved_block:{name:"কারুকাজ করা ব্লক",color:"#d9e8f2",solid:true},
+        glow_pumpkin:{name:"জ্বলন্ত কুমড়া ব্লক",color:"#ff9b32",solid:true},
+        flower_red:{name:"লাল ফুলের ব্লক",color:"#e74b65",solid:false}, flower_blue:{name:"নীল ফুলের ব্লক",color:"#5b8dff",solid:false},
+        flower_yellow:{name:"হলুদ ফুলের ব্লক",color:"#ffd34d",solid:false}, flight_pack:{name:"AETHER FLIGHT PACK",color:"#36b9e8",solid:false}
+    };
+    let customBlocks = [];
+    const infiniteBlocks = {};
+    let ladderTapCount = 0;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const material = (c, r = .9, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const mats = {
+        grass: material(0x18391c), bark: material(0x302014),
+        leaf1: material(0x0b2811), leaf2: material(0x123a18), leaf3: material(0x1b4a20),
+        rock: material(0x090d0e), wall: material(0x343a35), road: material(0x202522),
+        wood: material(0x50301b), water: material(0x07516c, .25), glass: material(0x477f89, .25),
+        black: material(0x090d0e), white: material(0xc7c9bb)
+    };
+    const blockMats = {};
+    function refreshBlockMaterials() { for (const [id, d] of Object.entries(blockDefs))
+        blockMats[id] = material(new THREE.Color(d.color), .72, d.metal || 0); for (const d of customBlocks)
+        blockMats[d.id] = material(new THREE.Color(d.color), .72, d.metal || 0); }
+    const blockNames = new Proxy({}, { get: (_, k) => blockDefs[k]?.name || customBlocks.find(b => b.id === k)?.name || String(k) });
+    function addMesh(parent, geo, mat, x = 0, y = 0, z = 0) {
+        const o = new THREE.Mesh(geo, mat);
+        o.position.set(x, y, z);
+        o.castShadow = true;
+        o.receiveShadow = true;
+        parent.add(o);
+        return o;
+    }
+    function cube(parent, w, h, d, x, y, z, mat) { return addMesh(parent, new THREE.BoxGeometry(w, h, d), mat, x, y, z); }
+    function worldBox(w, h, d, x, y, z, mat) { return cube(scene, w, h, d, x, y, z, mat); }
+    function addTree(x, z, s) {
+        const g = new THREE.Group();
+        addMesh(g, new THREE.CylinderGeometry(s * .07, s * .1, s * .7, 7), mats.bark, 0, s * .35, 0);
+        for (let i = 0; i < 3; i++)
+            addMesh(g, new THREE.ConeGeometry(s * (.4 - i * .05), s * .65, 7), [mats.leaf1, mats.leaf2, mats.leaf3][i], 0, s * (.65 + i * .23), 0);
+        g.position.set(x, 0, z);
+        scene.add(g);
+        trees.push({ g, x, z, s, cut: false });
+    }
+    function addRock(x, z, s) {
+        const g = new THREE.Group(), r = addMesh(g, new THREE.DodecahedronGeometry(s, 1), mats.rock, 0, s * .45, 0);
+        r.rotation.set(rand(0, 1), rand(0, 2), rand(0, 1));
+        g.position.set(x, 0, z);
+        scene.add(g);
+        rocks.push({ g, x, z, used: false });
+    }
+    function addAnimal(x, z) {
+        const g = new THREE.Group(), fur = material([0x6b5940, 0x514638, 0x505a43][Math.floor(rand(0, 3))]);
+        cube(g, 1.1, .65, .55, 0, .65, 0, fur);
+        cube(g, .42, .45, .43, .58, .9, 0, fur);
+        const legs = [];
+        for (let i = 0; i < 4; i++)
+            legs.push(cube(g, .15, .42, .15, i < 2 ? -.32 : .32, .22, i % 2 ? .18 : -.18, fur));
+        g.position.set(x, 0, z);
+        scene.add(g);
+        animals.push({ g, x, z, tx: rand(-53, 53), tz: rand(-53, 53), speed: rand(.4, .9), legs, captured: false });
+    }
+    function addTiger(x,z) {
+        const g=new THREE.Group(), orange=material(0xd77a24), black=material(0x211a16), cream=material(0xe8d6b4);
+        cube(g,1.45,.72,.72,0,.78,0,orange);
+        cube(g,.5,.5,.52,.72,1.02,0,orange);
+        cube(g,.25,.22,.12,.88,1.12,.27,cream);
+        for(let i=0;i<5;i++){ const stripe=cube(g,.09,.78,.76,-.48+i*.23,.8,0,black); stripe.rotation.z=-.25; }
+        const legs=[]; for(let i=0;i<4;i++){const leg=cube(g,.18,.48,.18,i<2?-.43:.43,.28,i%2?.22:-.22,orange); legs.push(leg);}
+        for(let i=0;i<3;i++) cube(g,.05,.72,.78,-.35+i*.32,.8,.015,black);
+        g.position.set(x,0,z); scene.add(g);
+        tigers.push({g,x,z,tx:x+rand(-12,12),tz:z+rand(-12,12),speed:1.05,legs,phase:rand(0,6),attack:false});
+    }
+    function addBird(x, z) {
+        const g = new THREE.Group(), m = material(0x101a16);
+        cube(g, .35, .16, .2, 0, 0, 0, m);
+        const wing = cube(g, .48, .04, .15, 0, .06, 0, m);
+        g.position.set(x, rand(6, 10), z);
+        scene.add(g);
+        birds.push({ g, wing, phase: rand(0, 8) });
+    }
+    function addHouse(x, z, rubble = false) {
+        const g = new THREE.Group(), w = material(rubble ? 0x34362f : 0x514b3b), roof = material(0x292018);
+        if (!rubble) {
+            cube(g, 5, 2.8, .25, 0, 1.4, -2.3, w);
+            cube(g, .25, 2.8, 4.5, -2.4, 1.4, 0, w);
+            cube(g, .25, 2.8, 4.5, 2.4, 1.4, 0, w);
+            cube(g, 1.5, 2.8, .25, -1.7, 1.4, 2.3, w);
+            cube(g, 1.5, 2.8, .25, 1.7, 1.4, 2.3, w);
+            cube(g, 5.5, .3, 5.5, 0, 3, 0, roof);
+            cube(g, .9, 1.4, .08, 0, .7, 2.45, material(0x281a10));
+            cube(g, .65, .65, .06, -1.5, 1.9, 2.48, mats.glass);
+            cube(g, .65, .65, .06, 1.5, 1.9, 2.48, mats.glass);
+        }
+        else
+            for (let i = 0; i < 6; i++)
+                cube(g, rand(1, 2), rand(.5, 1), .8, rand(-1.5, 1.5), rand(.3, .8), rand(-1, 1), w);
+        g.position.set(x, 0, z);
+        scene.add(g);
+        houses.push({ g, x, z, rubble });
+    }
+    function addCar(x, z, color) {
+        const g = new THREE.Group(), body = material(color, .55, .15), wheel = material(0x090909);
+        cube(g, 2.8, .85, 4.8, 0, .85, 0, body);
+        cube(g, 2.15, 1.05, 2.35, 0, 1.75, -.25, mats.glass);
+        cube(g, 2.65, .18, .18, 0, .55, 2.42, mats.black);
+        cube(g, 2.65, .18, .18, 0, .55, -2.42, mats.black);
+        for (const xx of [-1.25, 1.25]) {
+            for (const zz of [-1.55, 1.55]) {
+                const w = addMesh(g, new THREE.CylinderGeometry(.39, .39, .25, 12), wheel, xx, .42, zz);
+                w.rotation.z = Math.PI / 2;
+            }
+            cube(g, .3, .18, .12, xx, .95, 2.43, material(0xe1d6a4));
+        }
+        g.position.set(x, 0, z);
+        scene.add(g);
+        cars.push({ g });
+    }
+    function addBoat(x, z) { const g = new THREE.Group(); cube(g, 2.2, .4, 4.3, 0, .25, 0, mats.wood); cube(g, 1.6, .16, .3, 0, .55, 0, mats.bark); g.position.set(x, 0, z); scene.add(g); boats.push({ g }); }
+    function addLamp(x, z) {
+        // Street-lamp pole and a visibly emissive bulb.
+        addMesh(scene, new THREE.CylinderGeometry(.07, .12, 3.3, 8), mats.black, x, 1.65, z);
+        const bulbMat = new THREE.MeshStandardMaterial({
+            color: 0xffd477, emissive: 0xffa51f, emissiveIntensity: 0.08,
+            roughness: 0.35, metalness: 0
+        });
+        const bulb = addMesh(scene, new THREE.SphereGeometry(.23, 14, 12), bulbMat, x, 3.25, z);
+        const light = new THREE.PointLight(0xffbd55, 0, 22, 1.5);
+        light.position.set(x, 3.05, z);
+        scene.add(light);
+        lamps.push({ light, bulbMat });
+    }
+    function makeNPC(x, z, style, task) {
+        const root = new THREE.Group(), body = new THREE.Group();
+        root.add(body);
+        const skin = material([0xc58b68, 0xd59b76, 0xb97c58][style]), shirt = material([0x2376b8, 0x171923, 0x1769bd][style]), pants = material([0x283a50, 0x171b28, 0x101a2c][style]);
+        const hair = material(0x302018), red = material(0xb80e2a), white = material(0xdce5ed), gold = material(0xb99a51, .35, .4);
+        cube(body, .64, .66, .62, 0, 2.82, 0, skin);
+        cube(body, .7, .14, .68, 0, 3.23, 0, hair);
+        cube(body, .12, .09, .035, -.15, 2.88, .32, white);
+        cube(body, .12, .09, .035, .15, 2.88, .32, white);
+        cube(body, .055, .08, .025, -.15, 2.88, .35, mats.black);
+        cube(body, .055, .08, .025, .15, 2.88, .35, mats.black);
+        cube(body, .95, 1, .48, 0, 1.95, 0, shirt);
+        if (style === 1) {
+            cube(body, .47, .9, .04, 0, 1.95, .25, white);
+            cube(body, .08, .9, .06, -.4, 1.95, .28, red);
+            cube(body, .08, .9, .06, .4, 1.95, .28, red);
+            cube(body, .4, .12, .07, 0, 2.44, .28, red);
+        }
+        if (style === 2) {
+            cube(body, .45, .88, .04, 0, 1.95, .25, white);
+            cube(body, .18, .9, .07, -.38, 1.95, .27, material(0x10365f));
+            cube(body, .18, .9, .07, .38, 1.95, .27, material(0x10365f));
+            for (let i = 0; i < 3; i++)
+                cube(body, .045, .045, .025, 0, 2.2 - i * .17, .29, gold);
+        }
+        const arms = [], legs = [];
+        for (const side of [-1, 1]) {
+            const a = new THREE.Group();
+            a.position.set(side * .62, 2.25, 0);
+            body.add(a);
+            cube(a, .28, .65, .3, 0, -.3, 0, shirt);
+            cube(a, .23, .48, .25, 0, -.85, 0, skin);
+            arms.push(a);
+            const l = new THREE.Group();
+            l.position.set(side * .24, 1.45, 0);
+            body.add(l);
+            cube(l, .35, .8, .36, 0, -.35, 0, pants);
+            cube(l, .38, .2, .5, 0, -.82, .06, mats.black);
+            legs.push(l);
+        }
+        root.scale.set(.68, .68, .68);
+        root.position.set(x, 0, z);
+        scene.add(root);
+        npcs.push({ root, body, arms, legs, x, z, tx: rand(-53, 53), tz: rand(-53, 53), speed: rand(.45, .8), phase: rand(0, 10), style, task, talkPartner: null });
+    }
+    function makeTool() {
+        while (heldTool.children.length)
+            heldTool.remove(heldTool.children[0]);
+        const woodMat = mats.wood, metal = material(0x87939a, .35, .6);
+        const handle = addMesh(heldTool, new THREE.CylinderGeometry(.045, .06, .95, 8), woodMat, .38, -.28, -.95);
+        handle.rotation.z = -.45;
+        if (toolIndex === 1)
+            cube(heldTool, .38, .17, .12, .45, .02, -.95, metal);
+        if (toolIndex === 2)
+            cube(heldTool, .52, .14, .16, .38, .15, -.95, metal);
+    }
+    function createWorld() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x55baff);
+        scene.fog = new THREE.Fog(0x55baff, 90, 620);
+        camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .1, 700);
+        camera.rotation.order = "YXZ";
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+        renderer.setSize(innerWidth, innerHeight);
+        game.appendChild(renderer.domElement);
+        hemiLight = new THREE.HemisphereLight(0xd9f2ff, 0x536b42, 1.65); scene.add(hemiLight);
+        const sun = new THREE.DirectionalLight(0xfff4d2, 2.35); sunLight = sun;
+        sun.position.set(15, 30, 12);
+        scene.add(sun);
+        groundMesh = addMesh(scene, new THREE.PlaneGeometry(180, 180), mats.grass, 0, 0, 0);
+        groundMesh.rotation.x = -Math.PI / 2;
+        const undergroundFloor = addMesh(scene, new THREE.PlaneGeometry(180,180), material(0x21170f), 0, -3.02, 0); undergroundFloor.rotation.x = -Math.PI / 2;
+        if(!previewMesh){previewMesh=new THREE.Mesh(new THREE.BoxGeometry(1.02,1.02,1.02),new THREE.MeshBasicMaterial({color:0x72eaff,transparent:true,opacity:.28,wireframe:true,depthWrite:false}));previewMesh.visible=false;scene.add(previewMesh);} else {scene.add(previewMesh);}
+        // invisible raycast plane at ground level
+        groundRayMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+        groundRayMesh.rotation.x = -Math.PI / 2;
+        groundRayMesh.position.y = .01;
+        scene.add(groundRayMesh);
+        for (const p of [[0, 3, -90, 182, 6, 2], [0, 3, 90, 182, 6, 2], [-90, 3, 0, 2, 6, 180], [90, 3, 0, 2, 6, 180]])
+            worldBox(p[3], p[4], p[5], p[0], p[1], p[2], mats.wall);
+        worldBox(8, .05, 75, 4, .04, 0, mats.road);
+        for (let z = -35; z < 36; z += 6)
+            worldBox(.18, .06, 2, 4, .08, z, material(0x8c8463));
+        const river = addMesh(scene, new THREE.PlaneGeometry(5, 80), mats.water, -17, .06, 0);
+        river.rotation.x = -Math.PI / 2;
+        river.rotation.z = -.08;
+        const pond = addMesh(scene, new THREE.CircleGeometry(5, 32), mats.water, 18, .07, 18);
+        pond.rotation.x = -Math.PI / 2;
+        pond.scale.set(1.3, .9, 1);
+        for (const [wx,wz,sz] of [[-42,-34,5],[43,38,7],[-48,35,4],[52,-28,6]]) { const pp=addMesh(scene,new THREE.CircleGeometry(sz,32),mats.water,wx,.065,wz); pp.rotation.x=-Math.PI/2; pp.scale.set(1.35,.85,1); }
+        for (let i = 0; i < 18; i++)
+            worldBox(6, .2, .65, -17, .25, -6 + i * .7, mats.wood);
+        for (const x of [-20, -14])
+            for (const z of [-6, 6])
+                worldBox(.15, 1, .15, x, .65, z, mats.wood);
+        for (let i = 0; i < 190; i++) {
+            let x = rand(-55, 55), z = rand(-55, 55);
+            if (Math.abs(x - 4) < 7 || Math.abs(x + 17) < 5 || (x > 22 && z < -18))
+                continue;
+            addTree(x, z, rand(4, 7));
+        }
+        for (let i = 0; i < 75; i++) {
+            const rx = rand(-55, 55), rz = rand(-55, 55);
+            if (!(rx > 22 && rz < -18)) addRock(rx, rz, rand(.5, 1.5));
+        }
+        for (const p of [[-29, -25, 7], [28, -27, 8], [29, 3, 6], [-28, 23, 5], [5, 31, 7]]) {
+            const hill = addMesh(scene, new THREE.IcosahedronGeometry(p[2], 2), material(0x263b22), p[0], p[2] * .35, p[1]);
+            hill.scale.set(1.5, .8, 1.2);
+        }
+        addHouse(0, 16);
+        addHouse(-12, 12);
+        addHouse(20, -10);
+        addHouse(4, -20, true);
+        addHouse(-25, 0, true);
+        addHouse(25, 25, true);
+        for (let i = 0; i < 22; i++)
+            addAnimal(rand(-52, 52), rand(-52, 52));
+        for (let i = 0; i < 12; i++)
+            addBird(rand(-52, 52), rand(-52, 52));
+        for (let i=0;i<6;i++) addTiger(rand(58,78),rand(-78,-48));
+        for (let i=0;i<45;i++) addTree(rand(52,82),rand(-82,-42),rand(5,8));
+        for (let i = 0; i < 13; i++) {
+            const task = i < 4 ? "walk" : i < 7 ? "talk" : i < 9 ? "sit" : i < 11 ? "herd" : i < 12 ? "exercise" : "dance";
+            makeNPC(rand(-25, 25), rand(-25, 25), i % 3, task);
+        }
+        // benches for villagers to sit beside
+        for (const [bx, bz] of [[-8, 4], [12, 7], [3, -13]]) {
+            const bench = new THREE.Group();
+            cube(bench, 1.8, .16, .55, 0, .65, 0, mats.wood);
+            for (const xx of [-.7, .7])
+                cube(bench, .14, .65, .14, xx, .32, 0, mats.bark);
+            bench.position.set(bx, 0, bz);
+            scene.add(bench);
+        }
+        npcs[4].talkPartner = npcs[5];
+        npcs[5].talkPartner = npcs[4];
+        npcs[6].talkPartner = npcs[7];
+        npcs[7].talkPartner = npcs[6];
+        addCar(2, 23, 0x681818);
+        addCar(8, 23, 0x183d70);
+        addCar(-5, 23, 0x70601c);
+        addBoat(-17, 12);
+        addLamp(-5, 11);
+        addLamp(7, 12);
+        addLamp(13, -7);
+        addLamp(24, 12);
+        hand = new THREE.Group();
+        const arm = cube(hand, .2, .2, .55, .48, -.42, -.65, material([0xc58b68, 0xd59b76, 0xb97c58][chosen]));
+        arm.rotation.z = -.45;
+        heldTool = new THREE.Group();
+        hand.add(heldTool);
+        camera.add(hand);
+        // 3D flight pack equipment with animated thrusters.
+        jetpackFlames = []; jetpack3D = new THREE.Group();
+        const packMetal = material(0x263b4d,.35,.75), packGlow = new THREE.MeshStandardMaterial({color:0x36caff,emissive:0x087db8,emissiveIntensity:1.5,metalness:.35,roughness:.25});
+        for (const side of [-1,1]) {
+            const tank = addMesh(jetpack3D,new THREE.CylinderGeometry(.105,.13,.58,12),packMetal,side*.19,0,0);
+            tank.rotation.z = -.12;
+            addMesh(jetpack3D,new THREE.SphereGeometry(.115,12,8),packGlow,side*.19,-.3,0);
+            const flame = addMesh(jetpack3D,new THREE.ConeGeometry(.09,.34,10),packGlow,side*.19,-.55,0);
+            flame.rotation.x = Math.PI; jetpackFlames.push(flame);
+        }
+        cube(jetpack3D,.34,.42,.16,0,.02,.04,packMetal);
+        cube(jetpack3D,.23,.09,.19,0,.27,.02,packGlow);
+        jetpack3D.position.set(.62,-.2,-.85); jetpack3D.scale.setScalar(.001); camera.add(jetpack3D);
+        scene.add(camera);
+        makeTool();
+    }
+    function reset() {
+        trees = [];
+        rocks = [];
+        animals = [];
+        birds = [];
+        npcs = [];
+        houses = [];
+        cars = [];
+        boats = [];
+        lamps = [];
+        dirtHoles = [];
+        dirtParticles.forEach(p => scene && scene.remove(p.mesh));
+        dirtParticles = [];
+        placedBlocks = [];
+        px = 0;
+        pz = 10;
+        yaw = 0;
+        pitch = 0;
+        targetYaw = 0; targetPitch = 0;
+        health = 100;
+        wood = 0;
+        stones = 0;
+        captured = 0;
+        keys = {};
+        running = false;
+        inside = false;
+        vehicle = null;
+        toolIndex = 0;
+        toolSwing = 0;
+        joyX = 0;
+        joyY = 0;
+        smoothJoyX = 0; smoothJoyY = 0;
+        moveSpeed = 4;
+        flightPackOwned = false; jetpackEquipped = false; flyOn = false; flyUpHeld = false; flyDownHeld = false; jetpackAnim = 0; fallImpactTimer = 0; fallFromHeight = 0;
+        if (jetpack3D) jetpack3D.scale.setScalar(.001); jetpackFlames = [];
+        $("flyToggle").style.display = "none"; $("flyControls").style.display = "none";
+        joyPointer = null;
+        selectedBlock = "soil";
+        digPermanent = false;
+        playerY = 1.65;
+        undergroundMode = false;
+        vertical = 0;
+        onGround = true;
+        climbing = false; climbingLadder = null; ladderCommand = 0; ladderAnim = 0;
+        inventory.soil = 0;
+        inventory.stone = 0;
+        inventory.wood = 0;
+        inventory.lantern = 3;
+        inventory.pumpkin = 5;
+        inventory.ladder = 5;
+    }
+    function message(t) { $("message").textContent = t; }
+    let SAVE_KEY = "AETHER_MINE_ISLAND_SAVE_V2";
+    let activeAccount = "";
+    function saveGame() {
+        if (!started || !scene)
+            return;
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ px, pz, yaw, pitch, playerY, undergroundMode, health, wood, stones, captured, inventory, selectedBlock, selectedRotationY, flightPackOwned, customBlocks, infiniteBlocks, treesCut: trees.filter(t => t.cut).map(t => ({ x: t.x, z: t.z })), rocksUsed: rocks.filter(r => r.used).map(r => ({ x: r.x, z: r.z })), animalsCaptured: animals.filter(a => a.captured).map(a => ({ x: a.x, z: a.z })), placedBlocks: placedBlocks.map(b => ({ type: b.type, x: b.x, y: b.y, z: b.z, rotationY: b.mesh?.rotation?.y || 0 })), dugHoles: [] }));
+        }
+        catch (e) {
+            message("Auto Save ব্যর্থ: storage পূর্ণ হতে পারে।");
+        }
+    }
+    function loadGame() { try {
+        return JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    }
+    catch (e) {
+        return null;
+    } }
+    function restoreSave() {
+        const d = loadGame();
+        if (!d)
+            return;
+        px = Number(d.px) || 0;
+        pz = Number(d.pz) || 10;
+        yaw = Number(d.yaw) || 0;
+        pitch = Number(d.pitch) || 0;
+        playerY = Number(d.playerY) || 1.65;
+        undergroundMode = !!d.undergroundMode;
+        health = d.health ?? 100;
+        wood = d.wood || 0;
+        stones = d.stones || 0;
+        captured = d.captured || 0;
+        if (d.inventory)
+            Object.assign(inventory, d.inventory);
+        flightPackOwned = !!d.flightPackOwned; if (flightPackOwned) $("flyToggle").style.display = "inline-block";
+        if (d.infiniteBlocks)
+            Object.assign(infiniteBlocks, d.infiniteBlocks);
+        selectedBlock = d.selectedBlock || "soil";
+        selectedRotationY = Number.isFinite(d.selectedRotationY) ? d.selectedRotationY : 0;
+        customBlocks = Array.isArray(d.customBlocks) ? d.customBlocks : [];
+        refreshBlockMaterials();
+        for (const t of (d.treesCut || [])) {
+            const o = trees.find(v => Math.abs(v.x - t.x) < .01 && Math.abs(v.z - t.z) < .01);
+            if (o) {
+                o.cut = true;
+                scene.remove(o.g);
+            }
+        }
+        for (const r of (d.rocksUsed || [])) {
+            const o = rocks.find(v => Math.abs(v.x - r.x) < .01 && Math.abs(v.z - r.z) < .01);
+            if (o) {
+                o.used = true;
+                scene.remove(o.g);
+            }
+        }
+        for (const a of (d.animalsCaptured || [])) {
+            const o = animals.find(v => Math.abs(v.x - a.x) < .01 && Math.abs(v.z - a.z) < .01);
+            if (o) {
+                o.captured = true;
+                scene.remove(o.g);
+            }
+        }
+        for (const b of (d.placedBlocks || [])) {
+            if (blockMats[b.type] || customBlocks.some(v => v.id === b.type)) { const restored = createPlacedBlock(b.type, b.x, b.y, b.z, false); if (restored && Number.isFinite(b.rotationY)) restored.rotation.y = b.rotationY; }
+        }
+        for (const h of (d.dugHoles || [])) {
+            const mesh = addMesh(scene, new THREE.PlaneGeometry(1, 1), material(0x100d09), h.x, .018, h.z);
+            mesh.rotation.x = -Math.PI / 2;
+            dirtHoles.push({ mesh, x: h.x, z: h.z, time: Infinity, temporary: false, water: null, waterLevel: 0 });
+        }
+        updateInventory();
+        updateHUD();
+    }
+    function createPlacedBlock(type, x, y, z, save = true) {
+        const def = blockDefs[type] || customBlocks.find(v => v.id === type);
+        if (!def)
+            return null;
+        let mesh;
+        if (type === "bed" || type === "table" || type === "chair" || type === "book" || type === "stove" || type === "plate" || type === "pillar" || type === "pillar_side" || type === "carved_block" || type === "glow_pumpkin" || type.startsWith("flower_")) {
+            mesh = new THREE.Group(); mesh.position.set(x, y - .5, z); scene.add(mesh);
+            const woodMat = material(0x80502b), trim = material(0xd8e8f0,.35,.35), accent = material(type==="flower_red"?0xe74b65:type==="flower_blue"?0x5b8dff:type==="flower_yellow"?0xffd34d:0x3b91c8);
+            if(type==="bed"){ cube(mesh,1.35,.28,2.05,0,.2,0,woodMat); cube(mesh,1.3,.28,.38,0,.48,-.82,trim); cube(mesh,1.28,.16,1.35,0,.42,.18,material(0x648bb4)); }
+            if(type==="table"){ cube(mesh,1,.14,.85,0,.82,0,woodMat); for(const xx of [-.38,.38]) for(const zz of [-.3,.3]) cube(mesh,.12,.78,.12,xx,.39,zz,woodMat); }
+            if(type==="chair"){ cube(mesh,.88,.16,.82,0,.55,0,woodMat); cube(mesh,.88,.95,.14,0,1.05,-.34,woodMat); for(const xx of [-.34,.34]) for(const zz of [-.3,.3]) cube(mesh,.12,.58,.12,xx,.28,zz,woodMat); }
+            if(type==="book"){ const cover=material(0x713b91), pages=material(0xe8dfc8); cube(mesh,.68,.12,.9,0,.12,0,cover); cube(mesh,.62,.1,.84,0,.18,0,pages); cube(mesh,.08,.14,.92,-.3,.15,0,cover); for(let k=0;k<5;k++) cube(mesh,.48,.008,.012,0,.235,-.28+k*.13,material(0x9b8b75)); }
+            if(type==="stove"){ cube(mesh,.9,.65,.9,0,.33,0,blockMats[type]); cube(mesh,.55,.08,.55,0,.7,0,trim); const fireLight=new THREE.PointLight(0xff8a32,1.4,6);fireLight.position.set(0,.9,0);mesh.add(fireLight); }
+            if(type==="plate") addMesh(mesh,new THREE.CylinderGeometry(.42,.36,.07,24),blockMats[type],0,.08,0);
+            if(type==="pillar"){ cube(mesh,.82,2,.82,0,1,0,trim); cube(mesh,1,.12,1,0,.08,0,accent);cube(mesh,1,.12,1,0,1.92,0,accent);cube(mesh,.25,1.5,.25,0,1,0,accent); }
+            if(type==="pillar_side"){ cube(mesh,2,.82,.82,0,.41,0,trim); cube(mesh,2,.12,1,0,.08,0,accent);cube(mesh,2,.12,1,0,.74,0,accent); }
+            if(type==="carved_block"){ cube(mesh,1,1,1,0,.5,0,trim); for(let k=0;k<4;k++){const a=k*Math.PI/2;const deco=cube(mesh,.12,.72,.12,Math.sin(a)*.43,.5,Math.cos(a)*.43,accent);deco.rotation.y=a;} }
+            if(type==="glow_pumpkin"){ cube(mesh,.92,.92,.92,0,.5,0,blockMats[type]); for(const xx of [-.2,.2]){addMesh(mesh,new THREE.SphereGeometry(.07,10,8),material(0xfff5a0, .2),xx,.62,.48);} const mouth=material(0x25150a); for(let k=-1;k<=1;k++) cube(mesh,.13,.16,.035,k*.18,.32,.48,mouth); const glow=new THREE.PointLight(0xffb54a,2.8,14);glow.position.set(0,.65,0);mesh.add(glow); }
+            if(type.startsWith("flower_")){ cube(mesh,.1,.42,.1,0,.22,0,material(0x26783a)); for(let k=0;k<6;k++){const a=k*Math.PI/3;addMesh(mesh,new THREE.SphereGeometry(.16,8,6),accent,Math.cos(a)*.18,.55,Math.sin(a)*.18);} addMesh(mesh,new THREE.SphereGeometry(.1,8,6),material(0xffdc65),0,.58,0); }
+        }
+        else if (type === "stairs") {
+            mesh = new THREE.Group(); mesh.position.set(x, y - .5, z); scene.add(mesh);
+            for (let i = 0; i < 4; i++) cube(mesh, 1, .25 + i * .25, .28, 0, .125 + i * .125, -.375 + i * .25, blockMats[type]);
+        }
+        else if (type === "flower_seed" || type === "banyan_seed") {
+            mesh = new THREE.Group(); mesh.position.set(x, y - .5, z); scene.add(mesh);
+            const stem = material(0x286b31), bloom = material(type === "flower_seed" ? 0xe77bb4 : 0x2e7838);
+            cube(mesh, .12, .5, .12, 0, .25, 0, stem);
+            if (type === "flower_seed") {
+                addMesh(mesh, new THREE.SphereGeometry(.28, 8, 6), bloom, 0, .62, 0);
+                for (let k=0;k<5;k++) { const a=k*Math.PI*2/5; addMesh(mesh,new THREE.SphereGeometry(.12,6,5),material(0xffd34d),Math.cos(a)*.2,.62,Math.sin(a)*.2); }
+            } else {
+                addMesh(mesh, new THREE.SphereGeometry(.65, 8, 6), bloom, 0, .85, 0);
+            }
+        }
+        else if (type === "ladder") {
+            mesh = new THREE.Group();
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            cube(mesh, .09, 1.25, .14, 0, 0, 0, blockMats[type]);
+            for (const side of [-1, 1])
+                cube(mesh, .09, 1.25, .14, side * .34, 0, 0, blockMats[type]);
+            for (let rung = -.5; rung <= .5; rung += .2)
+                cube(mesh, .72, .065, .14, 0, rung, 0, blockMats[type]);
+            const support = placedBlocks.find(b => b.type !== "ladder" && Math.hypot(b.x - x, b.z - z) < 1.1 && Math.abs(b.y - y) < 1.2);
+            if (support && support.mesh.material)
+                support.mesh.material = material(0x704522);
+        }
+        else if (type === "door") {
+            mesh = new THREE.Group(); mesh.position.set(x, y - .5, z); scene.add(mesh);
+            const hinge = new THREE.Group(); hinge.position.set(-.5, 0, 0); mesh.add(hinge);
+            cube(hinge, 1.0, 2.15, .16, .5, 1.075, 0, blockMats[type]);
+            cube(hinge, .08, .12, .035, .16, 1.08, .095, material(0xd7b56d));
+            mesh.userData.doorHinge = hinge; mesh.userData.doorOpen = 0; mesh.userData.doorTarget = 0;
+        }
+        else if (type === "window") {
+            mesh = new THREE.Group(); mesh.position.set(x, y - .5, z); scene.add(mesh);
+            const frame = material(0x654126), pane = material(0x83d8e8,.25,.15);
+            pane.transparent = true; pane.opacity = .48;
+            cube(mesh,1.35,1.05,.18,0,1.0,0,frame);
+            cube(mesh,1.12,.82,.20,0,1.0,.015,pane);
+            cube(mesh,.08,.9,.22,0,1.0,.04,frame);
+            cube(mesh,1.2,.07,.22,0,1.0,.04,frame);
+        }
+        else if (customBlocks.some(v => v.id === type)) {
+            const d = customBlocks.find(v => v.id === type), dm = d.dimensions || {w:1,h:1,d:1};
+            mesh = new THREE.Group(); mesh.position.set(x,y-.5,z); scene.add(mesh);
+            const mat = new THREE.MeshStandardMaterial({color:d.color,roughness:d.roughness??.72,metalness:d.metal||0});
+            const w=dm.w||1,h=dm.h||1,dep=dm.d||1;
+            let geo;
+            if(d.type==="sphere") geo=new THREE.SphereGeometry(.5,24,16);
+            else if(d.type==="cylinder") geo=new THREE.CylinderGeometry(.5,.5,1,24);
+            else if(d.type==="cone") geo=new THREE.ConeGeometry(.5,1,24);
+            else if(d.type==="pyramid") geo=new THREE.ConeGeometry(.62,1,4);
+            else if(d.type==="diamond") geo=new THREE.OctahedronGeometry(.62,1);
+            else if(d.type==="torus") geo=new THREE.TorusGeometry(.34,.13,12,32);
+            else if(d.type==="capsule" && THREE.CapsuleGeometry) geo=new THREE.CapsuleGeometry(.28,.45,6,12);
+            else if(d.type==="pillar") { geo=new THREE.CylinderGeometry(.42,.5,1,12); }
+            else if(d.type==="wedge") geo=new THREE.CylinderGeometry(.72,.72,1,3);
+            else if(d.type==="gear") geo=new THREE.CylinderGeometry(.5,.5,.22,16);
+            else if(d.type==="ring") geo=new THREE.TorusGeometry(.38,.12,16,40);
+            else if(d.type==="arch") {
+                const g=new THREE.Group();
+                cube(g,.18,h,dep,-w*.42,h/2,0,mat); cube(g,.18,h,dep,w*.42,h/2,0,mat); cube(g,w,.18,dep,0,h-.09,0,mat);
+                const top=addMesh(g,new THREE.TorusGeometry(w*.32,.09,8,24,Math.PI),mat,0,h-.1,0); top.rotation.z=Math.PI;
+                mesh.add(g);
+            } else geo=new THREE.BoxGeometry(1,1,1);
+            if(d.type!=="arch"){ const part=addMesh(mesh,geo,mat,0,h/2,0); part.scale.set(w,h,dep); if(d.type==="gear") for(let k=0;k<8;k++){const a=k*Math.PI/4;cube(mesh,.16,.18,.16,Math.cos(a)*.48,h/2,Math.sin(a)*.48,mat);} } 
+            if(d.type==="slab") cube(mesh,w,h*.16,dep,0,h*.08,0,mat);
+            if(d.type==="wall"||d.type==="glass_panel") { const panel=material(d.type==="glass_panel"?0x83d8e8:d.color,.28,d.metal||0); panel.transparent=d.type==="glass_panel";panel.opacity=d.type==="glass_panel"?.48:1;cube(mesh,w,h,Math.max(.12,dep*.18),0,h/2,0,panel); }
+            if(d.lightColor){const glow=new THREE.PointLight(new THREE.Color(d.lightColor),d.lightIntensity||1,d.lightDistance||8);glow.position.y=h*.65;mesh.add(glow);}
+            mesh.userData.customType=d.type;
+        }
+        else {
+            mesh = cube(scene, 1, 1, 1, x, y, z, blockMats[type]);
+            if (def.transparent) {
+                mesh.material.transparent = true;
+                mesh.material.opacity = .48;
+            }
+            if (type === "lantern") {
+                const l = new THREE.PointLight(0xffc65c, 1.8, 10);
+                l.position.set(0, .1, 0);
+                mesh.add(l);
+            }
+            if (type === "fire") {
+                const l = new THREE.PointLight(0xff4b08, 2.2, 8);
+                l.position.set(0, .2, 0);
+                mesh.add(l);
+            }
+        }
+        placedBlocks.push({ mesh, type, x, y, z, solid: def.solid !== false });
+        if (save)
+            saveGame();
+        return mesh;
+    }
+    function addCustomBlock() {
+        try {
+            const d = JSON.parse($("blockJSON").value);
+            const allowedTypes = ["cube","sphere","cylinder","cone","pyramid","diamond","torus","capsule","pillar","arch","wedge","slab","stairs3d","gear","ring","wall","glass_panel"];
+            if (!/^[a-z0-9_-]{2,20}$/i.test(d.id) || !d.name || !/^#[0-9a-f]{6}$/i.test(d.color) || !allowedTypes.includes(d.type || "cube") || (d.lightColor && !/^#[0-9a-f]{6}$/i.test(d.lightColor)))
+                throw Error("id, name, #RRGGBB color এবং অনুমোদিত type দিতে হবে: " + allowedTypes.join(", "));
+            if (blockDefs[d.id] || customBlocks.some(x => x.id === d.id))
+                throw Error("এই ID আগে থেকেই আছে");
+            const dims = d.dimensions || {};
+            const dimension = v => Math.max(.15, Math.min(3, Number(v) || 1));
+            customBlocks.push({ id: d.id, name: String(d.name), color: d.color, solid: d.solid !== false, type: d.type || "cube", dimensions:{w:dimension(dims.w),h:dimension(dims.h),d:dimension(dims.d)}, metal:Math.max(0,Math.min(1,Number(d.metal)||0)), roughness:Math.max(.05,Math.min(1,d.roughness===undefined?.72:Number(d.roughness))), lightColor:d.lightColor||null, lightIntensity:Math.max(0,Math.min(4,Number(d.lightIntensity)||0)), lightDistance:Math.max(0,Math.min(20,Number(d.lightDistance)||0)) });
+            inventory[d.id] = Math.max(0, Math.min(999, Math.floor(Number(d.count) || 0)));
+            refreshBlockMaterials();
+            selectedBlock = d.id;
+            updateInventory();
+            saveGame();
+            message(d.name + " যোগ হয়েছে!");
+            $("jsonPanel").style.display = "none";
+        }
+        catch (e) {
+            alert("JSON ভুল: " + e.message);
+        }
+    }
+    function updateHUD() {
+        $("hp").textContent = Math.ceil(health);
+        $("wood").textContent = wood;
+        $("stones").textContent = stones;
+        $("soilCount").textContent = inventory.soil;
+        $("captured").textContent = captured;
+    }
+    const recipes = [
+        { id: "soil", name: "মাটির ব্লক ×2", needs: { soil: 1 }, gives: { soil: 2 } },
+        { id: "wood", name: "কাঠের ব্লক ×2", needs: { wood: 2 }, gives: { wood: 2 } },
+        { id: "stone", name: "পাথরের ব্লক ×2", needs: { stone: 2 }, gives: { stone: 2 } },
+        { id: "iron", name: "লোহার ব্লক ×1", needs: { iron: 4 }, gives: { iron: 1 } },
+        { id: "gem", name: "রত্নের ব্লক ×1", needs: { gem: 2, iron: 1 }, gives: { gem: 1 } },
+        { id: "coal", name: "কয়লা ×2", needs: { stone: 2 }, gives: { coal: 2 } },
+        { id: "glass", name: "কাচের ব্লক ×2", needs: { stone: 2, wood: 1 }, gives: { glass: 2 } },
+        { id: "ice", name: "বরফের ব্লক ×1", needs: { stone: 1, glass: 1 }, gives: { ice: 1 } },
+        { id: "ladder", name: "মই ×4", needs: { wood: 3 }, gives: { ladder: 4 } },
+        { id: "stairs", name: "3D সিঁড়ি ×1", needs: { wood: 5, stone: 2 }, gives: { stairs: 1 } },
+        { id: "flower_seed", name: "ফুল গাছের চারা ×2", needs: { wood: 1, soil: 1 }, gives: { flower_seed: 2 } },
+        { id: "banyan_seed", name: "বট গাছের চারা ×1", needs: { wood: 2, soil: 2 }, gives: { banyan_seed: 1 } },
+        { id: "door", name: "দরজা ×1", needs: { wood: 6 }, gives: { door: 1 } },
+        { id: "window", name: "জানালা ×2", needs: { wood: 2, glass: 2 }, gives: { window: 2 } },
+        { id: "lantern", name: "হারিকেন ×1", needs: { wood: 2, iron: 1 }, gives: { lantern: 1 } },
+        { id: "fire", name: "আগুনের ব্লক ×1", needs: { wood: 1, stone: 1 }, gives: { fire: 1 } },
+        {id:"bed",name:"কারুকাজ করা বিছানা ×1",needs:{wood:5,cloth:0},gives:{bed:1}},
+        {id:"table",name:"টেবিল ×1",needs:{wood:4},gives:{table:1}},
+        {id:"chair",name:"চেয়ার ×1",needs:{wood:3},gives:{chair:1}},
+        {id:"book",name:"বই ×1",needs:{wood:1,glass:1},gives:{book:1}},
+        {id:"stove",name:"চুলা ×1",needs:{stone:5,iron:1},gives:{stove:1}},
+        {id:"plate",name:"থালা ×2",needs:{iron:1,stone:1},gives:{plate:2}},
+        {id:"pillar",name:"দাঁড়ানো কারুকাজের পিলার ×1",needs:{stone:4,gem:1},gives:{pillar:1}},
+        {id:"pillar_side",name:"শোয়ানো কারুকাজের পিলার ×1",needs:{stone:4,gem:1},gives:{pillar_side:1}},
+        {id:"carved_block",name:"কারুকাজ করা ব্লক ×2",needs:{stone:3,iron:1},gives:{carved_block:2}},
+        {id:"glow_pumpkin",name:"জ্বলন্ত কুমড়া ×1",needs:{pumpkin:1,gem:1},gives:{glow_pumpkin:1}},
+        {id:"flower_red",name:"লাল ফুল ×2",needs:{flower_seed:1,soil:1},gives:{flower_red:2}},
+        {id:"flower_blue",name:"নীল ফুল ×2",needs:{flower_seed:1,gem:1},gives:{flower_blue:2}},
+        {id:"flower_yellow",name:"হলুদ ফুল ×2",needs:{flower_seed:1,wood:1},gives:{flower_yellow:2}}
+    ];
+    function canCraft(recipe) { return Object.entries(recipe.needs).every(([k, n]) => (inventory[k] || 0) >= n); }
+    function craftItem(id) {
+        const r = [...recipes, ...customBlocks.map(d => ({ id: d.id, name: d.name + " ×1", needs: { wood: 2, stone: 1 }, gives: { [d.id]: 1 } }))].find(v => v.id === id);
+        if (!r)
+            return;
+        if (!canCraft(r)) {
+            message("উপকরণ কম আছে। আগে গাছ/পাথর থেকে সংগ্রহ করো।");
+            return;
+        }
+        for (const [k, n] of Object.entries(r.needs))
+            inventory[k] -= n;
+        for (const [k, n] of Object.entries(r.gives))
+            inventory[k] = (inventory[k] || 0) + n;
+        updateInventory();
+        renderRecipes();
+        saveGame();
+        message(r.name + " তৈরি হয়েছে! Inventory-তে যোগ হয়েছে।");
+    }
+    function renderRecipes() {
+        const box = $("recipes");
+        box.innerHTML = "";
+        const allRecipes = [...recipes, ...customBlocks.map(d => ({ id: d.id, name: d.name + " ×1", needs: { wood: 2, stone: 1 }, gives: { [d.id]: 1 } }))];
+        for (const r of allRecipes) {
+            const row = document.createElement("div");
+            row.className = "recipe";
+            const info = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = r.name;
+            const need = document.createElement("small");
+            need.textContent = "লাগবে: " + Object.entries(r.needs).map(([k, n]) => blockNames[k] + " ×" + n + " (আছে " + (inventory[k] || 0) + ")").join(" + ");
+            info.append(title, need);
+            const btn = document.createElement("button");
+            btn.textContent = "CRAFT";
+            btn.disabled = !canCraft(r);
+            btn.style.opacity = btn.disabled ? ".45" : "1";
+            btn.onclick = () => craftItem(r.id);
+            row.append(info, btn);
+            box.appendChild(row);
+        }
+    }
+    function openCrafting() { renderRecipes(); $("inventory").style.display = "none"; $("craftPanel").style.display = "block"; }
+    function closeCrafting() { $("craftPanel").style.display = "none"; $("inventory").style.display = "block"; updateInventory(); }
+    function updateInventory() {
+        const box = $("items");
+        box.innerHTML = "";
+        for (const key of [...Object.keys(inventory)]) {
+            const b = document.createElement("button");
+            b.className = "item";
+            const icon = document.createElement("div");
+            icon.className = "cube-icon";
+            icon.style.background = (blockDefs[key]?.color || customBlocks.find(v => v.id === key)?.color || "#888");
+            const label = document.createElement("span");
+            label.textContent = blockNames[key];
+            const count = document.createElement("small");
+            count.textContent = key === "flight_pack" ? "যন্ত্র: 3D FLIGHT EQUIPMENT" : (infiniteBlocks[key] ? "সংগ্রহ: ∞ (অসীম)" : "সংগ্রহ: " + (inventory[key] || 0));
+            b.append(icon, label, count);
+            b.onclick = () => {
+                if (key === "flight_pack") {
+                    flightPackOwned = true;
+                    $("flyToggle").style.display = "inline-block";
+                    $("selectedItem").textContent = "SELECTED: AETHER FLIGHT PACK";
+                    $("inventory").style.display = "none";
+                    saveGame();
+                    message("AETHER FLIGHT PACK প্রস্তুত। FLY: ON চাপলে পরবে।");
+                    return;
+                }
+                const orientable = ["door","window","ladder","stairs","chair","table","bed","book","stove","pillar","pillar_side","carved_block"].includes(key);
+                if (orientable) {
+                    $("orientationPanel").style.display = "block";
+                    $("orientationTitle").textContent = blockNames[key] + " — চার দিক থেকে নির্বাচন";
+                    $("orientationPanel").dataset.item = key;
+                    message(blockNames[key] + " এর দিক নির্বাচন করো।");
+                    return;
+                }
+                $("orientationPanel").style.display = "none";
+                selectedBlock = key; selectedRotationY = 0;
+                $("selectedItem").textContent = "SELECTED: " + blockNames[key];
+                message(blockNames[key] + " নির্বাচন করা হয়েছে।"); saveGame();
+            };
+            const inf = document.createElement("button");
+            inf.textContent = infiniteBlocks[key] ? "∞ ON" : "∞ OFF";
+            inf.style.padding = "4px";
+            inf.onclick = e => { e.stopPropagation(); infiniteBlocks[key] = !infiniteBlocks[key]; updateInventory(); saveGame(); message(blockNames[key] + (infiniteBlocks[key] ? " অসীম করা হয়েছে" : " অসীম বন্ধ হয়েছে")); };
+            const wrap = document.createElement("div");
+            wrap.style.display = "flex";
+            wrap.style.flexDirection = "column";
+            wrap.append(b, inf);
+            box.appendChild(wrap);
+        }
+        const add = document.createElement("button");
+        add.className = "item";
+        add.textContent = "＋ CREATE BLOCK (JSON)";
+        add.onclick = () => { $("jsonPanel").style.display = "block"; };
+        box.appendChild(add);
+    }
+    function openInventory() { updateInventory(); $("inventory").style.display = "block"; }
+    function closeInventory() { $("inventory").style.display = "none"; }
+    function animateNPC(n, dt) {
+        n.phase += dt;
+        if (n.task === "walk") {
+            let dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz) || 1;
+            if (d < 1.5) {
+                n.tx = rand(-53, 53);
+                n.tz = rand(-53, 53);
+            }
+            else {
+                n.x += dx / d * n.speed * dt;
+                n.z += dz / d * n.speed * dt;
+            }
+            n.root.position.set(n.x, 0, n.z);
+            n.root.rotation.y = Math.atan2(dx, dz);
+            const w = Math.sin(n.phase * 5);
+            n.legs[0].rotation.x = w * .55;
+            n.legs[1].rotation.x = -w * .55;
+            n.arms[0].rotation.x = -w * .3;
+            n.arms[1].rotation.x = w * .3;
+            n.body.position.y = Math.abs(w) * .025;
+        }
+        else if (n.task === "talk") {
+            n.legs.forEach(l => l.rotation.x = 0);
+            if (n.talkPartner)
+                n.root.rotation.y = Math.atan2(n.talkPartner.x - n.x, n.talkPartner.z - n.z);
+            n.arms[0].rotation.x = Math.sin(n.phase * 2) * .18;
+            n.arms[1].rotation.x = Math.sin(n.phase * 2.5) * .3 - .1;
+            n.body.position.y = Math.sin(n.phase * 2) * .015;
+        }
+        else if (n.task === "sit") {
+            n.body.position.y = -.42;
+            n.root.position.y = -.18;
+            n.legs[0].rotation.x = -1.1;
+            n.legs[1].rotation.x = -1.1;
+            n.arms[0].rotation.x = -.4;
+            n.arms[1].rotation.x = -.4;
+            n.root.rotation.y = Math.sin(n.phase * .5) * .15;
+        }
+        else if (n.task === "herd") {
+            const sheep = animals.find(a => !a.captured);
+            if (sheep) {
+                const dx = sheep.x - n.x, dz = sheep.z - n.z, d = Math.hypot(dx, dz) || 1;
+                if (d > 2.2) {
+                    n.x += dx / d * n.speed * dt;
+                    n.z += dz / d * n.speed * dt;
+                }
+                n.root.position.set(n.x, 0, n.z);
+                n.root.rotation.y = Math.atan2(dx, dz);
+                const w = Math.sin(n.phase * 5);
+                n.legs[0].rotation.x = w * .45;
+                n.legs[1].rotation.x = -w * .45;
+                n.arms[0].rotation.x = -.2;
+                n.arms[1].rotation.x = .25;
+            }
+        }
+        else if (n.task === "exercise") {
+            const w = Math.sin(n.phase * 3);
+            n.legs.forEach(l => l.rotation.x = 0);
+            n.arms[0].rotation.z = w * .9; n.arms[1].rotation.z = -w * .9;
+            n.body.position.y = Math.abs(w) * .08;
+        }
+        else if (n.task === "dance") {
+            const w = Math.sin(n.phase * 4);
+            n.legs[0].rotation.x = w * .35; n.legs[1].rotation.x = -w * .35;
+            n.arms[0].rotation.z = w * .8; n.arms[1].rotation.z = -w * .8;
+            n.root.rotation.y = Math.sin(n.phase * 2) * .35;
+            n.body.position.y = Math.abs(w) * .08;
+        }
+        else {
+            n.legs.forEach(l => l.rotation.x = 0);
+            n.arms[0].rotation.x = -.2;
+            n.arms[1].rotation.x = -Math.abs(Math.sin(n.phase * 3)) * 1.25;
+            n.body.position.y = 0;
+            n.root.rotation.y = Math.sin(n.phase * .5) * .15;
+        }
+    }
+    function groundHeight(x, z) {
+        // Only surfaces at/below the player's feet may support the player.
+        // A ceiling/roof above the head must NEVER become a floor.
+        let top = undergroundMode ? -3 : 0;
+        const feet = playerY - 1.65;
+        for (const b of placedBlocks) {
+            if (!b.solid || ["door","window","chair","bed","table","book","ladder","flower_seed","banyan_seed"].includes(b.type)) continue;
+            let surface = b.y + .5;
+            if (b.type === "stairs") {
+                const dx=x-b.x, dz=z-b.z, c=Math.cos(-(b.mesh?.rotation?.y||0)), sn=Math.sin(-(b.mesh?.rotation?.y||0));
+                const localZ=dx*sn+dz*c;
+                if (Math.abs(dx*c-dz*sn) <= .52 && Math.abs(localZ) <= .52) {
+                    const step=Math.max(0,Math.min(3,Math.floor((localZ+.5)*4)));
+                    surface=b.y-.5 + (step+1)*.25;
+                } else continue;
+            } else if (Math.abs(x-b.x) > .54 || Math.abs(z-b.z) > .54) continue;
+            if (surface <= feet + .28 && surface >= feet - 3.2) top = Math.max(top, surface);
+        }
+        return top;
+    }
+    function nearLadder() {
+        let best = null, bestD = 1.35;
+        for (const b of placedBlocks) {
+            if (b.type !== "ladder")
+                continue;
+            const d = Math.hypot(px - b.x, pz - b.z);
+            if (d < bestD && playerY >= b.y - .6 && playerY <= b.y + 3.2) {
+                best = b;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+    function loop(now) {
+        if (!started)
+            return;
+        requestAnimationFrame(loop);
+        const dt = Math.min((now - last) / 1000, .05);
+        last = now;
+        if(sleeping){
+            sleepTimer-=dt;
+            $("sleepOverlay").style.opacity=String(.72+Math.sin(now*.004)*.12);
+            if(sleepTimer<=0){sleeping=false;$("sleepOverlay").style.display="none";worldClock=0;message("সকাল হয়েছে! সূর্য উঠছে।");}
+        }
+        worldClock = sleeping ? worldClock : (worldClock + dt) % 480; // Day -> dusk -> night -> dawn -> day (8 minutes)
+        const phase = worldClock / 480;
+        // Full sunlight at day; smoothly fades to night, then rises again at dawn.
+        const autoDaylight = Math.max(0, Math.min(1, (Math.cos(phase * Math.PI * 2) + 1) * .5));
+        const daylight = daylightMode === "DAY" ? 1 : daylightMode === "NIGHT" ? 0 : autoDaylight;
+        if (sunLight) {
+            sunLight.intensity = .015 + daylight * 2.35;
+            const sunAngle = phase * Math.PI * 2;
+            sunLight.position.set(Math.cos(sunAngle) * 28, 5 + daylight * 34, Math.sin(sunAngle) * 24);
+        }
+        if (hemiLight) hemiLight.intensity = .12 + daylight * 1.45;
+        // Day sky fades to deep night, then brightens gradually at sunrise.
+        const twilight = Math.max(0, 1 - Math.abs(daylight - .38) / .38);
+        const skyR = .006 + daylight * .20 + twilight * .025;
+        const skyG = .010 + daylight * .48 + twilight * .018;
+        const skyB = .025 + daylight * .82 + twilight * .025;
+        if (scene && scene.fog) scene.fog.color.setRGB(skyR, skyG, skyB);
+        if (scene && scene.background) scene.background.setRGB(skyR * .9, skyG * .9, skyB * .92);
+        // AUTO = lamps on at night; ON/OFF manually override the automatic setting.
+        const isNight = daylightMode === "NIGHT" || (daylightMode === "AUTO" && daylight < .16);
+        const lampsOn = lampMode === "ON" || (lampMode === "AUTO" && isNight);
+        const lampPower = lampsOn ? 3.8 : 0;
+        lamps.forEach(lamp => {
+            lamp.light.intensity = lampPower;
+            lamp.bulbMat.emissiveIntensity = lampsOn ? 2.6 : .06;
+            lamp.bulbMat.color.setHex(lampsOn ? 0xffe0a0 : 0x806b45);
+        });
+        // Saplings grow in two visible stages over two in-game days.
+        for (const b of placedBlocks) {
+            if ((b.type === "flower_seed" || b.type === "banyan_seed") && b.mesh && !b.growthStart) b.growthStart = now;
+            if (b.growthStart && !b.mature) {
+                const age=now-b.growthStart, half=age>=240000, full=age>=480000;
+                const base=b.type==="banyan_seed"?3.0:1.8;
+                const scale=full?1:half?.55:.12;
+                b.mesh.scale.set(base*scale,base*scale,base*scale);
+                if(full){b.mature=true;b.growthStart=0;}
+            }
+        }
+        const keyboardF = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+        const keyboardS = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+        // Joystick input is valid ONLY while its pointer is held.
+        // This prevents the character from continuing to walk after finger release.
+        const joystickHeld = joyPointer !== null;
+        const rawJoyX = joystickHeld ? joyX : 0;
+        const rawJoyY = joystickHeld ? joyY : 0;
+        const joyBlend = 1 - Math.exp(-20 * dt);
+        smoothJoyX += (rawJoyX - smoothJoyX) * joyBlend;
+        smoothJoyY += (rawJoyY - smoothJoyY) * joyBlend;
+        const joyLen = Math.hypot(smoothJoyX, smoothJoyY);
+        if (joyLen < .075) { smoothJoyX = 0; smoothJoyY = 0; }
+        const f = keyboardF - (joystickHeld ? smoothJoyY : 0);
+        const s = keyboardS + (joystickHeld ? smoothJoyX : 0);
+        const mag = Math.hypot(f, s);
+        const targetSpeed = flyOn ? 12 : (running ? 7 : 4);
+        const speedBlend = 1 - Math.exp(-12 * dt);
+        moveSpeed += (targetSpeed - moveSpeed) * speedBlend;
+        if (mag > .055) {
+            const moveX = (Math.sin(yaw) * f + Math.cos(yaw) * s) / Math.max(1, mag);
+            const moveZ = (-Math.cos(yaw) * f + Math.sin(yaw) * s) / Math.max(1, mag);
+            if (!inside && !vehicle) {
+                px += moveX * moveSpeed * dt;
+                pz += moveZ * moveSpeed * dt;
+            } else if (vehicle) {
+                vehicle.position.x += moveX * moveSpeed * dt;
+                vehicle.position.z += moveZ * moveSpeed * dt;
+                px = vehicle.position.x;
+                pz = vehicle.position.z;
+            }
+        }
+        if (flyOn && !undergroundMode) {
+            const lift = (flyUpHeld ? 1 : 0) - (flyDownHeld ? 1 : 0);
+            playerY = Math.max(1.65, Math.min(501.65, playerY + lift * 9.5 * dt));
+            vertical = 0; onGround = false;
+        }
+        px = Math.max(-57, Math.min(57, px));
+        pz = Math.max(-57, Math.min(57, pz));
+        // Solid block collision: axis-separated resolution allows wall sliding.
+        // A roof/ceiling above the player's head is not a floor and cannot lift the player.
+        if (!inside && !vehicle && mag > .055) {
+            const feetNow = playerY - 1.65, headNow = feetNow + 1.55;
+            const blockedAt = (tx, tz) => placedBlocks.some(b => {
+                if (!b.solid || ["ladder","flower_seed","banyan_seed","door","window","chair","bed","table","book"].includes(b.type)) return false;
+                if (Math.abs(tx-b.x) >= .78 || Math.abs(tz-b.z) >= .78) return false;
+                const blockTop = b.y + .5;
+                if (b.type === "stairs") {
+                    const dx=tx-b.x, dz=tz-b.z, rot=b.mesh?.rotation?.y||0, c=Math.cos(-rot), sn=Math.sin(-rot);
+                    const localZ=dx*sn+dz*c, localX=dx*c-dz*sn;
+                    if (Math.abs(localX)>.53 || Math.abs(localZ)>.53) return false;
+                    const step=Math.max(0,Math.min(3,Math.floor((localZ+.5)*4)));
+                    const stairTop=b.y-.5+(step+1)*.25;
+                    return stairTop > feetNow+.42 && stairTop < headNow;
+                }
+                // A deliberate jump may clear a one- or two-block rise; three-block walls stay solid.
+                if (vertical > .5 && blockTop > feetNow && blockTop - feetNow <= 2.05) return false;
+                return blockTop > feetNow+.08 && (b.y-.5) < headNow-.12;
+            });
+            const movedX = px, movedZ = pz;
+            if (blockedAt(px,pz)) {
+                const dxMove = (Math.sin(yaw)*f + Math.cos(yaw)*s) / Math.max(1,mag) * moveSpeed * dt;
+                const dzMove = (-Math.cos(yaw)*f + Math.sin(yaw)*s) / Math.max(1,mag) * moveSpeed * dt;
+                px = movedX; pz = movedZ - dzMove;
+                if (blockedAt(px,pz)) { px = movedX - dxMove; pz = movedZ; }
+                if (blockedAt(px,pz)) { px = movedX - dxMove; pz = movedZ - dzMove; }
+            }
+        }
+        if (!inside && !vehicle) {
+            const ladder = flyOn ? null : nearLadder();
+            const ladderUI = $("ladderControls");
+            ladderUI.style.display = ladder ? "flex" : "none";
+            if (ladder && ladderCommand !== 0 && !flyOn) { climbing = true; climbingLadder = ladder; }
+            if (climbing && (!climbingLadder || Math.hypot(px-climbingLadder.x,pz-climbingLadder.z) > 1.75)) {
+                climbing = false; climbingLadder = null; ladderCommand = 0;
+            }
+            if (flyOn && !undergroundMode) { vertical = 0; onGround = false; } else if (undergroundMode && ladderCommand === 0) {
+                playerY = -1.35; vertical = 0; onGround = true; climbing = false; climbingLadder = null;
+            } else if (climbing && climbingLadder) {
+                const stack = placedBlocks.filter(b => b.type === "ladder" &&
+                    Math.hypot(b.x-climbingLadder.x,b.z-climbingLadder.z) < .25);
+                const bottomY = Math.min(...stack.map(b => b.y)) - .625;
+                const topY = Math.max(...stack.map(b => b.y)) + .625;
+                const ladderBottom = Math.max(1.65, bottomY + 1.65);
+                const ladderTop = topY + 1.65;
+                if (ladderCommand > 0) {
+                    playerY = Math.min(ladderTop, playerY + 4.0 * dt);
+                    ladderAnim += dt * 15;
+                    vertical = 0; onGround = false;
+                } else if (ladderCommand < 0) {
+                    playerY = Math.max(ladderBottom, playerY - 4.0 * dt);
+                    ladderAnim += dt * 15;
+                    vertical = 0; onGround = false;
+                } else {
+                    vertical = 0; onGround = false;
+                }
+                if (playerY >= ladderTop - .025 && ladderCommand > 0) {
+                    playerY = ladderTop; vertical = 0; onGround = true;
+                    climbing = false; climbingLadder = null; ladderCommand = 0;
+                    message("মইয়ের শেষ প্রান্তে উঠে গেছ।");
+                } else if (playerY <= ladderBottom + .025 && ladderCommand < 0) {
+                    playerY = ladderBottom; vertical = 0; onGround = true;
+                    climbing = false; climbingLadder = null; ladderCommand = 0;
+                    message("মই দিয়ে নিচে নেমেছ।");
+                }
+            } else {
+                const previousFeet = playerY - 1.65;
+                if (!onGround) { if (vertical < 0 && !fallFromHeight) fallFromHeight = playerY; playerY += vertical * dt; vertical -= 9.8 * dt; }
+const feet = playerY - 1.65;
+                let landingFloor = 0;
+                for (const b of placedBlocks) {
+                    if (!b.solid || ["door","window","chair","bed","table","book","ladder","flower_seed","banyan_seed"].includes(b.type)) continue;
+                    if (Math.abs(px-b.x) > .54 || Math.abs(pz-b.z) > .54) continue;
+                    const top = b.y + .5;
+                    if (previousFeet >= top - .12 && feet <= top + .08 && vertical <= 0) landingFloor = Math.max(landingFloor, top);
+                }
+                const safeFloor = Math.max(1.65, groundHeight(px,pz)+1.65, landingFloor+1.65);
+                if (vertical <= 0 && feet <= safeFloor - 1.65 + .08) {
+                    const wasFalling = !onGround && fallFromHeight > safeFloor;
+                    playerY = safeFloor; vertical = 0; onGround = true;
+                    if (wasFalling) {
+                        fallImpactTimer = .7;
+                        $("damageOverlay").style.display = "block";
+                        $("damageOverlay").style.background = "radial-gradient(ellipse,transparent 38%,rgba(190,20,35,.48))";
+                        if (fallFromHeight > 8 && !undergroundMode) {
+                            undergroundMode = true; playerY = -1.35; onGround = true;
+                            message("নিরাপদে মাটির নিচে পৌঁছেছ। JUMP 3 চাপলে ওপরে ফিরবে।");
+                        } else message("নিরাপদে অবতরণ!");
+                        fallFromHeight = 0; saveGame();
+                    }
+                } else if (onGround && safeFloor <= playerY + .32) {
+                    playerY = safeFloor; vertical = 0; onGround = true;
+                } else onGround = false;
+            }
+        }
+        if (lookSmooth) { const blend = 1 - Math.exp(-22 * dt); yaw += (targetYaw - yaw) * blend; pitch += (targetPitch - pitch) * blend; } else { yaw = targetYaw; pitch = targetPitch; }
+        if (fallImpactTimer > 0) { fallImpactTimer -= dt; if (fallImpactTimer <= 0) $("damageOverlay").style.display = "none"; }
+        jetpackAnim += dt * (flyOn ? 9 : 5);
+        if (jetpack3D) {
+            const targetPackScale = jetpackEquipped ? 1 : .001;
+            const current = jetpack3D.scale.x;
+            const next = current + (targetPackScale-current) * (1-Math.exp(-12*dt));
+            jetpack3D.scale.setScalar(next);
+            jetpack3D.position.y = -.2 + (flyOn ? Math.sin(jetpackAnim)*.018 : 0);
+            jetpackFlames.forEach((flame,i)=>{ flame.visible = flyOn; flame.scale.y = flyOn ? .75 + Math.sin(jetpackAnim*1.7+i)*.2 : .001; });
+        }
+        $("flyControls").style.display = flyOn ? "flex" : "none";
+        $("flyHeight").textContent = Math.max(0,Math.round(playerY-1.65)) + " / 500 m";
+        $("flyToggle").textContent = flyOn ? "FLY: ON" : "FLY: OFF";
+        $("flyToggle").style.background = flyOn ? "#087caa" : "#145c9b";
+        camera.position.set(inside ? 0 : px, inside ? 1.7 : playerY + (climbing ? Math.sin(ladderAnim) * .035 : 0), inside ? 16 : pz);
+        camera.rotation.set(pitch, yaw, 0, "YXZ");
+        if (toolSwing > 0) {
+            toolSwing = Math.max(0, toolSwing - dt * 3.8);
+            heldTool.rotation.x = -Math.sin((1 - toolSwing) * Math.PI) * .9;
+            heldTool.rotation.z = -Math.sin((1 - toolSwing) * Math.PI) * .45;
+        }
+        else {
+            heldTool.rotation.x = Math.sin(now * .002) * .025;
+            heldTool.rotation.z = 0;
+        }
+        hand.position.y = Math.sin(now * .004) * .012;
+        for (const a of animals) {
+            if (a.captured)
+                continue;
+            if (Math.hypot(a.tx - a.x, a.tz - a.z) < 1.5) {
+                a.tx = rand(-53, 53);
+                a.tz = rand(-53, 53);
+            }
+            const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz) || 1;
+            a.x += dx / d * a.speed * dt;
+            a.z += dz / d * a.speed * dt;
+            a.g.position.set(a.x, Math.abs(Math.sin(now * .006)) * .04, a.z);
+            a.g.rotation.y = Math.atan2(dx, dz);
+            a.legs.forEach((l, i) => l.rotation.x = Math.sin(now * .006 + (i % 2) * Math.PI) * .25);
+        }
+        tigerDamageCooldown=Math.max(0,tigerDamageCooldown-dt);
+        for(const t of tigers){
+            t.phase+=dt; const dist=Math.hypot(px-t.x,pz-t.z);
+            const jungleZone=px>48 && pz<-38;
+            if(dist<17){t.tx=px+rand(-2,2);t.tz=pz+rand(-2,2);t.attack=dist<2.8;}
+            else if(Math.hypot(t.tx-t.x,t.tz-t.z)<1.5){t.tx=rand(52,82);t.tz=rand(-82,-42);t.attack=false;}
+            const dx=t.tx-t.x,dz=t.tz-t.z,d=Math.hypot(dx,dz)||1;
+            t.x+=dx/d*t.speed*(t.attack?1.5:1)*dt;t.z+=dz/d*t.speed*(t.attack?1.5:1)*dt;
+            t.g.position.set(t.x,Math.abs(Math.sin(t.phase*7))*.035,t.z);t.g.rotation.y=Math.atan2(dx,dz);
+            t.legs.forEach((l,i)=>l.rotation.x=Math.sin(t.phase*8+(i%2)*Math.PI)*.35);
+            if(dist<2.1 && tigerDamageCooldown<=0){health=Math.max(1,health-5);tigerDamageCooldown=1.25;$("damageOverlay").style.display="block";setTimeout(()=>{$("damageOverlay").style.display="none";},260);message("বাঘ আক্রমণ করেছে! সতর্ক থাকো—তোমার স্বাস্থ্য কমেছে, তবে তুমি মারা যাবে না।");}
+        }
+        for (const b of birds) {
+            b.g.position.y = 8 + Math.sin(now * .002 + b.phase) * .8;
+            b.g.position.x += Math.sin(now * .0005 + b.phase) * dt * 2;
+            b.wing.rotation.z = Math.sin(now * .02 + b.phase) * .5;
+            if (b.g.position.x > 38)
+                b.g.position.x = -38;
+            if (b.g.position.x < -38)
+                b.g.position.x = 38;
+        }
+        for (const b of placedBlocks) {
+            if (b.type === "door" && b.mesh?.userData?.doorHinge) {
+                const distance = Math.hypot(px - b.x, pz - b.z);
+                if (distance < 2.15) b.mesh.userData.doorTarget = 1;
+                else if (distance > 3.0) b.mesh.userData.doorTarget = 0;
+                const ud=b.mesh.userData, target=ud.doorTarget ? -1.35 : 0;
+                ud.doorOpen += (target-ud.doorOpen) * Math.min(1,dt*5);
+                ud.doorHinge.rotation.y = ud.doorOpen;
+            }
+        }
+        for (const n of npcs)
+            animateNPC(n, dt);
+        // Animate dirt debris from freshly broken ground.
+        for (let i = dirtParticles.length - 1; i >= 0; i--) {
+            const p = dirtParticles[i];
+            if (!p.isRing) {
+                p.velocity.y -= 7.5 * dt;
+                p.mesh.position.x += p.velocity.x * dt;
+                p.mesh.position.y += p.velocity.y * dt;
+                p.mesh.position.z += p.velocity.z * dt;
+                p.mesh.rotation.x += p.spinX * dt;
+                p.mesh.rotation.y += p.spinY * dt;
+            }
+            p.life -= dt;
+            if (p.isRing) p.mesh.scale.setScalar(1 + (.28 - p.life) * 3.5);
+            p.mesh.material.opacity = Math.max(0, Math.min(1, p.life / (p.isRing ? .28 : .22)));
+            if (p.life <= 0) {
+                scene.remove(p.mesh);
+                p.mesh.geometry.dispose();
+                p.mesh.material.dispose();
+                dirtParticles.splice(i, 1);
+            }
+        }
+        for (let i = dirtHoles.length - 1; i >= 0; i--) {
+            const h = dirtHoles[i];
+            if (h.temporary)
+                h.time -= dt;
+            if (h.water) {
+                h.waterLevel = Math.min(.12, h.waterLevel + dt * .18);
+                h.water.position.y = -.08 + h.waterLevel;
+                h.water.material.opacity = .55 + Math.sin(now * .004) * .12;
+            }
+            if (h.time <= 0) {
+                scene.remove(h.mesh);
+                if (h.water)
+                    scene.remove(h.water);
+                dirtHoles.splice(i, 1);
+            }
+        }
+        if (f || s)
+            message(running ? "দৌড়াচ্ছো..." : "হাঁটছো...");
+        updateHUD();
+        if(previewMesh && selectedBlock && inventory[selectedBlock]>0){
+            const orientable=["door","window","ladder","stairs","chair","table","bed","book","stove","pillar","pillar_side","carved_block"].includes(selectedBlock);
+            const show=previewMode==="ALL"||orientable;
+            const rr=rayFromCenter(), hh=rr.intersectObjects([groundRayMesh,...placedBlocks.map(b=>b.mesh)],true);
+            if(show&&hh.length&&hh[0].distance<8){const pt=hh[0].point;previewMesh.position.set(Math.floor(pt.x)+.5,Math.max(.52,Math.floor(pt.y)+.5),Math.floor(pt.z)+.5);previewMesh.rotation.y=selectedRotationY;previewMesh.visible=true;}else previewMesh.visible=false;
+        } else if(previewMesh) previewMesh.visible=false;
+        if (Math.floor(now / 5000) !== Math.floor((now - dt * 1000) / 5000))
+            saveGame();
+        renderer.render(scene, camera);
+    }
+    function rayFromCenter() {
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+        return ray;
+    }
+    function spawnDirtBreak(x, z) {
+        // Small voxel-like soil fragments burst upward when the ground is mined.
+        const colors = [0x6b4328, 0x805333, 0x9a6a43, 0x4b321f];
+        for (let i = 0; i < 11; i++) {
+            const size = rand(.055, .12);
+            const geo = new THREE.BoxGeometry(size, size, size);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colors[Math.floor(rand(0, colors.length))],
+                roughness: 1, transparent: true, opacity: 1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x + rand(-.28, .28), .08 + rand(0, .12), z + rand(-.28, .28));
+            mesh.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+            scene.add(mesh);
+            dirtParticles.push({
+                mesh,
+                velocity: { x: rand(-1.7, 1.7), y: rand(1.5, 3.5), z: rand(-1.7, 1.7) },
+                spinX: rand(-9, 9), spinY: rand(-9, 9), life: rand(.48, .78)
+            });
+        }
+        // Brief impact ripple on the soil surface.
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(.12, .19, 20),
+            new THREE.MeshBasicMaterial({ color: 0xc49a70, transparent: true, opacity: .75, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(x, .035, z);
+        scene.add(ring);
+        dirtParticles.push({
+            mesh: ring, velocity: { x: 0, y: 0, z: 0 },
+            spinX: 0, spinY: 0, life: .28, isRing: true
+        });
+    }
+    function mineSoil() {
+        const ray = rayFromCenter(), hit = ray.intersectObject(groundRayMesh);
+        if (!hit.length || hit[0].distance > 7) {
+            message("মাটির দিকে লক্ষ্য করো (৭ মিটারের মধ্যে)।");
+            return;
+        }
+        const p = hit[0].point, x = Math.floor(p.x) + .5, z = Math.floor(p.z) + .5;
+        if (Math.abs(x) > 38 || Math.abs(z) > 38) {
+            message("এখানে মাটি কাটা যাবে না।");
+            return;
+        }
+        spawnDirtBreak(x, z);
+        const old = dirtHoles.find(h => h.x === x && h.z === z);
+        if (old) {
+            if (selectedBlock === "soil" && (infiniteBlocks.soil || (inventory.soil || 0) > 0)) {
+                if (!infiniteBlocks.soil)
+                    inventory.soil--;
+                scene.remove(old.mesh);
+                if (old.water)
+                    scene.remove(old.water);
+                dirtHoles = dirtHoles.filter(h => h !== old);
+                updateInventory();
+                saveGame();
+                message("মাটির ব্লক দিয়ে গর্ত পূরণ করা হয়েছে।");
+            }
+            else
+                message("গর্তটি আগে থেকেই খোঁড়া। পূরণ করতে Inventory থেকে মাটির ব্লক নির্বাচন করো।");
+            return;
+        }
+        const hole = addMesh(scene, new THREE.PlaneGeometry(1, 1), material(0x100d09), x, .018, z);
+        hole.rotation.x = -Math.PI / 2;
+        const temporary = !digPermanent;
+        const h = { mesh: hole, x, z, time: temporary ? 12 : Infinity, temporary, water: null, waterLevel: 0 };
+        // A shallow underground layer with collectible resources.
+        const roll = Math.random();
+        let found = "";
+        if (roll < .24) {
+            inventory.iron = (inventory.iron || 0) + 1;
+            found = " + ১ লোহা";
+        }
+        else if (roll < .39) {
+            inventory.stone = (inventory.stone || 0) + 2;
+            found = " + ২ পাথর";
+        }
+        else if (roll < .47) {
+            inventory.gem = (inventory.gem || 0) + 1;
+            found = " + ১ মূল্যবান রত্ন";
+        }
+        else if (roll < .62) {
+            inventory.coal = (inventory.coal || 0) + 1;
+            found = " + ১ কয়লা";
+        }
+        inventory.soil = (inventory.soil || 0) + 1;
+        // Water flows in when digging close to river or pond.
+        const riverNear = Math.abs(x + 17) < 7 && Math.abs(z) < 39;
+        const pondNear = Math.hypot((x - 18) / 7, (z - 18) / 5) < 1.45;
+        if (riverNear || pondNear) {
+            const water = addMesh(scene, new THREE.PlaneGeometry(.92, .92), material(0x159bc4, .22), x, -.08, z);
+            water.rotation.x = -Math.PI / 2;
+            water.material.transparent = true;
+            water.material.opacity = .82;
+            h.water = water;
+            message("খননের গর্তে কাছের জলাশয় থেকে পানি প্রবেশ করছে…" + found);
+        }
+        else
+            message((temporary ? "অস্থায়ী" : "স্থায়ী") + " খনন সম্পন্ন। মাটি/খনিজ পাওয়া গেছে" + found);
+        dirtHoles.push(h);
+        updateInventory();
+        updateHUD();
+        toolSwing = 1;
+        saveGame();
+    }
+    function mineTree(t) { t.cut = true; scene.remove(t.g); wood += 3; setTimeout(()=>{if(started)addTree(rand(-82,82),rand(-82,82),rand(4,7));},9000); inventory.wood += 3; updateInventory(); updateHUD(); toolSwing = 1; message("৩টি কাঠের ঘনক সংগ্রহ হয়েছে!"); }
+    function mineRock(r) { r.used = true; scene.remove(r.g); stones += 2; setTimeout(()=>{if(started)addRock(rand(-82,82),rand(-82,82),rand(.5,1.5));},11000); inventory.stone += 2; inventory.iron = (inventory.iron || 0) + 1; updateInventory(); updateHUD(); toolSwing = 1; saveGame(); message("২টি পাথর + ১টি লোহা সংগ্রহ হয়েছে!"); }
+    function captureAnimal(a) { if(a.captured)return; a.captured=true; scene.remove(a.g); captured++; updateHUD(); message("প্রাণীটি শিকার হয়েছে এবং অদৃশ্য হয়েছে। কিছুক্ষণ পর দ্বীপে নতুন প্রাণী আসবে।"); setTimeout(()=>{if(started)addAnimal(rand(-82,82),rand(-82,82));},10000); }
+    function closestObject() {
+        let best = null, dist = 6;
+        const list = [];
+        trees.forEach(t => list.push({ type: "tree", data: t, x: t.x, z: t.z }));
+        rocks.forEach(r => list.push({ type: "rock", data: r, x: r.x, z: r.z }));
+        animals.forEach(a => list.push({ type: "animal", data: a, x: a.x, z: a.z }));
+        houses.forEach(h => list.push({ type: "house", data: h, x: h.x, z: h.z }));
+        cars.forEach(c => list.push({ type: "car", data: c, x: c.g.position.x, z: c.g.position.z }));
+        boats.forEach(b => list.push({ type: "boat", data: b, x: b.g.position.x, z: b.g.position.z }));
+        npcs.forEach(n => list.push({ type: "npc", data: n, x: n.x, z: n.z }));
+        tigers.forEach(t => list.push({type:"tiger",data:t,x:t.x,z:t.z}));
+        for (const o of list) {
+            const d = Math.hypot(o.x - px, o.z - pz);
+            if (d < dist) {
+                dist = d;
+                best = o;
+            }
+        }
+        return best;
+    }
+    function interact() {
+        const o = closestObject();
+        if (!o) {
+            message("কোনো বস্তু কাছে নেই।");
+            return;
+        }
+        $("opts").innerHTML = "";
+        $("menu").style.display = "block";
+        const names = { tree: "গাছ", rock: "পাথর", animal: "প্রাণী", tiger:"বাঘ", house: "ঘর", car: "গাড়ি", boat: "নৌকা", npc: "Minecraft Boy" };
+        $("menuTitle").textContent = names[o.type];
+        function option(label, fn) { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { $("menu").style.display = "none"; fn(); }; $("opts").appendChild(b); }
+        if (o.type === "tree")
+            option("গাছ কাটো (+৩ কাঠ)", () => mineTree(o.data));
+        if (o.type === "rock")
+            option("পাথর ভাঙো (+২ পাথর)", () => mineRock(o.data));
+        if (o.type === "animal")
+            option("প্রাণী ধরো", () => captureAnimal(o.data));
+        if(o.type==="tiger") option("বাঘের কাছ থেকে দূরে সরে যাও",()=>message("ঘন জঙ্গল থেকে দূরে সরে যাও।"));
+        if (o.type === "house")
+            option("ঘরে প্রবেশ", () => { inside = true; message("ঘরের ভিতরে আছো। HOUSE চাপলে বের হবে।"); });
+        if (o.type === "car" || o.type === "boat") {
+            option("যানে ওঠো", () => enterVehicle(o));
+            if (vehicle)
+                option("যান থেকে নামো", exitVehicle);
+        }
+        if (o.type === "npc")
+            option("কথা বলো", () => message("NPC: দ্বীপটি ঘুরে দেখো!"));
+    }
+    function enterVehicle(o) { if (vehicle) {
+        message("আগে যান থেকে নামো।");
+        return;
+    } vehicle = o.data.g; px = vehicle.position.x; pz = vehicle.position.z; message(o.type === "car" ? "গাড়িতে উঠেছ।" : "নৌকায় উঠেছ।"); }
+    function exitVehicle() { if (!vehicle)
+        return; vehicle = null; message("যান থেকে নেমেছ।"); }
+    function switchTool() { toolIndex = (toolIndex + 1) % 3; makeTool(); $("tool").textContent = "TOOL: " + ["STICK", "AXE", "PICKAXE"][toolIndex]; message("Tool পরিবর্তন হয়েছে। কোনো durability খরচ নেই।"); }
+    function useTool() {
+        const o = closestObject();
+        if (o?.type === "tree")
+            mineTree(o.data);
+        else if (o?.type === "rock")
+            mineRock(o.data);
+        else
+            mineSoil();
+    }
+    function placeBlock() {
+        const def = blockDefs[selectedBlock] || customBlocks.find(v => v.id === selectedBlock);
+        if (!def) {
+            message("আগে Inventory থেকে ব্লক নির্বাচন করো।");
+            return;
+        }
+        if (!infiniteBlocks[selectedBlock] && (inventory[selectedBlock] || 0) <= 0) {
+            message("এই ব্লক Inventory-তে নেই।");
+            return;
+        }
+        const ray = rayFromCenter(), targets = [groundRayMesh, ...placedBlocks.map(b => b.mesh)];
+        const hits = ray.intersectObjects(targets, true);
+        const nearHit = hits.length && hits[0].distance <= 7 ? hits[0] : null;
+        let x, y, z;
+        if (!nearHit && flyOn) {
+            const dir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize();
+            const point = camera.position.clone().addScaledVector(dir,4.5);
+            x = Math.floor(point.x) + .5;
+            y = Math.max(.5,Math.floor(point.y) + .5);
+            z = Math.floor(point.z) + .5;
+        } else if (!nearHit) {
+            message("ব্লক বসানোর জায়গায় + তাক করো।");
+            return;
+        }
+        const hit = nearHit;
+        if (hit && hit.object === groundRayMesh) {
+            x = Math.floor(hit.point.x) + .5;
+            y = .5;
+            z = Math.floor(hit.point.z) + .5;
+        }
+        else if (hit) {
+            const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+            x = Math.floor(hit.point.x + normal.x * .51) + .5;
+            y = Math.floor(hit.point.y + normal.y * .51) + .5;
+            z = Math.floor(hit.point.z + normal.z * .51) + .5;
+        }
+        if (y < .5)
+            y = .5;
+        if (placedBlocks.some(b => Math.abs(b.x - x) < .01 && Math.abs(b.y - y) < .01 && Math.abs(b.z - z) < .01)) {
+            message("এই জায়গায় আগে থেকেই ব্লক আছে।");
+            return;
+        }
+        const placedMesh = createPlacedBlock(selectedBlock, x, y, z, false);
+        if (placedMesh) placedMesh.rotation.y = selectedRotationY;
+        if (!infiniteBlocks[selectedBlock])
+            inventory[selectedBlock]--;
+        updateInventory();
+        saveGame();
+        message(blockNames[selectedBlock] + " স্থাপন হয়েছে।");
+    }
+    function breakTargetBlock() {
+        const ray = rayFromCenter(), hits = ray.intersectObjects(placedBlocks.map(b => b.mesh), true);
+        if (!hits.length || hits[0].distance > 7) {
+            message("ভাঙার জন্য ব্লকের দিকে তাকাও (৭ মিটারের মধ্যে)।");
+            return;
+        }
+        let obj = hits[0].object;
+        let b = placedBlocks.find(v => v.mesh === obj || v.mesh === obj.parent || v.mesh === obj.parent?.parent);
+        if (!b) {
+            message("এই বস্তুটি ভাঙা যাবে না।");
+            return;
+        }
+        scene.remove(b.mesh);
+        placedBlocks = placedBlocks.filter(v => v !== b);
+        if (!infiniteBlocks[b.type])
+            inventory[b.type] = (inventory[b.type] || 0) + 1;
+        updateInventory();
+        saveGame();
+        message(blockNames[b.type] + " ভেঙে Inventory-তে ফেরত এসেছে।");
+    }
+    function sitOnChair(){ if(!activeObject)return; px=activeObject.x; pz=activeObject.z; playerY=Math.max(1.65,activeObject.y+1.35); message("চেয়ারে বসেছ। চলাফেরা শুরু করলে উঠে যাবে।"); }
+    function startSleep(){
+        if(sleeping)return; sleeping=true; sleepTimer=8; dayBeforeSleep=worldClock;
+        $("sleepOverlay").style.display="block"; $("sleepOverlay").innerHTML="Zzz <small style='display:block;font-size:14px'>ঘুমাচ্ছো...</small>";
+        vertical=0; onGround=true; message("ঘুম শুরু হয়েছে...");
+    }
+    function targetOptions() {
+        const ray = rayFromCenter(), hits = ray.intersectObjects(placedBlocks.map(b => b.mesh), true);
+        if (hits.length && hits[0].distance < 8) {
+            const obj = hits[0].object;
+            activeObject = placedBlocks.find(v => v.mesh === obj || v.mesh === obj.parent || v.mesh === obj.parent?.parent);
+            if (activeObject) {
+                $("opts").innerHTML = "";
+                $("menuTitle").textContent = blockNames[activeObject.type];
+                $("menu").style.display = "block";
+                const option = (txt, fn) => { const q = document.createElement("button"); q.textContent = txt; q.onclick = () => { $("menu").style.display = "none"; fn(); }; $("opts").appendChild(q); };
+                option("ব্লক ভাঙো", breakTargetBlock);
+                if(activeObject.type==="bed") option("বিছানায় শুয়ে ঘুমাও", startSleep);
+                if(activeObject.type==="chair") option("চেয়ারে বসো", sitOnChair);
+                if (activeObject.type === "ladder") {
+                    ladderTapCount++;
+                    if (ladderTapCount >= 3) {
+                        option("মই বেয়ে ওপরে ওঠো", () => { px = activeObject.x + .65; playerY = Math.max(playerY, activeObject.y + 2.9); vertical = 0; onGround = true; message("মই বেয়ে ওপরে উঠেছ।"); });
+                        option("নিচে নামো", () => { playerY = Math.max(1.65, groundHeight(px, pz) + 1.65); vertical = 0; onGround = true; message("নিচে নেমেছ।"); });
+                        ladderTapCount = 0;
+                    }
+                    else
+                        message("মইয়ের climb অপশন খুলতে আরও " + (3 - ladderTapCount) + " বার ক্লিক করো।");
+                }
+                else if (activeObject.type === "stairs") {
+                    option("সিঁড়ি দিয়ে ওঠো", () => { px = activeObject.x + 1.05; playerY = Math.max(playerY, activeObject.y + 2.65); vertical = 0; onGround = true; message("সিঁড়ি বেয়ে ওপরে উঠেছ।"); });
+                }
+                return;
+            }
+        }
+        interact();
+    }
+    function teleportToLand() {
+        if (!started || !scene) {
+            message("আগে গেম শুরু করো।");
+            return;
+        }
+        let tx = px, tz = pz;
+        // River: move to the closest dry bank.
+        if (Math.abs(px + 17) < 5.8 && Math.abs(pz) < 41) {
+            tx = px < -17 ? -20.8 : -13.2;
+            tz = Math.max(-57, Math.min(57, pz));
+        }
+        // Pond: move outside its elliptical edge.
+        else {
+            const dx = (px - 18) / 6.5, dz = (pz - 18) / 4.5;
+            if (dx * dx + dz * dz < 1.15) {
+                let len = Math.hypot(dx, dz);
+                if (len < 0.001) {
+                    tx = 26;
+                    tz = 18;
+                }
+                else {
+                    tx = 18 + (dx / len) * 8;
+                    tz = 18 + (dz / len) * 5.7;
+                }
+            }
+            else {
+                // Emergency fallback if the player is trapped somewhere else.
+                tx = 0;
+                tz = 10;
+            }
+        }
+        px = Math.max(-37, Math.min(37, tx));
+        pz = Math.max(-37, Math.min(37, tz));
+        inside = false;
+        if (vehicle) {
+            scene.remove(vehicle);
+            vehicle = null;
+        }
+        playerY = groundHeight(px, pz) + 1.65;
+        vertical = 0;
+        onGround = true;
+        resetJoystick();
+        if (camera) {
+            camera.position.set(px, playerY, pz);
+            camera.rotation.set(pitch, yaw, 0, "YXZ");
+        }
+        saveGame();
+        message("তোমাকে নিরাপদে স্থলভাগে Teleport করা হয়েছে!");
+    }
+    const ACCOUNT_KEY="AETHER_MINE_ACCOUNTS_V1", UPDATE_KEY="AETHER_MINE_UPDATE_HTML";
+    let authPurpose="game", pendingAccount="";
+    function accounts(){try{return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||"{}");}catch(e){return {};}}
+    function showAccount(purpose){authPurpose=purpose;$("accountPanel").style.display="flex";$("accountName").value="";$("accountPass").value="";$("accountStatus").textContent="";$("accountTitle").textContent=purpose==="game"?"GAME START — ID SEARCH":"UPDATE — ID SEARCH";}
+    function authenticate(create){
+      const name=$("accountName").value.trim(), pass=$("accountPass").value;
+      if(!/^[A-Za-z0-9 _.-]{3,24}$/.test(name)||pass.length<4){$("accountStatus").textContent="ID ৩–২৪ অক্ষর এবং Password কমপক্ষে ৪ অক্ষরের দাও।";return;}
+      const db=accounts(), key=name.toLowerCase();
+      if(create){if(db[key]){$("accountStatus").textContent="এই ID আগে থেকেই আছে। ID SEARCH করো।";return;}db[key]={name,password:pass,created:Date.now()};localStorage.setItem(ACCOUNT_KEY,JSON.stringify(db));}
+      else if(!db[key]||db[key].password!==pass){$("accountStatus").textContent="ID অথবা Password সঠিক নয়।";return;}
+      activeAccount=db[key].name; SAVE_KEY="AETHER_MINE_SAVE_"+key;
+      $("accountPanel").style.display="none";
+      if(authPurpose==="game"){home.style.display="none";select.style.display="flex";}
+      else {
+         const active = getConfirmedCode();
+         $("updateRunner").style.display="block";
+         $("updateFrame").srcdoc=active ? makeRunnableHTML(active.code,active.type) : '<!doctype html><html><body style="font: bold 28px Arial;text-align:center;padding:35px;color:#174c2d">UPDATE</body></html>';
+       }
+    }
+    $("accountSearch").onclick=()=>authenticate(false);
+    $("accountNew").onclick=()=>authenticate(true);
+    $("accountCancel").onclick=()=>{$("accountPanel").style.display="none";};
+    $("updateLauncher").onclick=()=>showAccount("update");
+    $("exitUpdate").onclick=()=>{$("updateFrame").srcdoc="";$("updateRunner").style.display="none";};
+    function startGame() {
+        $("daylightBtn").textContent = "DAYLIGHT: " + daylightMode;
+        if (typeof THREE === "undefined") {
+            alert("3D লাইব্রেরি লোড হয়নি। ইন্টারনেট চালু করে আবার চেষ্টা করো।");
+            return;
+        }
+        reset();
+        game.innerHTML = "";
+        select.style.display = "none";
+        home.style.display = "none";
+        game.style.display = "block";
+        hud.style.display = "block";
+        try {
+            createWorld();
+            started = true;
+            refreshBlockMaterials();
+            restoreSave();
+            last = performance.now();
+            updateInventory();
+            updateHUD();
+            $("crosshair").style.display = crosshairEnabled ? "block" : "none";
+            $("selectedItem").textContent = "SELECTED: " + blockNames[selectedBlock];
+            requestAnimationFrame(loop);
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().then(() => { if (screen.orientation?.lock)
+                    screen.orientation.lock("landscape").catch(() => { }); }).catch(() => { });
+            }
+        }
+        catch (e) {
+            alert("Game শুরু হয়নি: " + e.message);
+            game.style.display = "none";
+            hud.style.display = "none";
+            home.style.display = "flex";
+        }
+    }
+    // Hidden source editor: six taps on the colon reveal it. Invalid source is never applied.
+    let secretTaps = 0, secretTapTimer = null;
+    const editor = $("codeEditor"), sourceBox = $("sourceCode"), lineNums = $("lineNums");
+    function syncLineNumbers() { const n = sourceBox.value.split("\n").length; lineNums.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); lineNums.scrollTop = sourceBox.scrollTop; }
+
+    function validateFullHTML(src) {
+        const doc = new DOMParser().parseFromString(src, "text/html");
+        if (!doc.documentElement || !doc.body) throw Error("HTML কাঠামো অসম্পূর্ণ।");
+        for (const sc of doc.querySelectorAll("script:not([src])")) {
+            if (sc.textContent.trim()) new Function(sc.textContent);
+        }
+        return true;
+    }
+    const CODE_LIBRARY_KEY = "AETHER_MINE_CODE_LIBRARY_V2";
+    const LEGACY_CODE_LIBRARY_KEY = "AETHER_MINE_CODE_LIBRARY_V1";
+    let currentCodeId = null, editorReturnToLibrary = false;
+    function codeLibrary() {
+        try {
+            let v = JSON.parse(localStorage.getItem(CODE_LIBRARY_KEY) || "null");
+            if (!Array.isArray(v)) {
+                const old = JSON.parse(localStorage.getItem(LEGACY_CODE_LIBRARY_KEY) || "[]");
+                v = Array.isArray(old) ? old.map(item => ({
+                    id:item.id || ("code_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)),
+                    name:item.name || "Untitled Code",
+                    versions:[{
+                        id:"ver_"+(item.updated || item.created || Date.now()),
+                        type:item.type || "html", code:item.code || "",
+                        created:item.created || item.updated || Date.now(),
+                        activeFor:item.type || "html"
+                    }]
+                })) : [];
+                localStorage.setItem(CODE_LIBRARY_KEY, JSON.stringify(v));
+            }
+            return v.map(project => {
+                if (!Array.isArray(project.versions)) {
+                    project.versions = [{
+                        id:"ver_"+(project.updated || Date.now()),
+                        type:project.type || "html", code:project.code || "",
+                        created:project.created || project.updated || Date.now(),
+                        activeFor:project.type || "html"
+                    }];
+                }
+                return project;
+            });
+        } catch (_) { return []; }
+    }
+    function saveLibrary(items) {
+        try { localStorage.setItem(CODE_LIBRARY_KEY, JSON.stringify(items)); return true; }
+        catch (e) { $("editorStatus").textContent = "✕ Storage পূর্ণ। জায়গা খালি করতে কিছু পুরোনো Project Delete করতে হবে।"; return false; }
+    }
+    function makeRunnableHTML(src, type) {
+        if (type === "html") { validateFullHTML(src); return src; }
+        if (type === "js") {
+            new Function(src);
+            return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AETHER MINE JS Preview</title></head><body><main id="app"></main><script>' + src.replace(/<\/script/gi, '<\\/script') + '<\/script></body></html>';
+        }
+        if (type === "css") {
+            if ((src.match(/{/g)||[]).length !== (src.match(/}/g)||[]).length) throw Error("CSS-এর { } মিলছে না।");
+            return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AETHER MINE CSS Preview</title><style>' + src.replace(/<\/style/gi, '<\\/style') + '<\/style></head><body><main class="aether-css-preview">CSS Preview Surface — এখানে CSS-এর ডিজাইন দেখা যাবে।</main></body></html>';
+        }
+        throw Error("HTML, JavaScript অথবা CSS নির্বাচন করো।");
+    }
+    function currentRunnable() { return makeRunnableHTML(sourceBox.value, $("codeType").value); }
+    function dateTime(ts) {
+        try { return new Intl.DateTimeFormat("bn-BD",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date(ts)); }
+        catch (_) { return new Date(ts).toLocaleString(); }
+    }
+    function currentProject(items) { return items.find(x => x.id === currentCodeId) || null; }
+    function openProject(project, version) {
+        currentCodeId = project.id;
+        const chosenVersion = version || project.versions[project.versions.length-1];
+        $("codeName").value = project.name || "";
+        $("codeType").value = chosenVersion.type || "html";
+        sourceBox.value = chosenVersion.code || "";
+        syncLineNumbers();
+        $("codeLibrary").style.display = "none";
+        editorReturnToLibrary = true;
+        editor.style.display = "flex";
+        $("editorStatus").textContent = "সংরক্ষিত Version খোলা হয়েছে। পরিবর্তন করে SAVE CODE চাপলে নতুন Version হিসেবে জমা হবে।";
+    }
+    function refreshSavedCodeList() {
+        const list = $("savedCodeList"); list.innerHTML = "";
+        const items = codeLibrary();
+        if (!items.length) {
+            const p = document.createElement("p"); p.textContent = "এখনো কোনো কোড Save Done-এ নেই।"; list.appendChild(p); return;
+        }
+        items.slice().reverse().forEach(project => {
+            const card = document.createElement("div"); card.className = "savedCodeCard";
+            const head = document.createElement("div"); head.className = "savedCodeHead";
+            const nameButton = document.createElement("button"); nameButton.className = "savedCodeName";
+            nameButton.textContent = project.name || "Untitled Code";
+            nameButton.onclick = () => openProject(project, project.versions[project.versions.length-1]);
+            const del = document.createElement("button"); del.className = "deleteCode"; del.setAttribute("aria-label","Delete project"); del.textContent = "🗑";
+            del.onclick = () => {
+                const confirmBox = document.createElement("div");
+                confirmBox.style.cssText = "margin-top:8px;padding:9px;background:#321719;border:1px solid #b65d64;border-radius:8px";
+                const msg = document.createElement("div"); msg.textContent = "“"+project.name+"” এবং এর সব Version Delete করবে?";
+                const yes = document.createElement("button"); yes.textContent = "Delete done"; yes.style.margin = "7px 6px 0 0"; yes.style.background = "#a51f2b";
+                const no = document.createElement("button"); no.textContent = "Cancel"; no.style.marginTop = "7px"; no.style.background = "#59665b";
+                yes.onclick = () => {
+                    const latest = codeLibrary().filter(x => x.id !== project.id);
+                    if (saveLibrary(latest)) { refreshSavedCodeList(); $("editorStatus").textContent = "Delete done — কোড ও তার সব Version মুছে গেছে।"; }
+                };
+                no.onclick = () => confirmBox.remove();
+                confirmBox.append(msg,yes,no); card.appendChild(confirmBox);
+            };
+            head.append(nameButton,del); card.appendChild(head);
+            const latest = project.versions[project.versions.length-1];
+            const meta = document.createElement("div"); meta.className = "savedCodeMeta";
+            meta.textContent = "সর্বশেষ Save: "+dateTime(latest.created)+" | সক্রিয় করার ধরন: "+String(latest.activeFor || latest.type || "HTML").toUpperCase()+" | মোট Version: "+project.versions.length;
+            card.appendChild(meta);
+            project.versions.slice().reverse().forEach((version,index) => {
+                const row = document.createElement("div"); row.className = "savedVersion";
+                const label = document.createElement("span");
+                label.textContent = "Version "+(project.versions.length-index)+" • "+String(version.type||"html").toUpperCase()+" • "+dateTime(version.created);
+                const open = document.createElement("button"); open.className = "versionOpen"; open.textContent = "OPEN / EDIT";
+                open.onclick = () => openProject(project,version);
+                row.append(label,open); card.appendChild(row);
+            });
+            list.appendChild(card);
+        });
+    }
+    function persistCurrentCode() {
+        const name = $("codeName").value.trim();
+        if (!name) throw Error("আগে কোডের নাম দাও।");
+        const type = $("codeType").value, runnable = currentRunnable();
+        const items = codeLibrary();
+        let project = currentProject(items);
+        const duplicate = items.find(x => x.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase() && x.id !== currentCodeId);
+        if (duplicate) throw Error("এই নামের কোড আগে থেকেই আছে। অন্য নাম দাও অথবা SAVE DONE থেকে সেই কোড খুলে Edit করো।");
+        if (!project) {
+            project = {id:"code_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),name,versions:[]};
+            currentCodeId = project.id;
+            items.push(project);
+        }
+        project.name = name;
+        const version = {id:"ver_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),type,code:sourceBox.value,created:Date.now(),activeFor:type};
+        project.versions.push(version);
+        if (!saveLibrary(items)) throw Error("কোড সংরক্ষণ করা যায়নি।");
+        $("editorStatus").textContent = "✓ '"+name+"' SAVE DONE-এ সংরক্ষিত। :±: এর জন্য এখনো সক্রিয় নয়। CONFIRM করতে ৫ বার CONFIRM চাপো।";
+    }
+    $("secretEditor").onclick = () => {
+        secretTaps++; clearTimeout(secretTapTimer); secretTapTimer = setTimeout(() => secretTaps = 0, 1800);
+        if (secretTaps >= 6) {
+            secretTaps = 0;
+            const owner = prompt("NAME দাও:");
+            if (owner !== "AETHER MINE'S") { alert("অনুমতি নেই।"); return; }
+            const pass = prompt("Password দাও:");
+            if (pass !== "MINECRIFE") { alert("ভুল Password।"); return; }
+            const saved = codeLibrary(), active = currentProject(saved);
+            const latest = active && active.versions[active.versions.length-1];
+            sourceBox.value = latest ? latest.code : (localStorage.getItem(UPDATE_KEY) || ("<!DOCTYPE html>\n" + document.documentElement.outerHTML));
+            $("codeName").value = active ? active.name : "AETHER MINE";
+            $("codeType").value = latest ? latest.type : "html";
+            currentCodeId = active ? active.id : null;
+            editorReturnToLibrary = false;
+            syncLineNumbers(); editor.style.display = "flex";
+            $("editorStatus").textContent = "HTML / CSS / JavaScript লিখো। SAVE CODE শুধু সংরক্ষণ করবে; CONFIRM ছাড়া :±: তে চালু হবে না।";
+        }
+    };
+    sourceBox.addEventListener("input", syncLineNumbers);
+    sourceBox.addEventListener("scroll", () => lineNums.scrollTop = sourceBox.scrollTop);
+    $("addLineCode").onclick = () => { const p = sourceBox.selectionStart; sourceBox.setRangeText("\n", p, p, "end"); syncLineNumbers(); sourceBox.focus(); };
+    $("replaceCode").onclick = () => {
+        if (sourceBox.selectionStart === sourceBox.selectionEnd) { $("editorStatus").textContent = "Replace করতে আগে কোডের অংশ select করো।"; return; }
+        const replacement = prompt("নির্বাচিত কোডের বদলে কী বসবে?");
+        if (replacement !== null) { sourceBox.setRangeText(replacement, sourceBox.selectionStart, sourceBox.selectionEnd, "end"); syncLineNumbers(); }
+    };
+    $("validateCode").onclick = () => { try { currentRunnable(); $("editorStatus").textContent = "✓ কোড যাচাই সম্পন্ন।"; } catch (e) { $("editorStatus").textContent = "✕ ভুল: " + e.message; } };
+
+    const CONFIRMED_CODE_KEY = "AETHER_MINE_CONFIRMED_CODE_V1";
+    function getConfirmedCode(){
+        try {
+            const saved=JSON.parse(localStorage.getItem(CONFIRMED_CODE_KEY)||"null");
+            if(!saved || !saved.name || !saved.code) return null;
+            return saved;
+        } catch(_){ return null; }
+    }
+    let confirmTaps=0, confirmTimer=null, editorZoom=11;
+    function validateCurrentSource(){
+        const type=$("codeType").value, src=sourceBox.value;
+        if(type==="html") validateFullHTML(src);
+        else if(type==="js") new Function(src);
+        else if(type==="css"){
+            const sheet=new CSSStyleSheet();
+            sheet.replaceSync(src);
+        } else throw Error("অজানা কোডের ধরন");
+        return true;
+    }
+    $("previewCode").onclick=()=>{
+        try {
+            const runnable=currentRunnable();
+            $("codePreviewFrame").srcdoc=runnable;
+            editor.style.display="none";
+            $("codePreview").style.display="flex";
+            $("editorStatus").textContent="Preview তৈরি হয়েছে।";
+        } catch(e){ $("editorStatus").textContent="✕ Preview হয়নি: "+e.message; }
+    };
+    $("zoomInCode").onclick=()=>{editorZoom=Math.min(24,editorZoom+1);sourceBox.style.fontSize=editorZoom+"px";lineNums.style.fontSize=editorZoom+"px";};
+    $("zoomOutCode").onclick=()=>{editorZoom=Math.max(8,editorZoom-1);sourceBox.style.fontSize=editorZoom+"px";lineNums.style.fontSize=editorZoom+"px";};
+    $("confirmCode").onclick=()=>{
+        confirmTaps++; clearTimeout(confirmTimer);
+        confirmTimer=setTimeout(()=>confirmTaps=0,4000);
+        if(confirmTaps<5){
+            $("editorStatus").textContent="CONFIRM চালু করতে আরও "+(5-confirmTaps)+" বার ক্লিক করো।";
+            return;
+        }
+        confirmTaps=0;
+        const name=prompt("Confirm Name:");
+        if(name!=="MINE"){alert("Name সঠিক নয়।");return;}
+        const pass=prompt("Confirm Password:");
+        if(pass!=="AETHER'S"){alert("Password সঠিক নয়।");return;}
+        try{
+            const codeName=$("codeName").value.trim();
+            if(!codeName) throw Error("কোডের নাম দাও।");
+            validateCurrentSource();
+            const items=codeLibrary();
+            let project=items.find(x=>x.name.toLowerCase()===codeName.toLowerCase());
+            if(!project){
+                persistCurrentCode();
+                project=codeLibrary().find(x=>x.name.toLowerCase()===codeName.toLowerCase());
+            } else {
+                const latest=project.versions[project.versions.length-1];
+                if(latest.code!==sourceBox.value || latest.type!==$("codeType").value){
+                    // Confirmation always uses the exact editor contents and saves a version first.
+                    currentCodeId=project.id; persistCurrentCode();
+                    project=codeLibrary().find(x=>x.id===project.id);
+                }
+            }
+            const latest=project.versions[project.versions.length-1];
+            const runnable=makeRunnableHTML(latest.code,latest.type);
+            localStorage.setItem(CONFIRMED_CODE_KEY,JSON.stringify({name:project.name,type:latest.type,code:latest.code,confirmed:Date.now()}));
+            localStorage.setItem(UPDATE_KEY,runnable);
+            $("editorStatus").textContent="✓ '"+project.name+"' যাচাই ও CONFIRM হয়েছে। এখন :±: তে ID দিয়ে Update/Preview করা যাবে।";
+        }catch(e){$("editorStatus").textContent="✕ Confirm হয়নি: "+e.message;}
+    };
+
+    $("saveCode").onclick = () => { try { persistCurrentCode(); } catch(e) { $("editorStatus").textContent = "✕ Save হয়নি: " + e.message; } };
+    $("uploadCode").onclick = () => $("uploadCodeFile").click();
+    $("uploadCodeFile").onchange = async e => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        try {
+            sourceBox.value = await file.text();
+            const ext = (file.name.split(".").pop() || "").toLowerCase();
+            $("codeType").value = ext === "js" ? "js" : ext === "css" ? "css" : "html";
+            $("codeName").value = file.name.replace(/\.[^.]+$/, "");
+            currentCodeId = null; editorReturnToLibrary = false; syncLineNumbers();
+            $("editorStatus").textContent = "✓ '"+file.name+"' লোড হয়েছে। যাচাই করে SAVE CODE চাপো।";
+        } catch(err) { $("editorStatus").textContent = "ফাইল পড়া যায়নি: " + err.message; }
+        e.target.value = "";
+    };
+    let saveDoneTaps = 0, saveDoneTimer = null;
+    $("saveDone").onclick = () => {
+        saveDoneTaps++; clearTimeout(saveDoneTimer);
+        saveDoneTimer = setTimeout(() => saveDoneTaps = 0, 3000);
+        if (saveDoneTaps >= 8) {
+            saveDoneTaps = 0;
+            const name = prompt("Name :");
+            if (name !== "HAXYA") { alert("Name সঠিক নয়।"); return; }
+            const pass = prompt("Password :");
+            if (pass !== "HAXYA.PRO") { alert("Password সঠিক নয়।"); return; }
+            refreshSavedCodeList(); editorReturnToLibrary = false; editor.style.display = "none"; $("codeLibrary").style.display = "flex";
+        } else {
+            $("editorStatus").textContent = "SAVE DONE লাইব্রেরি খুলতে আরও " + (8-saveDoneTaps) + " বার ক্লিক করো।";
+        }
+    };
+    $("libraryNew").onclick = () => {
+        currentCodeId = null; editorReturnToLibrary = false; $("codeName").value = ""; $("codeType").value = "html"; sourceBox.value = ""; syncLineNumbers();
+        $("codeLibrary").style.display = "none"; editor.style.display = "flex";
+        $("editorStatus").textContent = "নতুন কোড লিখো অথবা UPLOAD CODE দিয়ে ফাইল আনো।";
+    };
+    $("libraryClose").onclick = () => { $("codeLibrary").style.display = "none"; editor.style.display = "flex"; editorReturnToLibrary = false; };
+    $("editorBack").onclick = () => {
+        if (editorReturnToLibrary) { editor.style.display = "none"; refreshSavedCodeList(); $("codeLibrary").style.display = "flex"; }
+        else { editor.style.display = "none"; }
+    };
+    $("applyCode").onclick = () => {
+        try {
+            const runnable = currentRunnable();
+            localStorage.setItem("AETHER_MINE_LAST_VALID_HTML", runnable);
+            localStorage.setItem(UPDATE_KEY, runnable);
+            $("codePreviewFrame").srcdoc = runnable;
+            editor.style.display = "none";
+            $("codePreview").style.display = "flex";
+        } catch (e) { $("editorStatus").textContent = "✕ কোড প্রয়োগ হয়নি: " + e.message; }
+    };
+    $("previewBack").onclick = () => { $("codePreviewFrame").srcdoc = ""; $("codePreview").style.display = "none"; editor.style.display = "flex"; };
+    $("copyCode").onclick = async () => { try { await navigator.clipboard.writeText(sourceBox.value); $("editorStatus").textContent = "কোড কপি হয়েছে।"; }
+        catch (e) { sourceBox.select(); document.execCommand("copy"); $("editorStatus").textContent = "কপি করার চেষ্টা করা হয়েছে।"; } };
+    $("closeCode").onclick = () => { editor.style.display = "none"; };
+    // Seed the built-in island game into SAVE DONE once, without activating it.
+    try {
+        if(!codeLibrary().length){
+            const seedCode=document.documentElement.outerHTML;
+            saveLibrary([{id:"builtin_island_survival",name:"AETHER MINE ISLAND SURVIVAL",versions:[{id:"builtin_v5",type:"html",code:seedCode,created:Date.now(),activeFor:null}]}]);
+        }
+    } catch(_){}
+    // Free Fire style: joystick moves only; right-side drag alone rotates camera.
+    const pad = $("pad"), stick = $("stick"), joyRadius = 43;
+    function moveJoystick(e) {
+        const rect = pad.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        let dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy);
+        if (d > joyRadius) {
+            dx = dx / d * joyRadius;
+            dy = dy / d * joyRadius;
+        }
+        const nx = dx / joyRadius, ny = dy / joyRadius;
+        joyX = nx;
+        joyY = ny;
+        stick.style.left = `calc(50% + ${dx}px)`;
+        stick.style.top = `calc(50% + ${dy}px)`;
+    }
+    function resetJoystick() {
+        joyX = 0; joyY = 0; smoothJoyX = 0; smoothJoyY = 0;
+        joyPointer = null;
+        stick.style.left = "50%"; stick.style.top = "50%";
+    }
+    pad.addEventListener("pointerdown", e => { e.preventDefault(); joyPointer = e.pointerId; pad.setPointerCapture(e.pointerId); moveJoystick(e); });
+    pad.addEventListener("pointermove", e => { if (e.pointerId === joyPointer)
+        moveJoystick(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === joyPointer)
+        resetJoystick(); }));
+    $("start").onclick = () => showAccount("game");
+    $("back").onclick = () => { select.style.display = "none"; home.style.display = "flex"; };
+    function syncLookButton(){ $("lookSmoothBtn").textContent = "CAMERA SMOOTH: " + (lookSmooth ? "ON" : "OFF"); }
+    syncLookButton();
+    $("lookSmoothBtn").onclick = () => { lookSmooth = !lookSmooth; localStorage.setItem("AETHER_LOOK_SMOOTH", lookSmooth ? "on" : "off"); if(!lookSmooth){ yaw=targetYaw; pitch=targetPitch; } syncLookButton(); message("চারপাশ দেখার Smooth " + (lookSmooth ? "চালু" : "বন্ধ")); };
+    function syncLampModeButton(){ $("lampModeBtn").textContent = "LAMP: " + lampMode; }
+    syncLampModeButton();
+    $("daylightBtn").onclick = () => {
+        daylightMode = daylightMode === "DAY" ? "NIGHT" : daylightMode === "NIGHT" ? "AUTO" : "DAY";
+        $("daylightBtn").textContent = "DAYLIGHT: " + daylightMode;
+        message("Daylight mode: " + daylightMode);
+    };
+    $("lampModeBtn").onclick = () => {
+        lampMode = lampMode === "AUTO" ? "ON" : lampMode === "ON" ? "OFF" : "AUTO";
+        syncLampModeButton();
+        message(lampMode === "AUTO" ? "ল্যাম্প: শুধু রাতে নিজে থেকে জ্বলবে" : lampMode === "ON" ? "ল্যাম্প: সবসময় জ্বলবে" : "ল্যাম্প: বন্ধ থাকবে");
+    };
+    $("pauseBtn").onclick = () => { $("pausePanel").style.display = "flex"; };
+    $("resumeGame").onclick = () => { $("pausePanel").style.display = "none"; };
+    $("returnHome").onclick = () => { saveGame(); started=false; $("pausePanel").style.display="none"; hud.style.display="none"; game.style.display="none"; home.style.display="flex"; if(document.exitFullscreen) document.exitFullscreen().catch(()=>{}); };
+    document.querySelectorAll(".player").forEach(b => b.onclick = () => { chosen = Number(b.dataset.player); document.querySelectorAll(".player").forEach(x => x.classList.remove("selected")); b.classList.add("selected"); });
+    $("ladderUp").onclick = () => { if (nearLadder()) { ladderCommand = 1; climbing = true; climbingLadder = nearLadder(); message("মই বেয়ে উপরে উঠছে..."); } };
+    $("ladderDown").onclick = () => { if (nearLadder() || climbingLadder) { ladderCommand = -1; climbing = true; climbingLadder = climbingLadder || nearLadder(); message("মই বেয়ে নিচে নামছে..."); } };
+    $("ladderCancel").onclick = () => { ladderCommand = 0; climbing = false; climbingLadder = null; vertical = 0; onGround = true; $("ladderControls").style.display = "none"; message("মই ব্যবহার বাতিল হয়েছে।"); };
+    $("teleportLand").onclick = teleportToLand;
+    $("play").onclick = startGame;
+    $("again").onclick = () => { $("over").style.display = "none"; startGame(); };
+    $("homeBtn").onclick = () => { $("over").style.display = "none"; started = false; hud.style.display = "none"; game.style.display = "none"; home.style.display = "flex"; };
+    $("object").onclick = targetOptions;
+    $("hitOptions").onclick = targetOptions;
+    $("breakBlock").onclick = breakTargetBlock;
+    $("tool").onclick = switchTool;
+    $("use").onclick = useTool;
+    
+    $("close").onclick = () => $("menu").style.display = "none";
+    $("shelter").onclick = () => { if (inside) {
+        inside = false;
+        message("ঘর থেকে বের হয়েছ।");
+        return;
+    } const h = houses.find(v => Math.hypot(v.x - px, v.z - pz) < 6 && !v.rubble); if (h) {
+        inside = true;
+        message("ঘরের ভিতরে আছো। HOUSE চাপলে বের হবে।");
+    }
+    else
+        message("ঘরের কাছে গিয়ে HOUSE চাপো।"); };
+    $("run").addEventListener("pointerdown", e => { e.preventDefault(); running = true; });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("run").addEventListener(ev, () => running = false));
+    $("jump").onclick = () => { if (onGround && !climbing && !flyOn) { vertical = 4.45; onGround = false; undergroundMode = false; fallFromHeight = 0; message("১ ব্লকের কাছাকাছি উচ্চতায় লাফ"); } };
+    $("jump2").onclick = () => { if (onGround && !climbing && !flyOn) { vertical = 6.25; onGround = false; undergroundMode = false; fallFromHeight = 0; message("সর্বোচ্চ ২ ব্লকের কাছাকাছি উচ্চতায় লাফ"); } };
+    $("jump3").onclick = () => {
+        if (flyOn || climbing) return;
+        if (undergroundMode) { undergroundMode = false; playerY = Math.max(1.65, groundHeight(px,pz)+1.65); vertical = 0; onGround = true; saveGame(); message("মাটির ওপরে ফিরে এসেছ।"); }
+        else { undergroundMode = true; playerY = -1.35; vertical = 0; onGround = true; climbing = false; climbingLadder = null; saveGame(); message("মাটির নিচের স্তরে প্রবেশ করেছ। এখন হাঁটাচলা করা যাবে।"); }
+    };
+    $("flyToggle").onclick = () => {
+        if (!flightPackOwned) { message("প্রথমে Inventory থেকে AETHER FLIGHT PACK নির্বাচন করো।"); return; }
+        if (!flyOn) {
+            if (undergroundMode) { message("উড়ার আগে মাটির ওপরে আসো (JUMP 3)।"); return; }
+            flyOn = true; jetpackEquipped = true; saveGame(); flyUpHeld = false; flyDownHeld = false; vertical = 0; onGround = false;
+            message("AETHER FLIGHT PACK চালু হয়েছে। ＋ / － দিয়ে উচ্চতা নিয়ন্ত্রণ করো।");
+        } else {
+            flyOn = false; jetpackEquipped = false; saveGame(); flyUpHeld = false; flyDownHeld = false;
+            vertical = -2.2; onGround = false; fallFromHeight = playerY;
+            message("FLY OFF — নিরাপদ অবতরণ শুরু হয়েছে।");
+        }
+    };
+    [["flyUp","flyUpHeld"],["flyDown","flyDownHeld"]].forEach(([id,key])=>{
+        const el=$(id); el.addEventListener("pointerdown",e=>{e.preventDefault(); if(flyOn) { if(key==="flyUpHeld") flyUpHeld=true; else flyDownHeld=true; }});
+        ["pointerup","pointercancel","pointerleave","lostpointercapture"].forEach(ev=>el.addEventListener(ev,()=>{if(key==="flyUpHeld")flyUpHeld=false;else flyDownHeld=false;}));
+    });
+    $("previewModeBtn").onclick=()=>{previewMode=previewMode==="ALL"?"SPECIAL":"ALL";$("previewModeBtn").textContent=previewMode==="ALL"?"ALL: ON":"SPECIAL: ON";message(previewMode==="ALL"?"সব বস্তুর বসানোর প্রতিচ্ছবি চালু।":"শুধু দিক-নির্বাচিত বস্তুর প্রতিচ্ছবি চালু।");};
+    $("createBlockBtn").onclick = () => { $("inventory").style.display = "none"; $("jsonPanel").style.display = "block"; };
+    $("craftOpen").onclick = openCrafting;
+    $("craftClose").onclick = closeCrafting;
+    $("addJSONBlock").onclick = addCustomBlock;
+    $("orientationPanel").querySelectorAll("button[data-dir]").forEach(btn => btn.onclick = () => {
+        const key=$("orientationPanel").dataset.item;
+        selectedBlock=key; selectedRotationY=Number(btn.dataset.dir)*(Math.PI/2);
+        $("orientationPanel").style.display="none";
+        $("selectedItem").textContent="SELECTED: "+blockNames[key]+" ("+["সামনে","ডান","পেছনে","বাম"][Number(btn.dataset.dir)]+")";
+        message(blockNames[key]+" এর দিক নির্বাচন সম্পন্ন। PLACE BLOCK চাপো।");
+        saveGame();
+    });
+    $("jsonClose").onclick = () => $("jsonPanel").style.display = "none";
+    $("inventoryBtn").onclick = openInventory;
+    $("inventoryClose").onclick = closeInventory; $("inventoryX").onclick = closeInventory;
+    $("placeBlock").onclick = placeBlock;
+    $("aimBtn").onclick = () => { $("aimMenu").style.display = $("aimMenu").style.display === "block" ? "none" : "block"; };
+    $("withAim").onclick = () => { crosshairEnabled = true; $("crosshair").style.display = "block"; $("aimMenu").style.display = "none"; message("Crosshair চালু হয়েছে।"); };
+    $("withoutAim").onclick = () => { crosshairEnabled = false; $("crosshair").style.display = "none"; $("aimMenu").style.display = "none"; message("Crosshair বন্ধ হয়েছে।"); };
+    let lookId = null, lx = 0, ly = 0, lastTap = 0, tapX = 0, tapY = 0;
+    game.addEventListener("pointerdown", e => { if (e.target.closest("button") || e.target.closest("#pad") || e.target.closest("#inventory") || e.target.closest("#menu"))
+        return; if (e.clientX < innerWidth * .30)
+        return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; try {
+        game.setPointerCapture(e.pointerId);
+    }
+    catch (_) { } });
+    game.addEventListener("pointermove", e => { if (e.pointerId !== lookId)
+        return; targetYaw -= (e.clientX - lx) * .004; targetPitch = Math.max(-1, Math.min(1, targetPitch - (e.clientY - ly) * .004)); lx = e.clientX; ly = e.clientY; });
+    // Finish the eased camera movement at the exact finger position on release.
+    // This prevents any continued camera drift after the finger is lifted.
+    function finishLook(pointerId) {
+        if (pointerId !== lookId) return;
+        lookId = null;
+        if (lookSmooth) {
+            yaw = targetYaw;
+            pitch = targetPitch;
+        }
+    }
+    game.addEventListener("pointerup", e => {
+        finishLook(e.pointerId);
+        const now = Date.now();
+        if (Math.hypot(e.clientX - tapX, e.clientY - tapY) < 18 && now - lastTap < 330) {
+            targetOptions();
+            lastTap = 0;
+        } else {
+            lastTap = now;
+            tapX = e.clientX;
+            tapY = e.clientY;
+        }
+    });
+    game.addEventListener("pointercancel", e => finishLook(e.pointerId));
+    game.addEventListener("lostpointercapture", e => finishLook(e.pointerId));
+    setInterval(() => { if (started)
+        saveGame(); }, 3000);
+    window.addEventListener("beforeunload", saveGame);
+    document.addEventListener("visibilitychange", () => { if (document.hidden)
+        saveGame(); });
+    window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "ShiftLeft")
+        running = true; if (e.code === "KeyE")
+        interact(); if (e.code === "Space" && onGround) { vertical = 6.2; onGround = false; } if (e.code === "KeyB")
+        openInventory(); if (e.code === "KeyQ")
+        placeBlock(); if (e.code === "KeyX")
+        breakTargetBlock(); });
+    window.addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "ShiftLeft")
+        running = false; });
+    window.addEventListener("resize", () => { if (camera && renderer) {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+    } });
+})();
+</script></body>
+</html></td></tr></tbody></table></body></html>
