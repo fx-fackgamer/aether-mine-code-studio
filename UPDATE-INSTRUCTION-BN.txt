@@ -1,0 +1,36 @@
+AETHER MINE — AETHER PLAY UPDATE V1
+
+এই প্যাকেজে index.html, sw.js, manifest.webmanifest, icons, Deploy Workflow এবং বর্তমান APK Build Workflow-এর কপি আছে। Publisher Worker-এর বিদ্যমান সংস্করণও worker/ ফোল্ডারে ব্যাকআপ হিসেবে রাখা হয়েছে।
+
+গুরুত্বপূর্ণ: এই আপডেটে Publisher Worker-এর API/Authentication পরিবর্তন করা হয়নি। Cloudflare Worker নতুন করে Deploy করবেন না।
+
+GitHub-এ Replace/Upload:
+1. Root index.html — এই ZIP-এর index.html দিয়ে Replace করুন।
+2. Root sw.js — Replace করুন।
+3. Root manifest.webmanifest — Replace করুন।
+4. Root icons/icon-192.png এবং icons/icon-512.png — Replace করুন।
+5. .github/workflows/deploy.yml — Replace করুন।
+6. Root-এ games-README-BN.txt-এর নির্দেশনা অনুসারে games/ ফোল্ডার তৈরি করুন।
+7. .github/workflows/build-game-apk.yml বর্তমান সফল APK workflow; ZIP-এ কপি রাখা হয়েছে। এটিকে অকারণে Replace করবেন না।
+
+Workflow copy:
+- WORKFLOW-DEPLOY-PAGES-COPY.yml হলো .github/workflows/deploy.yml-এর দৃশ্যমান কপি।
+- WORKFLOW-BUILD-GAME-APK-COPY.yml হলো APK workflow-এর দৃশ্যমান কপি।
+  Android File Manager hidden .github folder না দেখালে GitHub-এ Add file > Create new file ব্যবহার করে সঠিক path-এ YAML তৈরি করুন।
+
+Deploy:
+GitHub-এ সব পরিবর্তন Commit করার পর Actions > Deploy AETHER MINE PWA + AETHER PLAY Library সফল হওয়া পর্যন্ত অপেক্ষা করুন। Workflow games/ ফোল্ডার স্ক্যান করে aether-play-library.json তৈরি করে Pages-এ Deploy করবে।
+
+AETHER PLAY ব্যবহার:
+Home > AETHER PLAY > OPEN। কোনো গেম প্রথমবার চালাতে Internet লাগবে। গেমটি সম্পূর্ণ Load হওয়ার পর offline-এ চালানোর জন্য প্রয়োজনীয় same-origin files Cache হবে।
+
+গেম যোগ/মুছতে:
+Repository Root-এর games/ এর মধ্যে গেমের Folder যোগ/মুছুন। প্রতিটি গেমের ভিতরে index.html এবং manifest.webmanifest থাকতে হবে। বিস্তারিত games-README-BN.txt-এ আছে।
+
+নিরাপত্তা ও সীমাবদ্ধতা:
+- Backend URL এবং Google OAuth Client ID-এর Input Box UI থেকে সরানো হয়েছে এবং নির্দিষ্ট configuration ব্যবহার করা হয়েছে। Google Client ID ও Backend URL browser source/network inspection থেকে পুরোপুরি গোপন করা যায় না; এগুলো public configuration।
+- GitHub Token বা Cloudflare Secret frontend-এ নেই।
+- Google Sign-In-এর জন্য Google Cloud OAuth Client ID-তে এই origin অনুমোদিত থাকতে হবে: https://fx-fackgamer.github.io
+- Public repository-তে games/ source files যে কেউ দেখতে পারে।
+- AETHER PLAY-তে Install/Download/Delete/3-dot UI নেই। Browser-এর developer tools বা সরাসরি public URL থেকে public files দেখা আটকানো যায় না।
+- Offline support প্রথম online load/cache-এর পর কার্যকর হয়। Remote CDN/API নির্ভর গেম সম্পূর্ণ offline নাও চলতে পারে।
