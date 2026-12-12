@@ -162,7 +162,7 @@ async function issueEmailToken(env,user,type) {
   const token=randomToken(32), hash=await sha256(token);
   await env.DB.prepare('INSERT INTO email_tokens (id,user_id,token_hash,token_type,expires_at,created_at) VALUES (?,?,?,?,?,?)')
     .bind(crypto.randomUUID(),user.id,hash,type,new Date(Date.now()+VERIFY_MINUTES*60000).toISOString(),nowIso()).run();
-  const path=type==='verify' ? `/verify-email?token=${encodeURIComponent(token)}` : `/reset-password?token=${encodeURIComponent(token)}`;
+  const path=type==='verify' ? `/?verify=${encodeURIComponent(token)}` : `/?reset=${encodeURIComponent(token)}`;
   const url=appUrl(env,path);
   const title=type==='verify'?'Verify your AETHER MINE account':'Reset your AETHER MINE password';
   await sendEmail(env,user.email,title,`<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>${title}</h2><p>This link expires in 30 minutes and can be used once.</p><p><a href="${url}">Continue</a></p><p>If you did not request this, ignore this email.</p></div>`);
@@ -191,15 +191,16 @@ async function authRouter(request,env,url,headers) {
   if (!(path.startsWith('/auth/') || ['/profile','/permissions','/admin/stats'].includes(path))) return null;
   requireDb(env);
   if(path==='/auth/register' && method==='POST') {
-    const b=await request.json(); const username=cleanUsername(b.username), email=(b.email||'').trim().toLowerCase(), password=b.password;
-    if(!validUsername(username)) return json({ok:false,error:'Username must be 3–24 characters: a-z, 0-9, underscore.'},400,headers);
+    const b=await request.json(); const email=(b.email||'').trim().toLowerCase(), password=b.password, displayName=String(b.displayName||b.username||'').trim();
+    if(!displayName||displayName.length>50) return json({ok:false,error:'Account Name must be 1–50 characters.'},400,headers);
+    let username=cleanUsername(b.username||email.split('@')[0].replace(/[^a-z0-9_]/g,'_')).slice(0,20); if(username.length<3) username='player'; let base=username,n=1; while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) { username=(base.slice(0,19)+String(n++)).slice(0,24); }
     if(!validEmail(email)) return json({ok:false,error:'Enter a valid email address.'},400,headers);
     if(!validPassword(password)) return json({ok:false,error:'Password must be 10–128 characters.'},400,headers);
     const exists=await env.DB.prepare('SELECT id FROM users WHERE username=? OR email=?').bind(username,email).first();
     if(exists) return json({ok:false,error:'Username or email is already registered.'},409,headers);
     const id=crypto.randomUUID(), salt=randomToken(16), hash=await derivePassword(password,salt);
     await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,created_at,updated_at)
-      VALUES (?,?,?,?,?,?, 'user','pending',0,?,?)`).bind(id,username,email,hash,salt,username,nowIso(),nowIso()).run();
+      VALUES (?,?,?,?,?,?, 'user','pending',0,?,?)`).bind(id,username,email,hash,salt,displayName,nowIso(),nowIso()).run();
     const user={id,username,email};
     try { await issueEmailToken(env,user,'verify'); }
     catch(e) { await env.DB.prepare('DELETE FROM users WHERE id=?').bind(id).run(); throw e; }
