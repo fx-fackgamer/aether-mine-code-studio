@@ -2,13 +2,6 @@
   "version": 1,
   "games": [
     {
-      "slug": "snacks-tt1bo32",
-      "name": "SNACKS",
-      "description": "",
-      "icon": "games/snacks-tt1bo32/icons/icon-192.png",
-      "approvedAt": "2026-12-11T16:34:38.025Z"
-    },
-    {
       "slug": "aether-crife-46glsgp",
       "name": "AETHER CRIFE",
       "description": "",
