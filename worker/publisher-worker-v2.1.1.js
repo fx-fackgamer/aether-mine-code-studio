@@ -544,12 +544,32 @@ async function apkBuildStatus(request, env, headers, url) {
 function ownerEmailList(env){return String(env.AETHER_PLAY_OWNER_EMAILS||env.AETHER_PLAY_OWNER_EMAIL||'').split(/[;,\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);}
 async function aetherPlayOwner(request,env){const u=await currentUser(request,env);if(!u||!u.email_verified)return null;return ownerEmailList(env).includes(String(u.email||'').toLowerCase())?u:null;}
 async function readApproved(env){const path=`/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/aether-play-approved.json?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`;try{const f=await githubRequest(env,path);const raw=atob(String(f.content||'').replace(/\n/g,''));const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return {data:JSON.parse(new TextDecoder().decode(bytes)),sha:f.sha};}catch(e){if(/Not Found|404/i.test(String(e.message)))return {data:{version:1,games:[]},sha:null};throw e;}}
-async function writeApproved(env,data,sha,message){const path=`/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/aether-play-approved.json`;const content=btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2)+'\n')));const body={message,content,branch:env.GITHUB_BRANCH};if(sha)body.sha=sha;return githubRequest(env,path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
+async function writeApproved(env,data,sha,message){
+ const path=`/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/aether-play-approved.json`;
+ const content=btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2)+'\n')));
+ const put=async currentSha=>{const body={message,content,branch:env.GITHUB_BRANCH};if(currentSha)body.sha=currentSha;return githubRequest(env,path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});};
+ try{return await put(sha);}catch(error){
+  // If another Owner action updated the approval file at the same time, refresh its SHA and retry once.
+  if(!/409|Conflict|sha/i.test(String(error&&error.message||error)))throw error;
+  const latest=await readApproved(env);
+  return put(latest.sha);
+ }
+}
 async function aetherPlayRouter(request,env,url,headers){const path=url.pathname,method=request.method;if(!path.startsWith('/aether-play/'))return null;const origin=request.headers.get('Origin')||'';if(origin!==(env.ALLOWED_ORIGIN||''))return json({ok:false,error:'Origin not allowed.'},403,headers);if(!env.DB)return json({ok:false,error:'Database is unavailable.'},503,headers);
  if(path==='/aether-play/report'&&method==='POST'){const b=await request.json();const slug=b.slug,name=String(b.name||'').trim(),message=String(b.message||'').trim();if(!validSlug(slug)||!name||name.length>80||!message||message.length>1500)return json({ok:false,error:'গেম ও মতামত সঠিকভাবে লিখুন (সর্বোচ্চ 1500 অক্ষর)।'},400,headers);await env.DB.prepare(`CREATE TABLE IF NOT EXISTS aether_play_reports (id TEXT PRIMARY KEY, slug TEXT NOT NULL, name TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')`).run();await env.DB.prepare('INSERT INTO aether_play_reports (id,slug,name,message,created_at,status) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),slug,name,message,nowIso(),'new').run();return json({ok:true},200,headers);}
  const user=await aetherPlayOwner(request,env);if(path==='/aether-play/owner'&&method==='GET')return json({ok:true,isOwner:!!user},200,headers);if(!user)return json({ok:false,error:'Owner permission required.'},403,headers);
  if(path==='/aether-play/reports'&&method==='GET'){await env.DB.prepare(`CREATE TABLE IF NOT EXISTS aether_play_reports (id TEXT PRIMARY KEY, slug TEXT NOT NULL, name TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')`).run();const r=await env.DB.prepare('SELECT id,slug,name,message,created_at,status FROM aether_play_reports ORDER BY created_at DESC LIMIT 100').all();return json({ok:true,reports:r.results||[]},200,headers);}
- if(path==='/aether-play/approve'&&method==='POST'){const b=await request.json();if(!validSlug(b.slug)||typeof b.name!=='string'||!b.name.trim()||b.name.length>80)return json({ok:false,error:'Invalid game details.'},400,headers);if(!await publishedGameExists(env,b.slug))return json({ok:false,error:'Published game files could not be verified on GitHub.'},404,headers);const f=await readApproved(env);const games=Array.isArray(f.data.games)?f.data.games:[];const entry={slug:b.slug,name:b.name.trim(),description:String(b.description||'').slice(0,240),icon:`games/${b.slug}/icons/icon-192.png`,approvedAt:nowIso()};const next=games.filter(g=>g.slug!==b.slug);next.push(entry);await writeApproved(env,{version:1,games:next},f.sha,`Approve ${b.slug} for AETHER PLAY`);return json({ok:true,game:entry},200,headers);}
+ if(path==='/aether-play/approve'&&method==='POST'){
+  if(!env.GITHUB_TOKEN||!env.GITHUB_OWNER||!env.GITHUB_REPO||!env.GITHUB_BRANCH)return json({ok:false,error:'GitHub approval configuration is incomplete. Check GITHUB_TOKEN, GITHUB_OWNER, GITHUB_REPO and GITHUB_BRANCH.'},503,headers);
+  const b=await request.json();
+  if(!validSlug(b.slug)||typeof b.name!=='string'||!b.name.trim()||b.name.length>80)return json({ok:false,error:'Invalid game details.'},400,headers);
+  if(!await publishedGameExists(env,b.slug))return json({ok:false,error:'Published game files could not be verified on GitHub. Wait for PWA publish commit and try again.'},404,headers);
+  const f=await readApproved(env);const games=Array.isArray(f.data.games)?f.data.games:[];
+  const entry={slug:b.slug,name:b.name.trim(),description:String(b.description||'').slice(0,240),icon:`games/${b.slug}/icons/icon-192.png`,approvedAt:nowIso()};
+  const next=games.filter(g=>g.slug!==b.slug);next.push(entry);
+  const saved=await writeApproved(env,{version:1,games:next},f.sha,`Approve ${b.slug} for AETHER PLAY`);
+  return json({ok:true,game:entry,commit:saved.commit&&saved.commit.sha||null,message:'Owner approval saved to GitHub. The repository push should start the Pages deployment.'},200,headers);
+ }
  if(path==='/aether-play/remove'&&method==='POST'){const b=await request.json();if(!validSlug(b.slug))return json({ok:false,error:'Invalid game slug.'},400,headers);const f=await readApproved(env);const games=(Array.isArray(f.data.games)?f.data.games:[]).filter(g=>g.slug!==b.slug);await writeApproved(env,{version:1,games},f.sha,`Remove ${b.slug} from AETHER PLAY`);return json({ok:true,removed:true},200,headers);}
  return json({ok:false,error:'Not found.'},404,headers);}
 
