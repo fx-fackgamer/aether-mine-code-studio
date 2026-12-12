@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.0.8">
+<meta name="aether-app-version" content="1.0.9">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -325,8 +325,6 @@ button{border:0;cursor:pointer;touch-action:manipulation}
  <div class="game-list" id="aetherPlayList"></div>
 </section>
 
- <iframe id="aetherPlayFrame" title="AETHER PLAY Game" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; pointer-lock" allowfullscreen></iframe>
-</div>
 <section id="gameInstaller" class="hidden">
  <div class="installer-head"><button class="vbtn soft" id="installerBack">← Back</button><h2>GAME INSTALLER</h2></div>
  <div class="installer-panel">
@@ -445,6 +443,7 @@ let publisherSessionToken='';
 try{publisherSessionToken=sessionStorage.getItem('aether_publisher_session')||'';}catch(e){}
 function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।';renderGames();}
 function closeGameMenus(except){document.querySelectorAll('.game-menu').forEach(m=>{if(m!==except)m.classList.add('hidden');});}
+document.addEventListener('click',()=>closeGameMenus());
 function showPublisherProgress(message,done=false){
  const box=$('publisherProgress'),card=$('publisherProgressCard');
  $('publisherProgressText').textContent=message||'Preparing game files...';
@@ -831,11 +830,13 @@ function renderAetherPlayGames(){const list=$('aetherPlayList');list.innerHTML='
 function openAetherPlayGame(game){gameRunnerReturn='play';showSplash('GAME LOADING...');$('aetherPlay').classList.add('hidden');$('gameLibrary').classList.add('hidden');$('gameRunner').classList.remove('hidden');document.documentElement.style.overflow='hidden';const frame=$('gameFrame');frame.removeAttribute('srcdoc');frame.onload=()=>setTimeout(hideSplash,450);frame.src=safePlayPath(game.slug);setTimeout(hideSplash,9000);}
 function showAetherPlay(){$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.add('hidden');$('aetherPlay').classList.remove('hidden');loadAetherPlayGames();}
 async function showAetherPlayReports(){try{const r=await aetherPlayApi('/aether-play/reports');if(!r.reports.length){alert('এখনো কোনো Report আসেনি।');return;}const text=r.reports.map(x=>`${x.name} (${x.slug})\n${x.created_at}\n${x.message}`).join('\n\n----------------\n\n');alert(text.slice(0,12000));}catch(e){toast('Reports দেখা যায়নি: '+e.message);}}
-$('openAetherPlay').addEventListener('click',showAetherPlay);
-$('aetherPlayHome').addEventListener('click',()=>{$('aetherPlay').classList.add('hidden');$('home').classList.remove('hidden');});
-$('aetherPlayRefresh').addEventListener('click',loadAetherPlayGames);$('aetherPlayReports').addEventListener('click',showAetherPlayReports);
+// Register each navigation control once. AETHER PLAY uses the shared #gameRunner/#gameFrame.
 $('openEditor').addEventListener('click',openWorkspace);
-$('startGame').addEventListener('click',()=>{$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
+$('startGame').addEventListener('click',()=>{$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('aetherPlay').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
+$('openAetherPlay').addEventListener('click',showAetherPlay);
+$('aetherPlayHome').addEventListener('click',()=>{if(!$('gameRunner').classList.contains('hidden'))leaveGame();$('aetherPlay').classList.add('hidden');$('home').classList.remove('hidden');});
+$('aetherPlayRefresh').addEventListener('click',loadAetherPlayGames);
+$('aetherPlayReports').addEventListener('click',showAetherPlayReports);
 
 $('goHome').addEventListener('click',()=>{show('home');showHub();});
 $('createProject').addEventListener('click',createProject);
@@ -931,7 +932,21 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
    const published=await publishGameFiles(backendUrl,item,generated.files,publisherSessionToken);
    item.pwaUrl=published.url;item.pwaStatus='published';item.publishedAt=new Date().toISOString();$('installerGameUrl').value=published.url;
    await saveInstalledGame(item);
-   try{const ownerCheck=await aetherPlayApi('/aether-play/owner');if(ownerCheck.isOwner&&confirm('AETHER PLAY-তে গেম Upload করবেন?\n\nগেম: '+item.name+'\n\nYES দিলে Public Game Library-তে যুক্ত হবে।')){await aetherPlayApi('/aether-play/approve',{slug:item.slug,name:item.name,description:item.description||''});toast('AETHER PLAY-তে গেম অনুমোদিত হয়েছে। Deploy শেষ হলে দেখা যাবে।');}}catch(ownerErr){console.warn('AETHER PLAY approval prompt:',ownerErr);}
+   try{
+    const ownerCheck=await aetherPlayApi('/aether-play/owner');
+    if(ownerCheck.isOwner){
+     const wantsLibrary=confirm('AETHER PLAY-তে গেম Upload করবেন?\n\nগেম: '+item.name+'\n\nYES দিলে Public Game Library-তে যুক্ত হবে।');
+     if(wantsLibrary){
+      showPublisherProgress('AETHER PLAY-তে গেম অনুমোদন করা হচ্ছে...');
+      const approval=await aetherPlayApi('/aether-play/approve',{slug:item.slug,name:item.name,description:item.description||''});
+      if(!approval.ok)throw Error('Owner approval সম্পন্ন হয়নি।');
+      toast('Owner Approval সফল হয়েছে। GitHub Actions Deploy শেষ হলে AETHER PLAY-তে গেম দেখা যাবে।');
+     }else{toast('গেমটি PWA হিসেবে Publish হয়েছে; AETHER PLAY-তে যোগ করা হয়নি।');}
+    }
+   }catch(ownerErr){
+    console.error('AETHER PLAY approval failed:',ownerErr);
+    toast('PWA Publish হয়েছে, কিন্তু AETHER PLAY Approval হয়নি: '+(ownerErr.message||'Worker error'));
+   }
    showPublisherProgress('Android APK Cloud Build শুরু হচ্ছে...');
    const build=await startAndroidApkBuild(backendUrl,item,publisherSessionToken);
    item.apkStatus='building';item.apkBuildId=build.buildId||item.buildId;await saveInstalledGame(item);
