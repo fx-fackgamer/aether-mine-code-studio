@@ -1,0 +1,11 @@
+AETHER PLAY OWNER APPROVAL — সেটআপ
+
+১) Cloudflare Worker-এ AETHER_PLAY_OWNER_EMAIL Secret তৈরি থাকতে হবে। Value হিসেবে Google Sign-In-এ ব্যবহৃত Verified Gmail দিন। একাধিক Owner পরে AETHER_PLAY_OWNER_EMAILS Secret/Variable-এ comma-separated email দিয়ে যোগ করা যাবে।
+২) Worker-এ GITHUB_TOKEN, GITHUB_OWNER, GITHUB_REPO, GITHUB_BRANCH, ALLOWED_ORIGIN, DB এবং PAGES_BASE_URL আগের মতো থাকতে হবে। GITHUB_TOKEN-এ repository contents write permission প্রয়োজন, কারণ Worker aether-play-approved.json আপডেট করে।
+৩) Owner Installer-এ Google Sign-In করে গেম Publish করলে AETHER PLAY-তে যুক্ত করার Yes/No প্রশ্ন দেখাবে।
+৪) YES দিলে Worker GitHub-এ aether-play-approved.json আপডেট করবে। Deploy workflow শুধু ওই অনুমোদিত slug-গুলো Catalog-এ যুক্ত করবে।
+৫) AETHER PLAY Card-এর ⋮ → Remove from AETHER PLAY কেবল Owner দেখতে/চালাতে পারবে। এটি শুধু অনুমোদন সরায়; games/ ফাইল, PWA, ZIP বা APK মুছে না।
+৬) Report / Feedback যেকোনো ব্যবহারকারী পাঠাতে পারবে। Report D1-এর aether_play_reports টেবিলে থাকবে; শুধু Owner API দিয়ে দেখতে পারবে।
+৭) পরিবর্তিত Worker-টি Cloudflare-এ Deploy করতে হবে এবং index.html, sw.js, .github/workflows/deploy.yml GitHub-এ Replace করতে হবে।
+
+নোট: Owner Secret Worker-এ Secret হিসেবে রাখুন; ওয়েবসাইটের HTML বা GitHub-এ Gmail ঠিকানা লিখবেন না।
