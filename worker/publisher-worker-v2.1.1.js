@@ -327,9 +327,9 @@ async function authRouter(request,env,url,headers) {
 /**
  * AETHER MINE — APK Build API v2.1.1
  * D1 table: apk_builds
- * Per-account limit: 3 accepted build requests per rolling hour.
+ * Per-account limit: 6 accepted build requests per rolling hour.
  */
-const APK_BUILDS_PER_HOUR = 3;
+const APK_BUILDS_PER_HOUR = 6;
 const APK_BUILD_WINDOW_MS = 60 * 60 * 1000;
 const APK_BUILD_MAX_BODY_BYTES = 16 * 1024;
 
@@ -425,7 +425,7 @@ async function startApkBuild(request, env, headers) {
   // Fast rejection before making GitHub API calls. The INSERT below repeats
   // this limit atomically, so concurrent requests cannot exceed the quota.
   if (await countRecentBuilds(env, user.id, since) >= APK_BUILDS_PER_HOUR) {
-    return json({ ok: false, error: "Build limit reached. Maximum 3 APK builds per hour." }, 429, headers);
+    return json({ ok: false, error: "Build limit reached. Maximum 6 APK builds per hour." }, 429, headers);
   }
 
   let published;
@@ -454,7 +454,7 @@ async function startApkBuild(request, env, headers) {
     if (duplicate) {
       return json({ ok: false, error: "This Build ID has already been used." }, 409, headers);
     }
-    return json({ ok: false, error: "Build limit reached. Maximum 3 APK builds per hour." }, 429, headers);
+    return json({ ok: false, error: "Build limit reached. Maximum 6 APK builds per hour." }, 429, headers);
   }
 
   const owner = encodeURIComponent(env.GITHUB_OWNER);
