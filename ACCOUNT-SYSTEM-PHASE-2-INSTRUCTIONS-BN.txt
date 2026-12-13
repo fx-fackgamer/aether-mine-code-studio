@@ -1,12 +1,12 @@
 AETHER MINE — ACCOUNT SYSTEM PHASE 2
 
-এই ZIP-এ Account UI/Auth, ২৪টি Preset Avatar, Report/Reply API, Notification এবং Owner Dashboard Upload/Remove flow রয়েছে। Preset Avatar ব্যবহারে Cloudflare R2 প্রয়োজন নেই।
+এই ZIP-এ Phase 1-এর Account UI/Auth-এর ওপর Report/Reply API, Profile Photo Upload এবং Owner Dashboard Upload/Remove flow যোগ করা হয়েছে।
 
 ১) D1 Migration
 Cloudflare Dashboard → Workers & Pages → D1 → aether-mine-accounts → Console খুলে database/ACCOUNT-SYSTEM-MIGRATION-V2.sql-এর সম্পূর্ণ SQL চালান। পুরোনো users/sessions/email_tokens বা পুরোনো report table মুছবেন না।
 
-২) Profile Avatar
-Account Profile থেকে ২৪টি Preset Avatar বেছে নেওয়া যাবে। Avatar ID D1-এর users.avatar_url ফিল্ডে সংরক্ষিত হয়। এই ব্যবস্থার জন্য R2 Bucket, AVATARS Binding বা AVATAR_PUBLIC_URL প্রয়োজন নেই। ভবিষ্যতে প্রকৃত ছবি Upload যোগ করতে আলাদা নিরাপদ File Storage যুক্ত করতে হবে।
+২) Profile Photo Storage (ঐচ্ছিক কিন্তু Photo Upload-এর জন্য প্রয়োজন)
+Cloudflare R2-এ একটি bucket তৈরি করুন (যেমন aether-mine-avatars)। Worker Settings → Bindings → R2 Bucket যোগ করুন: Variable name AVATARS, Bucket নির্বাচন করুন। Worker variable AVATAR_PUBLIC_URL-এ ঐ bucket-এর public/custom-domain base URL দিন (শেষে / দেবেন না)। Bucket public access নিরাপদভাবে custom domain দিয়ে প্রকাশ করুন; R2 credentials কখনো ওয়েবসাইটে দেবেন না। Upload সীমা ১ MB; PNG/JPEG/WebP।
 
 ৩) Worker Deploy
 worker/publisher-worker-v2.1.1.js-এর সম্পূর্ণ কোড Cloudflare Worker aether-mine-pwa-publisher-এ Replace করে Deploy করুন। বিদ্যমান DB binding DB, GITHUB_TOKEN, RESEND_API_KEY, GOOGLE_CLIENT_ID, EMAIL_FROM, APP_URL, ALLOWED_ORIGIN, GITHUB_OWNER, GITHUB_REPO, GITHUB_BRANCH, PAGES_BASE_URL এবং AETHER_PLAY_OWNER_EMAIL secret/variables অক্ষত রাখুন। Owner email secret-এর মান প্রকাশ করবেন না।
@@ -20,7 +20,7 @@ index.html এবং sw.js Replace করুন। APK workflow, apk-builder/, g
 - Owner account দিয়ে AETHER PLAY → Report Inbox খুলে Reply দিন।
 - সাধারণ account-এর Mail / Gift-এ শুধু নিজের Report/Reply দেখা উচিত।
 - Dashboard-এ Owner-এর জন্য Upload to AETHER PLAY দেখাবে; PWA publish না থাকলে Upload হবে না। Remove from AETHER PLAY শুধু catalog listing সরাবে, games/ ফাইল/PWA/ZIP/APK নয়।
-- Preset Avatar-এর জন্য R2 প্রয়োজন নেই।
+- Profile Photo Upload-এর জন্য R2 binding ও AVATAR_PUBLIC_URL আবশ্যক।
 
 নিরাপত্তা
 কোনো Password, verification token, Google credential বা Cloudflare secret কাউকে দেবেন না। Report ও Reply server-side Account ID দিয়ে সীমাবদ্ধ। Legacy aether_play_reports টেবিল মুছে ফেলা হয়নি।
