@@ -1,6 +1,21 @@
-Static validation report
-- Updated index.html inline JavaScript: node --check passed.
-- Publisher Worker JavaScript: node --check passed.
-- Existing PWA generator JavaScript: node --check passed.
-- ZIP archive integrity: unzip -t passed.
-- Live Cloudflare deployment, GitHub repository_dispatch, GitHub Actions Android Gradle build, APK installation and real PWA browser install have NOT been run from this environment. They must be tested after deployment.
+AETHER PLAY FINAL UPDATE V2.1 — STATIC TEST REPORT
+
+Passed:
+- index.html inline JavaScript syntax checked with Node.js.
+- Worker JavaScript syntax checked with Node.js.
+- Existing PWA generator JavaScript syntax checked with Node.js.
+- deploy.yml parsed as YAML.
+- ZIP archive integrity checked.
+- Main Applied and AETHER PLAY use the same .game-card structure and shared #gameRunner/#gameFrame.
+- AETHER PLAY no longer registers an event listener on the removed aetherPlayClose element.
+- Duplicate AETHER PLAY navigation listeners removed.
+- Service Worker cache versions incremented to force the repaired site shell/catalog cache refresh.
+- APK workflow and apk-builder files retained unchanged from the supplied V2 ZIP.
+
+Not run in this environment:
+- Live Cloudflare Worker deployment and D1 requests.
+- GitHub Contents API write using the user's Cloudflare GITHUB_TOKEN.
+- GitHub Actions Pages deployment after Owner approval.
+- Real Android Chrome install/offline/gameplay checks.
+
+After deployment, test Owner Google Sign-In, publish a test game, accept the AETHER PLAY prompt, verify aether-play-approved.json is committed, wait for Deploy workflow success, then refresh AETHER PLAY. If approval fails, the website now displays the actual Worker error instead of silently hiding it.
