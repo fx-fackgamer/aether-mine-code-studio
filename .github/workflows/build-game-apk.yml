@@ -19,7 +19,6 @@ jobs:
     steps:
       - name: Checkout published game and builder
         uses: actions/checkout@v4
-
       - name: Validate build request and game package
         env:
           GAME_SLUG: ${{ github.event.client_payload.slug }}
@@ -36,7 +35,6 @@ jobs:
           for FILE in index.html manifest.webmanifest sw.js icons/icon-192.png icons/icon-512.png README-BN.txt; do
             test -s "$GAME_DIR/$FILE" || { echo "::error::Required game file missing: $GAME_DIR/$FILE"; exit 1; }
           done
-
       - name: Prepare Android WebView project
         env:
           GAME_SLUG: ${{ github.event.client_payload.slug }}
@@ -53,56 +51,75 @@ jobs:
           mkdir -p "$ASSET_DIR" "$RESOURCE_DIR/drawable-nodpi" "$RESOURCE_DIR/values"
           cp -R "$GAME_DIR/." "$ASSET_DIR/"
           cp "$GAME_DIR/icons/icon-512.png" "$RESOURCE_DIR/drawable-nodpi/ic_launcher.png"
+          # URL-based PWA wrappers use iframe#remoteGame. For APKs, extract
+          # its HTTPS source so Android WebView opens it directly; this avoids
+          # sites that block iframe embedding with X-Frame-Options/CSP.
+          python3 - <<'PYCODE'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          class RemoteGameParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.url = ''
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != 'iframe':
+                      return
+                  a = dict(attrs)
+                  if a.get('id') == 'remoteGame':
+                      self.url = a.get('src', '').strip()
+
+          html = Path('games') / __import__('os').environ['GAME_SLUG'] / 'index.html'
+          parser = RemoteGameParser()
+          parser.feed(html.read_text(encoding='utf-8'))
+          if parser.url:
+              parsed = urlparse(parser.url)
+              if parsed.scheme != 'https' or not parsed.netloc:
+                  raise SystemExit('URL game iframe must use a valid HTTPS URL.')
+              Path('apk-builder/app/src/main/assets/remote-game-url.txt').write_text(parser.url, encoding='utf-8')
+              print('URL game detected: APK will load remote URL directly in Android WebView.')
+          else:
+              print('Code game detected: APK will load bundled local game files.')
+          PYCODE
           python3 - <<'PYCODE'
           import os, xml.sax.saxutils as xml
-          name = os.environ['GAME_NAME']
-          if not name or len(name) > 80 or '\n' in name or '\r' in name:
-              raise SystemExit('Invalid game name')
-          content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">' + xml.escape(name) + '</string>\n</resources>\n'
-          with open('apk-builder/app/src/main/res/values/strings.xml', 'w', encoding='utf-8') as f:
-              f.write(content)
+          name=os.environ['GAME_NAME']
+          if not name or len(name)>80 or '\n' in name or '\r' in name: raise SystemExit('Invalid game name')
+          content='<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">'+xml.escape(name)+'</string>\n</resources>\n'
+          open('apk-builder/app/src/main/res/values/strings.xml','w',encoding='utf-8').write(content)
           PYCODE
           python3 - <<'PYCODE'
           import hashlib, os
-          slug = os.environ['GAME_SLUG']
-          path = 'apk-builder/app/build.gradle'
-          safe = slug.replace('-', '')
-          suffix = hashlib.sha256(slug.encode()).hexdigest()[:8]
-          app_id = f'com.aethermine.games.g{safe}{suffix}'
-          with open(path, encoding='utf-8') as f:
-              text = f.read()
-          old = "applicationId 'com.aethermine.game'"
-          if text.count(old) != 1:
-              raise SystemExit('Expected applicationId declaration was not found exactly once.')
-          with open(path, 'w', encoding='utf-8') as f:
-              f.write(text.replace(old, f"applicationId '{app_id}'"))
-          print('Application ID:', app_id)
+          slug=os.environ['GAME_SLUG']
+          path='apk-builder/app/build.gradle'
+          safe=slug.replace('-','')
+          suffix=hashlib.sha256(slug.encode()).hexdigest()[:8]
+          app_id=f'com.aethermine.games.g{safe}{suffix}'
+          text=open(path,encoding='utf-8').read()
+          old="applicationId 'com.aethermine.game'"
+          if text.count(old)!=1: raise SystemExit('Expected applicationId declaration was not found exactly once.')
+          open(path,'w',encoding='utf-8').write(text.replace(old,f"applicationId '{app_id}'"))
+          print('Application ID:',app_id)
           PYCODE
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      # Explicitly override setup-android's default package list.
-      # The legacy SDK package "tools" is no longer available.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-
       - name: Install Android SDK components
         shell: bash
         run: |
           set -euo pipefail
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Verify Android build configuration
         shell: bash
         run: |
@@ -110,7 +127,6 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           grep -q "compileSdk 35" apk-builder/app/build.gradle
-
       - name: Build Android APK
         working-directory: apk-builder
         shell: bash
@@ -118,7 +134,6 @@ jobs:
           set -euo pipefail
           gradle --no-daemon assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
-
       - name: Prepare APK artifact
         shell: bash
         run: |
@@ -126,7 +141,6 @@ jobs:
           cp apk-builder/app/build/outputs/apk/debug/app-debug.apk aether-game.apk
           test -s aether-game.apk
           sha256sum aether-game.apk
-
       - name: Publish APK release asset
         uses: softprops/action-gh-release@v2
         with:
@@ -142,7 +156,6 @@ jobs:
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   mark-failed:
     name: Mark APK Build Failed
     if: ${{ failure() }}
