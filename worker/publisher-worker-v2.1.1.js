@@ -16,7 +16,7 @@ function corsHeaders(request, env) {
   const allowed = env.ALLOWED_ORIGIN || "";
   const headers = {
     "Vary": "Origin",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400"
   };
@@ -232,6 +232,9 @@ async function authRouter(request,env,url,headers) {
   }
   if(path==='/auth/google' && method==='POST') {
     const b=await request.json(); if(typeof b.credential!=='string') return json({ok:false,error:'Google credential required.'},400,headers);
+    const displayName=String(b.displayName||'').trim(),password=b.password;
+    if(!displayName||displayName.length>50) return json({ok:false,error:'Google Sign-In-এর জন্য Account Name দিতে হবে (১–৫০ অক্ষর)।'},400,headers);
+    if(!validPassword(password)) return json({ok:false,error:'Google Sign-In-এর জন্য ১০–১২৮ অক্ষরের Password দিতে হবে।'},400,headers);
     if(!env.GOOGLE_CLIENT_ID) return json({ok:false,error:'Google Sign-In is not configured.'},503,headers);
     const verify=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(b.credential));
     if(!verify.ok) return json({ok:false,error:'Google credential is invalid or expired.'},401,headers);
@@ -242,13 +245,16 @@ async function authRouter(request,env,url,headers) {
       let base=cleanUsername((email.split('@')[0]||'player').replace(/[^a-z0-9_]/g,'_')).slice(0,20); if(base.length<3) base='player';
       let username=base, n=1;
       while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) { username=(base.slice(0,19)+n++).slice(0,24); }
-      const id=crypto.randomUUID();
-      await env.DB.prepare(`INSERT INTO users (id,username,email,display_name,role,status,email_verified,google_sub,created_at,updated_at)
-        VALUES (?,?,?,?,'user','active',1,?,?,?)`).bind(id,username,email,claims.name||username,claims.sub,nowIso(),nowIso()).run();
+      const id=crypto.randomUUID(),salt=randomToken(16),hash=await derivePassword(password,salt);
+      await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,google_sub,created_at,updated_at)
+        VALUES (?,?,?,?,?,?, 'user','active',1,?,?,?)`).bind(id,username,email,hash,salt,displayName,claims.sub,nowIso(),nowIso()).run();
       u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
     } else {
       if(u.status!=='active') return json({ok:false,error:'This account is not active.'},403,headers);
-      await env.DB.prepare('UPDATE users SET google_sub=COALESCE(google_sub,?),email_verified=1,updated_at=? WHERE id=?').bind(claims.sub,nowIso(),u.id).run();
+      if(u.password_hash&&u.password_salt){const hash=await derivePassword(password,u.password_salt);if(!constantTimeEqual(hash,u.password_hash))return json({ok:false,error:'এই Google Account-এর জন্য দেওয়া Password সঠিক নয়।'},401,headers);}
+      else {const salt=randomToken(16),hash=await derivePassword(password,salt);await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=? WHERE id=?').bind(hash,salt,u.id).run();}
+      await env.DB.prepare('UPDATE users SET display_name=?,google_sub=COALESCE(google_sub,?),email_verified=1,updated_at=? WHERE id=?').bind(displayName,claims.sub,nowIso(),u.id).run();
+      u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(u.id).first();
     }
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
@@ -286,10 +292,25 @@ async function authRouter(request,env,url,headers) {
     const u=await currentUser(request,env); if(!u) return json({ok:false,error:'Sign-in required.'},401,headers);
     const b=await request.json(), updates=[] , values=[];
     if(b.displayName!==undefined) { if(typeof b.displayName!=='string'||b.displayName.trim().length<1||b.displayName.trim().length>50) return json({ok:false,error:'Display name must be 1–50 characters.'},400,headers); updates.push('display_name=?'); values.push(b.displayName.trim()); }
-    if(b.avatarUrl!==undefined) { if(b.avatarUrl!==null && (typeof b.avatarUrl!=='string'||b.avatarUrl.length>500||!/^https:\/\//.test(b.avatarUrl))) return json({ok:false,error:'Avatar URL must be HTTPS.'},400,headers); updates.push('avatar_url=?'); values.push(b.avatarUrl); }
+    if(b.avatarUrl!==undefined) { const a=b.avatarUrl; const preset=typeof a==='string'&&/^preset:(?:[0-9]|1[0-9]|2[0-3])$/.test(a); if(a!==null&&!preset&&(typeof a!=='string'||a.length>500||!/^https:\/\//.test(a))) return json({ok:false,error:'Avatar must be a supported preset or HTTPS URL.'},400,headers); updates.push('avatar_url=?'); values.push(a); }
     if(!updates.length) return json({ok:false,error:'No profile fields supplied.'},400,headers);
     updates.push('updated_at=?'); values.push(nowIso()); values.push(u.id);
     await env.DB.prepare(`UPDATE users SET ${updates.join(',')} WHERE id=?`).bind(...values).run();
+    const fresh=await env.DB.prepare('SELECT id,username,email,display_name,avatar_url,role,email_verified,created_at FROM users WHERE id=?').bind(u.id).first();
+    return json({ok:true,user:publicUser(fresh)},200,headers);
+  }
+  if(path==='/profile/avatar' && method==='POST') {
+    const u=await currentUser(request,env); if(!u||!u.email_verified) return json({ok:false,error:'Verified sign-in required.'},401,headers);
+    if(!env.AVATARS) return json({ok:false,error:'Profile photo storage is not configured. Cloudflare R2 binding AVATARS যোগ করতে হবে।'},503,headers);
+    const b=await request.json(),mime=String(b.mimeType||''),data=String(b.dataBase64||'');
+    if(!['image/png','image/jpeg','image/webp'].includes(mime))return json({ok:false,error:'শুধু PNG, JPEG বা WebP ছবি গ্রহণ করা হবে।'},400,headers);
+    const size=decodeBase64Size(data);if(size<1||size>1024*1024)return json({ok:false,error:'ছবির সর্বোচ্চ আকার ১ MB।'},413,headers);
+    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+    const ext=mime==='image/jpeg'?'jpg':mime==='image/webp'?'webp':'png',key=`avatars/${u.id}/${crypto.randomUUID()}.${ext}`;
+    await env.AVATARS.put(key,bytes,{httpMetadata:{contentType:mime,cacheControl:'public, max-age=31536000, immutable'}});
+    const publicBase=String(env.AVATAR_PUBLIC_URL||'').replace(/\/$/,'');if(!publicBase)return json({ok:false,error:'AVATAR_PUBLIC_URL variable configure করতে হবে।'},503,headers);
+    const avatarUrl=`${publicBase}/${key}`;
+    await env.DB.prepare('UPDATE users SET avatar_url=?,updated_at=? WHERE id=?').bind(avatarUrl,nowIso(),u.id).run();
     const fresh=await env.DB.prepare('SELECT id,username,email,display_name,avatar_url,role,email_verified,created_at FROM users WHERE id=?').bind(u.id).first();
     return json({ok:true,user:publicUser(fresh)},200,headers);
   }
@@ -556,23 +577,85 @@ async function writeApproved(env,data,sha,message){
   return put(latest.sha);
  }
 }
-async function aetherPlayRouter(request,env,url,headers){const path=url.pathname,method=request.method;if(!path.startsWith('/aether-play/'))return null;const origin=request.headers.get('Origin')||'';if(origin!==(env.ALLOWED_ORIGIN||''))return json({ok:false,error:'Origin not allowed.'},403,headers);if(!env.DB)return json({ok:false,error:'Database is unavailable.'},503,headers);
- if(path==='/aether-play/report'&&method==='POST'){const b=await request.json();const slug=b.slug,name=String(b.name||'').trim(),message=String(b.message||'').trim();if(!validSlug(slug)||!name||name.length>80||!message||message.length>1500)return json({ok:false,error:'গেম ও মতামত সঠিকভাবে লিখুন (সর্বোচ্চ 1500 অক্ষর)।'},400,headers);await env.DB.prepare(`CREATE TABLE IF NOT EXISTS aether_play_reports (id TEXT PRIMARY KEY, slug TEXT NOT NULL, name TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')`).run();await env.DB.prepare('INSERT INTO aether_play_reports (id,slug,name,message,created_at,status) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),slug,name,message,nowIso(),'new').run();return json({ok:true},200,headers);}
- const user=await aetherPlayOwner(request,env);if(path==='/aether-play/owner'&&method==='GET')return json({ok:true,isOwner:!!user},200,headers);if(!user)return json({ok:false,error:'Owner permission required.'},403,headers);
- if(path==='/aether-play/reports'&&method==='GET'){await env.DB.prepare(`CREATE TABLE IF NOT EXISTS aether_play_reports (id TEXT PRIMARY KEY, slug TEXT NOT NULL, name TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')`).run();const r=await env.DB.prepare('SELECT id,slug,name,message,created_at,status FROM aether_play_reports ORDER BY created_at DESC LIMIT 100').all();return json({ok:true,reports:r.results||[]},200,headers);}
+async function aetherPlayRouter(request,env,url,headers){
+ const path=url.pathname,method=request.method;
+ if(!path.startsWith('/aether-play/'))return null;
+ const origin=request.headers.get('Origin')||'';
+ if(origin!==(env.ALLOWED_ORIGIN||''))return json({ok:false,error:'Origin not allowed.'},403,headers);
+ if(!env.DB)return json({ok:false,error:'Database is unavailable.'},503,headers);
+ const user=await currentUser(request,env);
+ const owner=!!(user&&user.email_verified&&ownerEmailList(env).includes(String(user.email||'').toLowerCase()));
+ if(path==='/aether-play/owner'&&method==='GET')return json({ok:true,isOwner:owner},200,headers);
+ if(path==='/aether-play/report'&&method==='POST'){
+  if(!user||!user.email_verified)return json({ok:false,error:'Report পাঠাতে verified Account-এ Login করুন।'},401,headers);
+  const b=await request.json();const slug=b.slug,gameName=String(b.name||'').trim(),message=String(b.message||'').trim();
+  if(!validSlug(slug)||!gameName||gameName.length>80||!message||message.length>1500)return json({ok:false,error:'গেম ও মতামত সঠিকভাবে লিখুন (সর্বোচ্চ 1500 অক্ষর)।'},400,headers);
+  const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM aether_play_reports_v2 WHERE user_id=? AND created_at>=?").bind(user.id,new Date(Date.now()-3600000).toISOString()).first();
+  if(Number(recent&&recent.n||0)>=5)return json({ok:false,error:'এক ঘণ্টায় সর্বোচ্চ ৫টি Report পাঠানো যাবে।'},429,headers);
+  const id=crypto.randomUUID();
+  const createdAt=nowIso();
+  const statements=[env.DB.prepare("INSERT INTO aether_play_reports_v2 (id,user_id,slug,game_name,message,created_at,status) VALUES (?,?,?,?,?,?,'new')").bind(id,user.id,slug,gameName,message,createdAt)];
+  const ownerEmails=ownerEmailList(env);
+  for(const ownerEmail of ownerEmails){
+   const ownerUser=await env.DB.prepare('SELECT id FROM users WHERE email=? AND email_verified=1').bind(ownerEmail).first();
+   if(ownerUser)statements.push(env.DB.prepare("INSERT INTO aether_play_notifications (id,user_id,report_id,type,created_at) VALUES (?,?,?,'new_report',?)").bind(crypto.randomUUID(),ownerUser.id,id,createdAt));
+  }
+  await env.DB.batch(statements);
+  return json({ok:true,reportId:id},201,headers);
+ }
+ if(path==='/aether-play/my-reports'&&method==='GET'){
+  if(!user||!user.email_verified)return json({ok:false,error:'Sign-in required.'},401,headers);
+  const r=await env.DB.prepare(`SELECT r.id,r.slug,r.game_name,r.message,r.created_at,r.status,p.message AS reply,p.created_at AS replied_at
+   FROM aether_play_reports_v2 r LEFT JOIN aether_play_replies p ON p.report_id=r.id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 50`).bind(user.id).all();
+  return json({ok:true,reports:r.results||[]},200,headers);
+ }
+ if(path==='/aether-play/notifications'&&method==='GET'){
+  if(!user||!user.email_verified)return json({ok:false,error:'Sign-in required.'},401,headers);
+  const r=await env.DB.prepare(`SELECT id,type,report_id,created_at,read_at FROM aether_play_notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 30`).bind(user.id).all();
+  return json({ok:true,notifications:r.results||[]},200,headers);
+ }
+ if(path==='/aether-play/notifications/read'&&method==='POST'){
+  if(!user||!user.email_verified)return json({ok:false,error:'Sign-in required.'},401,headers);
+  await env.DB.prepare('UPDATE aether_play_notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').bind(nowIso(),user.id).run();
+  return json({ok:true},200,headers);
+ }
+ if(!owner)return json({ok:false,error:'Owner permission required.'},403,headers);
+ if(path==='/aether-play/reports'&&method==='GET'){
+  const r=await env.DB.prepare(`SELECT r.id,r.slug,r.game_name,r.message,r.created_at,r.status,u.display_name AS account_name
+   FROM aether_play_reports_v2 r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 100`).all();
+  return json({ok:true,reports:r.results||[]},200,headers);
+ }
+ if(path==='/aether-play/reply'&&method==='POST'){
+  const b=await request.json(),reportId=String(b.reportId||''),message=String(b.message||'').trim();
+  if(!reportId||reportId.length>80||!message||message.length>1500)return json({ok:false,error:'Reply লিখুন (সর্বোচ্চ 1500 অক্ষর)।'},400,headers);
+  const report=await env.DB.prepare('SELECT id,user_id FROM aether_play_reports_v2 WHERE id=?').bind(reportId).first();
+  if(!report)return json({ok:false,error:'Report পাওয়া যায়নি।'},404,headers);
+  const replyId=crypto.randomUUID(),now=nowIso();
+  await env.DB.batch([
+   env.DB.prepare('INSERT INTO aether_play_replies (id,report_id,owner_user_id,message,created_at) VALUES (?,?,?,?,?)').bind(replyId,reportId,user.id,message,now),
+   env.DB.prepare("UPDATE aether_play_reports_v2 SET status='replied' WHERE id=?").bind(reportId),
+   env.DB.prepare("INSERT INTO aether_play_notifications (id,user_id,report_id,type,created_at) VALUES (?,?,?,'owner_reply',?)").bind(crypto.randomUUID(),report.user_id,reportId,now)
+  ]);
+  return json({ok:true},201,headers);
+ }
  if(path==='/aether-play/approve'&&method==='POST'){
-  if(!env.GITHUB_TOKEN||!env.GITHUB_OWNER||!env.GITHUB_REPO||!env.GITHUB_BRANCH)return json({ok:false,error:'GitHub approval configuration is incomplete. Check GITHUB_TOKEN, GITHUB_OWNER, GITHUB_REPO and GITHUB_BRANCH.'},503,headers);
+  if(!env.GITHUB_TOKEN||!env.GITHUB_OWNER||!env.GITHUB_REPO||!env.GITHUB_BRANCH)return json({ok:false,error:'GitHub approval configuration is incomplete.'},503,headers);
   const b=await request.json();
   if(!validSlug(b.slug)||typeof b.name!=='string'||!b.name.trim()||b.name.length>80)return json({ok:false,error:'Invalid game details.'},400,headers);
-  if(!await publishedGameExists(env,b.slug))return json({ok:false,error:'Published game files could not be verified on GitHub. Wait for PWA publish commit and try again.'},404,headers);
-  const f=await readApproved(env);const games=Array.isArray(f.data.games)?f.data.games:[];
+  if(!await publishedGameExists(env,b.slug))return json({ok:false,error:'Published game files could not be verified on GitHub.'},404,headers);
+  const f=await readApproved(env),games=Array.isArray(f.data.games)?f.data.games:[];
   const entry={slug:b.slug,name:b.name.trim(),description:String(b.description||'').slice(0,240),icon:`games/${b.slug}/icons/icon-192.png`,approvedAt:nowIso()};
-  const next=games.filter(g=>g.slug!==b.slug);next.push(entry);
-  const saved=await writeApproved(env,{version:1,games:next},f.sha,`Approve ${b.slug} for AETHER PLAY`);
-  return json({ok:true,game:entry,commit:saved.commit&&saved.commit.sha||null,message:'Owner approval saved to GitHub. The repository push should start the Pages deployment.'},200,headers);
+  const saved=await writeApproved(env,{version:1,games:[...games.filter(g=>g.slug!==b.slug),entry]},f.sha,`Owner upload ${b.slug} to AETHER PLAY`);
+  return json({ok:true,game:entry,commit:saved.commit&&saved.commit.sha||null},200,headers);
  }
- if(path==='/aether-play/remove'&&method==='POST'){const b=await request.json();if(!validSlug(b.slug))return json({ok:false,error:'Invalid game slug.'},400,headers);const f=await readApproved(env);const games=(Array.isArray(f.data.games)?f.data.games:[]).filter(g=>g.slug!==b.slug);await writeApproved(env,{version:1,games},f.sha,`Remove ${b.slug} from AETHER PLAY`);return json({ok:true,removed:true},200,headers);}
- return json({ok:false,error:'Not found.'},404,headers);}
+ if(path==='/aether-play/remove'&&method==='POST'){
+  const b=await request.json();if(!validSlug(b.slug))return json({ok:false,error:'Invalid game slug.'},400,headers);
+  const f=await readApproved(env),games=(Array.isArray(f.data.games)?f.data.games:[]).filter(g=>g.slug!==b.slug);
+  await writeApproved(env,{version:1,games},f.sha,`Remove ${b.slug} from AETHER PLAY listing`);
+  return json({ok:true,removed:true,filesPreserved:true},200,headers);
+ }
+ return json({ok:false,error:'Not found.'},404,headers);
+}
 
 export default {
   async fetch(request, env) {
