@@ -1,14 +1,12 @@
-/* AETHER MINE CODE STUDIO V3 + AETHER PLAY Service Worker
+/* AETHER MINE CODE STUDIO V3 Service Worker
    Navigation requests are cached by their exact URL so game pages never overwrite index.html. */
-const CACHE_NAME = 'aether-mine-code-studio-v3-v12';
-const PLAY_CACHE = 'aether-play-library-v3';
+const CACHE_NAME = 'aether-mine-code-studio-v3-v12-url';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  './aether-play-library.json'
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -70,7 +68,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cacheName = url.pathname.endsWith('/aether-play-library.json') ? PLAY_CACHE : CACHE_NAME;
+    const cacheName = CACHE_NAME;
     try {
       const response = await fetch(request);
       if (response && response.ok) {

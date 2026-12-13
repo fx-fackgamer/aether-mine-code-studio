@@ -1,0 +1,23 @@
+AETHER MINE CODE STUDIO V3 — URL GAME SYSTEM (PHASE 1)
+
+নতুন URL workflow:
+1. Home > Code Editor > New Project-এ Project name দিন। একই নামে duplicate Project তৈরি করা যাবে না।
+2. Editor-এ HTML, CSS, JavaScript এবং URL tab থাকবে।
+3. URL tab-এ HTTP/HTTPS Game/App URL দিয়ে Run URL চাপুন।
+4. Save করলে Project নামের শেষে “→ from URL” যুক্ত হবে।
+5. Apply করলে Start Game > Main Applied-এ নামের শেষে “→ with URL” থাকবে।
+6. Main Applied-এর ⋮ > Install থেকে PWA package তৈরি করার flow শুরু হবে। Dashboard label-এ “→ by URL” থাকবে। Generated package-এর manifest/app title-এ suffix রাখা হয় না।
+
+সীমাবদ্ধতা:
+- কোনো website যদি X-Frame-Options বা Content-Security-Policy frame-ancestors দিয়ে embedding বন্ধ করে, AETHER MINE preview/runner-এ সেটি দেখাতে পারবে না। এটি browser/site security; AETHER MINE bypass করে না।
+- URL-based PWA হলো remote URL wrapper। মূল website online থাকতে হবে। Remote page ও assets offline কাজ করবে এমন নিশ্চয়তা নেই।
+- Existing /publish এবং /apk/build backend এখনো verified publisher session চায়। Home থেকে Account option সরানো হয়েছে, কিন্তু Installer-এর Publisher Login/Google Sign-In controls প্রয়োজনীয় backend authorization হিসেবে রাখা হয়েছে। নতুন URL-based publish flow live test করতে Worker deploy ও valid publisher session লাগবে।
+- APK pipeline-এর WebView URL support পরবর্তী APK revision-এ আলাদাভাবে যাচাই/সংশোধন করতে হবে; এই phase-এ APK builder source পরিবর্তন করা হয়নি।
+- AETHER PLAY এবং Account home options hidden; legacy backend/source files অক্ষত রাখা হয়েছে যাতে existing publisher/auth endpoints অনিচ্ছাকৃতভাবে নষ্ট না হয়।
+
+Test checklist:
+- HTML project create/save/apply/run আগের মতো কাজ করতে হবে।
+- URL project: enter valid embeddable URL > Run URL > Save > Projects > Run.
+- Apply URL project > Start Game > Main Applied > Open.
+- URL based PWA package should contain iframe wrapper and clean game title.
+- Verify blocked iframe URLs show browser error, not an AETHER MINE error.

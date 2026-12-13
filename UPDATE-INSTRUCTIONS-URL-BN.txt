@@ -1,0 +1,16 @@
+AETHER MINE URL SYSTEM UPDATE — INSTALLATION
+
+এই ZIP-এ আগের Phase 2 project-এর সব ফাইল রাখা হয়েছে। Code Editor index.html ও Service Worker sw.js-এ URL feature যুক্ত হয়েছে। APK Builder, Worker ও GitHub workflows অকারণে পরিবর্তন করা হয়নি।
+
+GitHub-এ Replace:
+- Root/index.html
+- Root/sw.js
+
+অন্য ফাইলগুলো আগের মতো রাখুন। APK workflow, apk-builder/, games/, manifest.webmanifest ও icons সরাবেন না।
+
+Cloudflare Worker:
+- এই phase-এ Worker deploy পরিবর্তন নেই। বিদ্যমান /publish ও /apk/build endpoint authenticated publisher session চায়।
+
+Deploy-এর পর GitHub Actions > Deploy workflow সফল হওয়া পর্যন্ত অপেক্ষা করুন। তারপর Chrome-এ website খুলে hard reload করুন অথবা Install App-এর পুরোনো cache update করুন।
+
+গুরুত্বপূর্ণ: URL wrapper-এ source website iframe-এ load হয়। Website embedding block করলে Run/Install-এও content দেখানো যাবে না। URL-এর মূল website অনলাইনে থাকা প্রয়োজন। APK-specific URL support পরবর্তী ধাপে করা হবে।
