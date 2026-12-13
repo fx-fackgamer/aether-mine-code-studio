@@ -232,9 +232,6 @@ async function authRouter(request,env,url,headers) {
   }
   if(path==='/auth/google' && method==='POST') {
     const b=await request.json(); if(typeof b.credential!=='string') return json({ok:false,error:'Google credential required.'},400,headers);
-    const displayName=String(b.displayName||'').trim(),password=b.password;
-    if(!displayName||displayName.length>50) return json({ok:false,error:'Google Sign-In-এর জন্য Account Name দিতে হবে (১–৫০ অক্ষর)।'},400,headers);
-    if(!validPassword(password)) return json({ok:false,error:'Google Sign-In-এর জন্য ১০–১২৮ অক্ষরের Password দিতে হবে।'},400,headers);
     if(!env.GOOGLE_CLIENT_ID) return json({ok:false,error:'Google Sign-In is not configured.'},503,headers);
     const verify=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(b.credential));
     if(!verify.ok) return json({ok:false,error:'Google credential is invalid or expired.'},401,headers);
@@ -245,16 +242,13 @@ async function authRouter(request,env,url,headers) {
       let base=cleanUsername((email.split('@')[0]||'player').replace(/[^a-z0-9_]/g,'_')).slice(0,20); if(base.length<3) base='player';
       let username=base, n=1;
       while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) { username=(base.slice(0,19)+n++).slice(0,24); }
-      const id=crypto.randomUUID(),salt=randomToken(16),hash=await derivePassword(password,salt);
-      await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,google_sub,created_at,updated_at)
-        VALUES (?,?,?,?,?,?, 'user','active',1,?,?,?)`).bind(id,username,email,hash,salt,displayName,claims.sub,nowIso(),nowIso()).run();
+      const id=crypto.randomUUID();
+      await env.DB.prepare(`INSERT INTO users (id,username,email,display_name,role,status,email_verified,google_sub,created_at,updated_at)
+        VALUES (?,?,?,?,'user','active',1,?,?,?)`).bind(id,username,email,claims.name||username,claims.sub,nowIso(),nowIso()).run();
       u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
     } else {
       if(u.status!=='active') return json({ok:false,error:'This account is not active.'},403,headers);
-      if(u.password_hash&&u.password_salt){const hash=await derivePassword(password,u.password_salt);if(!constantTimeEqual(hash,u.password_hash))return json({ok:false,error:'এই Google Account-এর জন্য দেওয়া Password সঠিক নয়।'},401,headers);}
-      else {const salt=randomToken(16),hash=await derivePassword(password,salt);await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=? WHERE id=?').bind(hash,salt,u.id).run();}
-      await env.DB.prepare('UPDATE users SET display_name=?,google_sub=COALESCE(google_sub,?),email_verified=1,updated_at=? WHERE id=?').bind(displayName,claims.sub,nowIso(),u.id).run();
-      u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(u.id).first();
+      await env.DB.prepare('UPDATE users SET google_sub=COALESCE(google_sub,?),email_verified=1,updated_at=? WHERE id=?').bind(claims.sub,nowIso(),u.id).run();
     }
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
@@ -292,7 +286,7 @@ async function authRouter(request,env,url,headers) {
     const u=await currentUser(request,env); if(!u) return json({ok:false,error:'Sign-in required.'},401,headers);
     const b=await request.json(), updates=[] , values=[];
     if(b.displayName!==undefined) { if(typeof b.displayName!=='string'||b.displayName.trim().length<1||b.displayName.trim().length>50) return json({ok:false,error:'Display name must be 1–50 characters.'},400,headers); updates.push('display_name=?'); values.push(b.displayName.trim()); }
-    if(b.avatarUrl!==undefined) { const a=b.avatarUrl; const preset=typeof a==='string'&&/^preset:(?:[0-9]|1[0-9]|2[0-3])$/.test(a); if(a!==null&&!preset&&(typeof a!=='string'||a.length>500||!/^https:\/\//.test(a))) return json({ok:false,error:'Avatar must be a supported preset or HTTPS URL.'},400,headers); updates.push('avatar_url=?'); values.push(a); }
+    if(b.avatarUrl!==undefined) { if(b.avatarUrl!==null && (typeof b.avatarUrl!=='string'||b.avatarUrl.length>500||!/^https:\/\//.test(b.avatarUrl))) return json({ok:false,error:'Avatar URL must be HTTPS.'},400,headers); updates.push('avatar_url=?'); values.push(b.avatarUrl); }
     if(!updates.length) return json({ok:false,error:'No profile fields supplied.'},400,headers);
     updates.push('updated_at=?'); values.push(nowIso()); values.push(u.id);
     await env.DB.prepare(`UPDATE users SET ${updates.join(',')} WHERE id=?`).bind(...values).run();
@@ -593,14 +587,7 @@ async function aetherPlayRouter(request,env,url,headers){
   const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM aether_play_reports_v2 WHERE user_id=? AND created_at>=?").bind(user.id,new Date(Date.now()-3600000).toISOString()).first();
   if(Number(recent&&recent.n||0)>=5)return json({ok:false,error:'এক ঘণ্টায় সর্বোচ্চ ৫টি Report পাঠানো যাবে।'},429,headers);
   const id=crypto.randomUUID();
-  const createdAt=nowIso();
-  const statements=[env.DB.prepare("INSERT INTO aether_play_reports_v2 (id,user_id,slug,game_name,message,created_at,status) VALUES (?,?,?,?,?,?,'new')").bind(id,user.id,slug,gameName,message,createdAt)];
-  const ownerEmails=ownerEmailList(env);
-  for(const ownerEmail of ownerEmails){
-   const ownerUser=await env.DB.prepare('SELECT id FROM users WHERE email=? AND email_verified=1').bind(ownerEmail).first();
-   if(ownerUser)statements.push(env.DB.prepare("INSERT INTO aether_play_notifications (id,user_id,report_id,type,created_at) VALUES (?,?,?,'new_report',?)").bind(crypto.randomUUID(),ownerUser.id,id,createdAt));
-  }
-  await env.DB.batch(statements);
+  await env.DB.prepare("INSERT INTO aether_play_reports_v2 (id,user_id,slug,game_name,message,created_at,status) VALUES (?,?,?,?,?,?,'new')").bind(id,user.id,slug,gameName,message,nowIso()).run();
   return json({ok:true,reportId:id},201,headers);
  }
  if(path==='/aether-play/my-reports'&&method==='GET'){
