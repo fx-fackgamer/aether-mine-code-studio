@@ -1,0 +1,63 @@
+<!doctype html><html><head><script>(function(){var id="";function send(type,message,stack){try{parent.postMessage({__aetherPreview:true,id:id,type:type,message:String(message||'Unknown error'),stack:String(stack||'')},'*')}catch(e){}}window.addEventListener('error',function(e){send('error',e.message||'Script error',e.error&&e.error.stack||((e.filename||'')+':'+(e.lineno||''))) });window.addEventListener('unhandledrejection',function(e){var r=e.reason;send('rejection',r&&r.message||r,r&&r.stack||'')});var old=console.error;console.error=function(){var a=[].slice.call(arguments);send('console',a.map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' '));if(old)old.apply(console,a)};document.addEventListener('DOMContentLoaded',function(){send('ready','Preview চালু হয়েছে','')},{once:true});})();</script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07182b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><style>#aetherGameSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 60%,#030b14);color:#fff;font:700 16px Arial;transition:opacity .3s}#aetherGameSplash.hide{opacity:0;visibility:hidden;pointer-events:none}#aetherGameSplash b{font-size:clamp(28px,8vw,44px);letter-spacing:2px}#aetherGameSplash small{color:#9bdcff;letter-spacing:3px}</style></head><body><div id="aetherGameSplash"><b>AETHER MINE</b><small>GAME LOADING</small><span>Loading...</span></div><script>
+ (function(){var s=document.getElementById('aetherGameSplash');
+ function done(){setTimeout(function(){s.classList.add('hide')},650)}
+ window.addEventListener('load',done,{once:true});setTimeout(done,5000);
+ if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+ })();
+ </script><style>
+  body { font-family: sans-serif; display:flex; justify-content:center; padding-top:20px; }
+  .calc { width:220px; background:#222; padding:14px; border-radius:12px; }
+  #display { width:100%; height:45px; font-size:1.4rem; text-align:right; padding:0 10px;
+             margin-bottom:8px; border:none; border-radius:6px; box-sizing:border-box; }
+  .row { display:flex; gap:6px; margin-bottom:6px; }
+  button { flex:1; padding:14px 0; font-size:1.1rem; border:none; border-radius:6px;
+           background:#444; color:#fff; cursor:pointer; }
+  button.op { background:#e2a335; color:#000; }
+  button.eq { background:#2f8f5b; color:#fff; }
+</style>
+
+<div class="calc">
+  <input type="text" id="display" readonly>
+  <div class="row">
+    <button onclick="press('7')">7</button>
+    <button onclick="press('8')">8</button>
+    <button onclick="press('9')">9</button>
+    <button class="op" onclick="press('/')">÷</button>
+  </div>
+  <div class="row">
+    <button onclick="press('4')">4</button>
+    <button onclick="press('5')">5</button>
+    <button onclick="press('6')">6</button>
+    <button class="op" onclick="press('*')">×</button>
+  </div>
+  <div class="row">
+    <button onclick="press('1')">1</button>
+    <button onclick="press('2')">2</button>
+    <button onclick="press('3')">3</button>
+    <button class="op" onclick="press('-')">−</button>
+  </div>
+  <div class="row">
+    <button onclick="clearDisplay()">C</button>
+    <button onclick="press('0')">0</button>
+    <button class="eq" onclick="calculate()">=</button>
+    <button class="op" onclick="press('+')">+</button>
+  </div>
+</div>
+
+<script>
+  var display = document.getElementById('display');
+
+  function press(val) {
+    display.value += val;
+  }
+  function clearDisplay() {
+    display.value = '';
+  }
+  function calculate() {
+    try {
+      display.value = eval(display.value);
+    } catch (e) {
+      display.value = 'ভুল হিসাব';
+    }
+  }
+</script></body></html>
