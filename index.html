@@ -572,34 +572,117 @@ function makeZip(files){
  ev.setUint32(12,centralBytes.length,true);ev.setUint32(16,localBytes.length,true);ev.setUint16(20,0,true);
  return new Blob([localBytes,centralBytes,end],{type:'application/zip'});
 }
-function makeGamePwaHtml(game){
- let page;
- if(game && game.url){const target=normalizeGameUrl(game.url);page='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER MINE</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07182b}iframe{border:0;width:100%;height:100%;display:block}</style></head><body><iframe id="remoteGame" src="'+target.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe></body></html>';}else{page=buildDocument(game);}
- const headBits=`<meta name="theme-color" content="#07182b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">`;
- const splashBits=`<style>#aetherGameSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 60%,#030b14);color:#fff;font:700 16px Arial;transition:opacity .3s}#aetherGameSplash.hide{opacity:0;visibility:hidden;pointer-events:none}#aetherGameSplash b{font-size:clamp(28px,8vw,44px);letter-spacing:2px}#aetherGameSplash small{color:#9bdcff;letter-spacing:3px}</style>`;
- const boot=`<div id="aetherGameSplash"><b>AETHER MINE</b><small>GAME LOADING</small><span>Loading...</span></div><script>
- (function(){var s=document.getElementById('aetherGameSplash');
- function done(){setTimeout(function(){s.classList.add('hide')},650)}
- window.addEventListener('load',done,{once:true});setTimeout(done,5000);
- if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+function makeGamePwaHtml(game, item){
+ const target=game&&game.url?normalizeGameUrl(game.url):'';
+ const localHtml=target?'':buildDocument(game||{});
+ let page=target
+  ? '<iframe id="remoteGame" src="'+target.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen></iframe>'
+  : '<iframe id="localGame" title="Game" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen></iframe>';
+ const safeName=String(item.packageName||item.name||'Game');
+ const info={
+  name:safeName,description:item.description||'',developerEmail:item.email||'',
+  savedAt:item.savedAt||new Date().toISOString(),publishedUrl:item.pwaUrl||item.suggestedUrl||'',
+  website:'https://fx-fackgamer.github.io/aether-mine-code-studio/',
+  icon:'./icons/icon-192.png',sourceType:game&&game.url?'url':'code'
+ };
+ const manifestBits='<meta name="theme-color" content="#07182b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">';
+ const shellCss=`<style>
+ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07182b}
+ #aether-game-root{position:fixed;inset:0;width:100%;height:100%;background:#000}
+ #aether-game-root>iframe{width:100%;height:100%;border:0;display:block;background:#000}
+ #am-launch{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 62%,#030b14);color:#fff;font:700 16px system-ui,Arial;transition:opacity .35s}
+ #am-launch.hide{opacity:0;visibility:hidden;pointer-events:none}
+ #am-launch b{font-size:clamp(30px,8vw,44px);letter-spacing:2px;text-shadow:0 0 22px #24a8e888}\n #am-launch small{font-size:12px;letter-spacing:4px;color:#9bdcff}\n #am-launch em{font-style:normal;font-size:11px;color:#b8cde1}
+ #am-launch small{color:#9bdcff;letter-spacing:3px}
+ #am-launch i{width:132px;height:3px;margin-top:12px;border-radius:9px;background:#24435a;overflow:hidden}
+ #am-launch i:after{content:'';display:block;width:42%;height:100%;background:#48d7ff;animation:amload 1s infinite ease-in-out}
+ @keyframes amload{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+ #am-edge{position:fixed;left:0;top:0;bottom:0;width:18px;z-index:2147482000;touch-action:pan-y}
+ #am-drawer{position:fixed;z-index:2147482500;left:0;top:0;bottom:0;width:min(310px,86vw);padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(160deg,#102e4d,#07182b 78%);color:#edf7ff;box-shadow:18px 0 50px #0009;transform:translateX(-110%);transition:transform .25s ease;overflow:auto;font:500 14px system-ui,Arial}
+ #am-drawer.open{transform:translateX(0)}
+ #am-dim{position:fixed;inset:0;z-index:2147482400;background:#0008;opacity:0;visibility:hidden;transition:.2s}
+ #am-dim.open{opacity:1;visibility:visible}
+ .am-head{display:flex;align-items:center;gap:12px;padding-bottom:16px}
+ .am-icon{width:54px;height:54px;object-fit:cover;border-radius:13px;background:#183b5c}
+ .am-title{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+ .am-line{height:1px;background:linear-gradient(90deg,#48d7ff,#244766);margin:0 0 12px}
+ .am-action{display:flex;align-items:center;gap:13px;width:100%;padding:14px 8px;border:0;border-radius:10px;background:transparent;color:#edf7ff;text-align:left;font:600 15px system-ui}
+ .am-action:active{background:#1b4263}
+ .am-action span{width:25px;text-align:center;font-size:19px;color:#75dcff}
+ #am-about{position:fixed;inset:0;z-index:2147482700;display:none;align-items:center;justify-content:center;padding:18px;background:#000b;font:14px system-ui}
+ #am-about.open{display:flex}
+ .am-about-card{width:min(440px,100%);max-height:82vh;overflow:auto;background:#102b49;color:#edf7ff;border:1px solid #315675;border-radius:18px;padding:20px;box-sizing:border-box}
+ .am-about-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+ .am-about-top img{width:58px;height:58px;border-radius:14px;object-fit:cover}
+ .am-about-row{padding:10px 0;border-top:1px solid #294966;overflow-wrap:anywhere}
+ .am-about-row b{display:block;color:#8edfff;font-size:12px;margin-bottom:4px}
+ .am-about-row a{color:#8edfff;text-decoration:none}
+ .am-close{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:#167fbd;color:white;font-weight:700}
+ </style>`;
+ const shell=`<div id="aether-game-root">${page}</div>
+ <div id="am-launch"><b>AETHER MINE</b><small>CODE STUDIO V3</small><i></i><em>GAME LOADING</em></div>
+ <div id="am-edge" aria-hidden="true"></div><div id="am-dim"></div>
+ <aside id="am-drawer" aria-label="Game menu">
+  <div class="am-head"><img class="am-icon" src="./icons/icon-192.png" alt=""><div class="am-title" id="am-game-title"></div></div>
+  <div class="am-line"></div>
+  <button class="am-action" data-action="refresh"><span>↻</span>Refresh</button>
+  <button class="am-action" data-action="rotate"><span>⟳</span>Rotate</button>
+  <button class="am-action" data-action="share"><span>↗</span>Share</button>
+  <button class="am-action" data-action="about"><span>ⓘ</span>About</button>
+  <button class="am-action" data-action="new"><span>＋</span>Create a New</button>
+  <button class="am-action" data-action="exit"><span>×</span>Exit</button>
+ </aside>
+ <section id="am-about"><div class="am-about-card">
+  <div class="am-about-top"><img src="./icons/icon-192.png" alt=""><strong id="am-about-title"></strong></div>
+  <div id="am-about-rows"></div><button class="am-close" id="am-about-close">Close</button>
+ </div></section>
+ <script>
+ (function(){
+  var info=${JSON.stringify(info)},drawer=document.getElementById('am-drawer'),dim=document.getElementById('am-dim'),edge=document.getElementById('am-edge'),launch=document.getElementById('am-launch');
+  var localFrame=document.getElementById('localGame');if(localFrame)localFrame.srcdoc=${JSON.stringify(localHtml)};
+  var title=document.getElementById('am-game-title');title.textContent=info.name;
+  function open(){drawer.classList.add('open');dim.classList.add('open')}
+  function close(){drawer.classList.remove('open');dim.classList.remove('open')}
+  var sx=0,sy=0;
+  document.addEventListener('touchstart',function(e){if(!e.touches||!e.touches[0])return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchend',function(e){if(!e.changedTouches||!e.changedTouches[0])return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(sx<28&&dx>65&&Math.abs(dy)<90)open();else if(drawer.classList.contains('open')&&dx< -55)close()},{passive:true});
+  edge.addEventListener('click',open);dim.addEventListener('click',close);
+  function showAbout(){
+   var rows=document.getElementById('am-about-rows');rows.textContent='';
+   var date=info.savedAt?new Date(info.savedAt):null;
+   var data=[['Description',info.description||'—'],['Developer Gmail',info.developerEmail||'—'],['Saved Date',date&&!isNaN(date)?date.toLocaleDateString():'—'],['Saved Time',date&&!isNaN(date)?date.toLocaleTimeString():'—'],['Publishing Game URL',info.publishedUrl||location.href],['Create by','AETHER MINE']];
+   data.forEach(function(pair){var row=document.createElement('div'),b=document.createElement('b'),v=document.createElement('div');row.className='am-about-row';b.textContent=pair[0];if(pair[0]==='Publishing Game URL'&&pair[1]){var a=document.createElement('a');a.href=pair[1];a.textContent=pair[1];a.target='_blank';a.rel='noopener';v.appendChild(a)}else if(pair[0]==='Create by'){var a=document.createElement('a');a.href=info.website;a.textContent=pair[1];a.target='_blank';a.rel='noopener';v.appendChild(a)}else v.textContent=pair[1];row.append(b,v);rows.appendChild(row)});
+   document.getElementById('am-about-title').textContent=info.name;document.getElementById('am-about').classList.add('open');close();
+  }
+  document.getElementById('am-about-close').addEventListener('click',function(){document.getElementById('am-about').classList.remove('open')});
+  document.getElementById('am-about').addEventListener('click',function(e){if(e.target.id==='am-about')e.currentTarget.classList.remove('open')});
+  drawer.addEventListener('click',function(e){var b=e.target.closest('[data-action]');if(!b)return;var action=b.getAttribute('data-action');
+   if(action==='refresh'){var f=document.getElementById('remoteGame');if(f){f.src=f.src}else location.reload()}
+   if(action==='rotate'){var o=screen.orientation;if(o&&o.lock){var target=(o.type||'portrait-primary').indexOf('landscape')===0?'portrait':'landscape';var req=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen().catch(function(){}):Promise.resolve();req.then(function(){return o.lock(target)}).catch(function(){alert('ফোনের Auto-rotate চালু করুন')})}else alert('ফোনের Auto-rotate ব্যবহার করুন')}
+   if(action==='share'){var shareData={title:info.name,text:info.name+' — AETHER MINE',url:info.publishedUrl||location.href};if(navigator.share)navigator.share(shareData).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(shareData.url).then(function(){alert('Game link copied')})}
+   if(action==='about')showAbout();
+   if(action==='new'){location.href=info.website}
+   if(action==='exit'){location.href=info.website}
+   close();
+  });
+  function loaded(){setTimeout(function(){launch.classList.add('hide')},500)}
+  window.addEventListener('load',loaded,{once:true});setTimeout(loaded,6500);
+  if('serviceWorker'in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
  })();
  <\/script>`;
- if(/<\/head>/i.test(page))page=page.replace(/<\/head>/i,headBits+splashBits+'</head>');
- else page=headBits+splashBits+page;
- if(/<body[^>]*>/i.test(page))page=page.replace(/<body([^>]*)>/i,'<body$1>'+boot);
- else page=boot+page;
- return page;
+ let html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+String(info.name).replace(/[<&]/g,'')+'</title>'+manifestBits+shellCss+'</head><body>'+shell+'</body></html>';
+ return html;
 }
 async function exportGamePwaPackage(item){
  const icon192=await makePngIcon(item.iconData,192),icon512=await makePngIcon(item.iconData,512);
  const manifest={
-  id:'./',name:item.name,short_name:item.name.slice(0,20),description:item.description||('AETHER MINE game: '+item.name),
+  id:'./',name:item.packageName||item.name,short_name:(item.packageName||item.name).slice(0,20),description:item.description||('AETHER MINE game: '+item.name),
   start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:'#07182b',theme_color:'#07182b',
   icons:[{src:'./icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'./icons/icon-512.png',sizes:'512x512',type:'image/png'}]
  };
  const gameVersion=(item.game&&item.game.updatedAt?String(item.game.updatedAt).replace(/[^0-9]/g,'').slice(-12):'v1');
  const gameSw=`const CACHE='aether-game-${item.slug}-${gameVersion}';const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.all(CORE.map(async p=>{try{const r=await fetch(p);if(r.ok)await c.put(p,r)}catch(_){}})})()));self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('aether-game-${item.slug}-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const c=await caches.open(CACHE);c.put(e.request,r.clone())}return r}catch(_){return(await caches.match(e.request))||(await caches.match('./index.html'))}})())});`;
- const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: game with AETHER MINE startup screen\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- icons/icon-192.png and icons/icon-512.png\\n- .github/workflows/deploy-pages.yml: GitHub Pages deployment workflow\\n\\nWITH GITHUB (manual sign-in required):\\n1. Create a new repository on GitHub and sign in.\\n2. Extract this ZIP and upload ALL contents, including the hidden .github folder, to the repository root.\\n3. Commit the files.\\n4. In Settings > Pages, select GitHub Actions if it is not already selected.\\n5. Wait for Actions > Deploy Game PWA to finish.\\n6. Open https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ and install from Chrome.\\n\\nWITH MOBILE: use the AETHER MINE Publisher Worker from the Installer page. Enter its HTTPS URL and sign in with a verified AETHER MINE account, then publish.\\n\\nOffline note: the shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\nDeveloper contact is not published in this public package.\\n`;
+ const readme=`AETHER MINE — ${item.name}\\n\\nPWA package files:\\n- index.html: game with AETHER MINE loading screen and swipe menu\\n- manifest.webmanifest: install metadata\\n- sw.js: offline cache\\n- game-info.json: About screen information\\n- icons/icon-192.png and icons/icon-512.png\\n- .github/workflows/deploy-pages.yml: GitHub Pages deployment workflow\\n\\nWITH GITHUB (manual sign-in required):\\n1. Create a new repository on GitHub and sign in.\\n2. Extract this ZIP and upload ALL contents, including the hidden .github folder, to the repository root.\\n3. Commit the files.\\n4. In Settings > Pages, select GitHub Actions if it is not already selected.\\n5. Wait for Actions > Deploy Game PWA to finish.\\n6. Open https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ and install from Chrome.\\n\\nWITH MOBILE: use the AETHER MINE Publisher Worker from the Installer page. Enter its HTTPS URL and sign in with a verified AETHER MINE account, then publish.\\n\\nOffline note: the shell and same-origin files are cached. Remote assets/scripts may still need internet unless bundled locally.\\nDeveloper Gmail is included in game-info.json for the in-game About screen.\\n`;
  const workflow=`name: Deploy Game PWA
 on:
   push:
@@ -632,12 +715,14 @@ jobs:
         uses: actions/deploy-pages@v4
 `;;
  const files=[
-  {name:'index.html',data:makeGamePwaHtml(item.game)},
+  {name:'index.html',data:makeGamePwaHtml(item.game,item)},
   {name:'manifest.webmanifest',data:JSON.stringify(manifest,null,2)},
+  {name:'game-info.json',data:JSON.stringify({name:item.packageName||item.name,description:item.description||'',developerEmail:item.email||'',savedAt:item.savedAt||new Date().toISOString(),publishedUrl:item.pwaUrl||item.suggestedUrl||'',website:'https://fx-fackgamer.github.io/aether-mine-code-studio/',sourceType:item.sourceType||'code'},null,2)},
   {name:'sw.js',data:gameSw},
   {name:'icons/icon-192.png',data:icon192},
   {name:'icons/icon-512.png',data:icon512},
   {name:'README-BN.txt',data:readme},
+  {name:'GITHUB-REPOSITORY-UPLOAD-GUIDE-BN.txt',data:`AETHER MINE — GitHub Repository ও Upload নির্দেশিকা\n\n১) GitHub-এ New repository তৈরি করুন। Repository name হিসেবে এই গেমের নাম থেকে তৈরি slug ব্যবহার করতে পারেন: ${item.slug}\n২) Public/Private পছন্দ অনুযায়ী নির্বাচন করুন। GitHub Pages ব্যবহারের ক্ষেত্রে account ও repository plan অনুযায়ী Pages access যাচাই করুন।\n৩) ZIP Extract করে ভেতরের সব ফাইল ও ফোল্ডার Repository-এর Root-এ Upload করুন। index.html, manifest.webmanifest, sw.js, game-info.json, icons/ এবং .github/ একই স্তরে থাকবে।\n৪) .github ফোল্ডার দেখা না গেলে GitHub-এ Add file > Create new file দিয়ে .github/workflows/deploy-pages.yml তৈরি করুন এবং ZIP-এর ওই ফাইলের YAML বসান।\n৫) Commit changes করুন। Settings > Pages > Build and deployment-এ GitHub Actions নির্বাচন করুন। Actions-এ Deploy Game PWA সফল হওয়া পর্যন্ত অপেক্ষা করুন।\n৬) URL হবে https://YOUR-USERNAME.github.io/REPOSITORY-NAME/ (সঠিক username ও repository name বসান)।\n\nগুরুত্বপূর্ণ: এই গাইডটি কেবল স্বতন্ত্র GitHub Pages প্রকাশের জন্য। ZIP-এর ভিতরের গেম ফাইল ছাড়া অন্য কোনো অপ্রাসঙ্গিক ফাইল Upload করবেন না। যদি GitHub-এ এই নির্দেশিকা ফাইলটি Upload করলে বিভ্রান্তি বা সমস্যা হয়, তাহলে GITHUB-REPOSITORY-UPLOAD-GUIDE-BN.txt Upload না করাই ভালো; নির্দেশনাটি পড়ে নিতে পারেন।\n`},
   {name:'.github/workflows/deploy-pages.yml',data:workflow},
   {name:'WORKFLOW-DEPLOY-PAGES-COPY.yml',data:workflow},
   {name:'WORKFLOW-SETUP-BN.txt',data:'গুরুত্বপূর্ণ: Android File Manager অনেক সময় .github নামের Hidden Folder দেখায় না। ZIP-এর ভিতরে আসল Workflow এই ঠিকানায় আছে: .github/workflows/deploy-pages.yml\n\nRoot folder-এ WORKFLOW-DEPLOY-PAGES-COPY.yml নামে দৃশ্যমান কপি রাখা হয়েছে। যদি Extract করার পর .github folder না দেখায়, GitHub repository-তে Add file > Create new file নির্বাচন করে ফাইলের নাম দিন .github/workflows/deploy-pages.yml এবং দৃশ্যমান কপির সম্পূর্ণ YAML content বসিয়ে Commit করুন।\n\nতারপর GitHub > Actions-এ Deploy Game PWA workflow চালু হয়েছে কি না দেখুন। Settings > Pages-এ Source হিসেবে GitHub Actions নির্বাচন করুন।'}
@@ -650,7 +735,7 @@ function bytesToBase64(bytes){
  for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+chunk,bytes.length)));
  return btoa(binary);
 }
-const PUBLISHER_REQUIRED_FILES=['index.html','manifest.webmanifest','sw.js','icons/icon-192.png','icons/icon-512.png','README-BN.txt'];
+const PUBLISHER_REQUIRED_FILES=['index.html','manifest.webmanifest','sw.js','icons/icon-192.png','icons/icon-512.png','README-BN.txt','game-info.json'];
 const PUBLISHER_BACKEND_URL='https://aether-mine-pwa-publisher.fx-fackgamer.workers.dev';
 const GOOGLE_OAUTH_CLIENT_ID='581532617295-nmhme9adg16mpl6213aa3mr0ha9i91ne.apps.googleusercontent.com';
 function publisherApiUrl(){return PUBLISHER_BACKEND_URL;}
