@@ -640,7 +640,28 @@ function makeGamePwaHtml(game, item){
  <script>
  (function(){
   var info=${JSON.stringify(info)},drawer=document.getElementById('am-drawer'),dim=document.getElementById('am-dim'),edge=document.getElementById('am-edge'),launch=document.getElementById('am-launch'),exitBox=document.getElementById('am-exit');
-  var localFrame=document.getElementById('localGame');if(localFrame)localFrame.srcdoc=${JSON.stringify(localHtml)};
+  var localFrame=document.getElementById('localGame');
+  function releaseInnerGameLoader(){
+   if(!localFrame)return;
+   try{
+    var d=localFrame.contentDocument;if(!d)return;
+    var loading=d.querySelector('#loading,#loader,#loadingScreen,#loading-screen,.loading-screen,.loading-overlay,.splash-screen');
+    if(!loading)return;
+    var err=d.querySelector('#err,#error,#errorMessage,.error-message');
+    var message=err&&err.textContent?err.textContent.trim():'';
+    if(!message&&d.querySelector('canvas')&&d.querySelector('script[src*="three"]')&&!(d.defaultView&&d.defaultView.THREE))message='Three.js লোড হয়নি। Internet connection পরীক্ষা করে Retry চাপুন।';
+    if(message){
+     loading.innerHTML='<div style="max-width:340px;padding:24px;text-align:center;color:#fff;font:14px system-ui;background:#102b45;border:1px solid #426783;border-radius:16px"><b style="font-size:18px">Game could not start</b><p style="line-height:1.5"></p><button onclick="location.reload()" style="padding:11px 18px;border:0;border-radius:9px;background:#168bd2;color:white;font-weight:700">Retry</button></div>';
+     var p=loading.querySelector('p');if(p)p.textContent=message;
+     loading.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#123d63 0,#07182b 58%,#030b14 100%);';
+    }else{loading.style.setProperty('display','none','important');}
+   }catch(e){}
+  }
+  if(localFrame){
+   localFrame.srcdoc=${JSON.stringify(localHtml).replace(/<\/script/gi,'<\\/script')};
+   setTimeout(releaseInnerGameLoader,2000);
+   localFrame.addEventListener('load',function(){setTimeout(releaseInnerGameLoader,900)},{once:true});
+  }
   var title=document.getElementById('am-game-title');title.textContent=info.name;
   function open(){drawer.classList.add('open');dim.classList.add('open')}
   function close(){drawer.classList.remove('open');dim.classList.remove('open')}
