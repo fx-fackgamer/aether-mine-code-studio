@@ -8,7 +8,8 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_FILE_BYTES = 7 * 1024 * 1024;
 const ALLOWED_FILES = new Set([
   "index.html", "manifest.webmanifest", "sw.js",
-  "icons/icon-192.png", "icons/icon-512.png", "README-BN.txt"
+  "icons/icon-192.png", "icons/icon-512.png", "README-BN.txt",
+  "game-info.json"
 ]);
 
 function corsHeaders(request, env) {
@@ -84,7 +85,7 @@ async function publish(request, env, headers) {
   if (!validSlug(slug)) return json({ ok: false, error: "Invalid game slug." }, 400, headers);
   if (typeof name !== "string" || !name.trim() || name.length > 80) return json({ ok: false, error: "Game name is required (max 80 characters)." }, 400, headers);
   if (typeof description !== "string" || description.length > 240) return json({ ok: false, error: "Description is too long." }, 400, headers);
-  if (!Array.isArray(files) || files.length !== ALLOWED_FILES.size) return json({ ok: false, error: "PWA package must contain all six required files." }, 400, headers);
+  if (!Array.isArray(files) || (files.length !== 6 && files.length !== 7)) return json({ ok: false, error: "PWA package must contain the six required files and may include game-info.json." }, 400, headers);
   const seen = new Set(); let totalBytes = 0;
   for (const file of files) {
     if (!file || !ALLOWED_FILES.has(file.path) || seen.has(file.path)) return json({ ok: false, error: "Unexpected or duplicate package file." }, 400, headers);
