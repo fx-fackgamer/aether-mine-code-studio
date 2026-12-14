@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -23,10 +24,15 @@ import android.widget.TextView;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
+import android.widget.ScrollView;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.ViewGroup;
 
 import androidx.core.content.FileProvider;
@@ -44,6 +50,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private LinearLayout drawer;
     private View dim;
+    private View splashOverlay;
     private JSONObject gameInfo = new JSONObject();
     private boolean drawerOpen = false;
     private float downX, downY;
@@ -92,6 +99,9 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         gameView.setWebViewClient(new WebViewClient());
         gameView.setWebChromeClient(new WebChromeClient());
+        gameView.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void exit() { runOnUiThread(() -> confirmExit()); }
+        }, "AetherApp");
         root.addView(gameView, new FrameLayout.LayoutParams(-1, -1));
 
         buildDrawer();
@@ -111,13 +121,67 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         String remoteUrl = readRemoteGameUrl();
-        if (remoteUrl != null) {
-            String splash = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;width:100%;height:100%;background:radial-gradient(circle at 50% 35%,#123d63,#07182b 62%,#030b14);color:#fff;font-family:Arial,sans-serif}body{display:grid;place-content:center;text-align:center}.brand{font-size:36px;font-weight:900;letter-spacing:2px;text-shadow:0 0 22px #24a8e888}.studio{margin-top:8px;font-size:12px;color:#9bdcff;letter-spacing:4px}.sub{margin-top:16px;color:#b8cde1;font-size:11px}.bar{height:4px;width:150px;background:#244766;border-radius:8px;margin:18px auto;overflow:hidden}.bar:after{content:'';display:block;width:40%;height:100%;background:#48d7ff;animation:go 1s infinite}@keyframes go{to{transform:translateX(350%)}}</style></head><body><div><div class=\"brand\">AETHER MINE</div><div class=\"studio\">CODE STUDIO V3</div><div class=\"bar\"></div><div class=\"sub\">GAME LOADING</div></div></body></html>";
-            gameView.loadDataWithBaseURL("file:///android_asset/", splash, "text/html", "UTF-8", null);
-            gameView.postDelayed(() -> gameView.loadUrl(remoteUrl), 650);
-        } else {
-            gameView.loadUrl("file:///android_asset/game/index.html");
-        }
+        if (remoteUrl != null) gameView.loadUrl(remoteUrl);
+        else gameView.loadUrl("file:///android_asset/game/index.html");
+        showSplashOverlay();
+    }
+
+    private void showSplashOverlay() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(20), dp(20), dp(20), dp(20));
+        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff123d63, 0xff07182b, 0xff030b14});
+        background.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        background.setGradientRadius(dp(650));
+        background.setGradientCenter(0.5f, 0.35f);
+        content.setBackground(background);
+
+        TextView brand = text("AETHER MINE", 30, Color.WHITE, true);
+        brand.setLetterSpacing(0.06f);
+        brand.setShadowLayer(dp(18), 0, 0, 0x8824a8e8);
+        brand.setGravity(Gravity.CENTER);
+        content.addView(brand);
+        TextView studio = text("CODE STUDIO V3", 12, 0xff9bdcff, false);
+        studio.setLetterSpacing(0.32f);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.topMargin = dp(12);
+        content.addView(studio, sp);
+
+        View track = new View(this);
+        GradientDrawable trackBg = bg(0xff244766, 8);
+        track.setBackground(trackBg);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(150), dp(4));
+        tp.topMargin = dp(26);
+        tp.bottomMargin = dp(12);
+        content.addView(track, tp);
+        TextView caption = text("GAME LOADING...", 11, 0xffb8cde1, false);
+        content.addView(caption);
+
+        splashOverlay = new FrameLayout(this);
+        ((FrameLayout) splashOverlay).addView(content, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(splashOverlay, new FrameLayout.LayoutParams(-1, -1));
+        splashOverlay.setClickable(true);
+        splashOverlay.postDelayed(() -> {
+            if (splashOverlay != null) {
+                root.removeView(splashOverlay);
+                splashOverlay = null;
+            }
+        }, 2000);
+    }
+
+    private void confirmExit() {
+        if (drawerOpen) closeDrawer();
+        new AlertDialog.Builder(this)
+                .setMessage("Do you really want to Exit application")
+                .setPositiveButton("Yes", (dialog, which) -> {
+                    if (gameView != null) gameView.stopLoading();
+                    finishAndRemoveTask();
+                })
+                .setNegativeButton("No", (dialog, which) -> dialog.dismiss())
+                .setCancelable(true)
+                .show();
     }
 
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
@@ -173,7 +237,7 @@ public class MainActivity extends Activity {
         addAction("↗", "Share", this::shareApk);
         addAction("ⓘ", "About", this::showAbout);
         addAction("＋", "Create a New", () -> openWebsite(false));
-        addAction("×", "Exit", () -> openWebsite(true));
+        addAction("×", "Exit", this::confirmExit);
     }
 
     private void addAction(String symbol, String label, Runnable action) {
@@ -238,13 +302,25 @@ public class MainActivity extends Activity {
         TextView body = text(content.toString(), 14, 0xffedf7ff, false);
         body.setText(content);
         body.setMovementMethod(LinkMovementMethod.getInstance());
-        body.setPadding(dp(20), dp(12), dp(20), dp(8));
-        new AlertDialog.Builder(this).setTitle(info("name", "Game")).setView(body)
-                .setPositiveButton("Close", null).show();
+        body.setTextSize(15);
+        body.setLineSpacing(dp(5), 1.0f);
+        body.setPadding(dp(18), dp(14), dp(18), dp(14));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(info("name", "Game")).setView(scroll)
+                .setPositiveButton("Close", null).create();
+        dialog.setOnShowListener(v -> {
+            if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0xff102b49));
+        });
+        dialog.show();
     }
 
     private void appendAboutLine(SpannableStringBuilder out, String label, String value, String link) {
+        int labelStart = out.length();
         out.append(label).append(": ");
+        out.setSpan(new StyleSpan(Typeface.BOLD), labelStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        out.setSpan(new ForegroundColorSpan(0xff8edfff), labelStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int start = out.length();
         out.append(value).append("\n\n");
         if (link != null && !link.trim().isEmpty() && !value.equals("—")) {
@@ -266,7 +342,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (drawerOpen) { closeDrawer(); return; }
-        if (gameView != null && gameView.canGoBack()) gameView.goBack(); else openWebsite(true);
+        confirmExit();
     }
 
     @Override protected void onDestroy() {
