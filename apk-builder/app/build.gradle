@@ -1,8 +1,17 @@
 plugins { id 'com.android.application' }
 
+// AETHER MINE: release signing is read only from the GitHub Actions environment.
+// Never put keystore files, passwords, or private keys in this repository.
+def releaseKeystorePath = System.getenv('AETHER_RELEASE_KEYSTORE_PATH')
+def releaseStorePassword = System.getenv('AETHER_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('AETHER_RELEASE_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('AETHER_RELEASE_KEY_PASSWORD')
+def hasReleaseSigning = [releaseKeystorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace 'com.aethermine.game'
     compileSdk 35
+
     defaultConfig {
         applicationId 'com.aethermine.game'
         minSdk 23
@@ -10,8 +19,26 @@ android {
         versionCode 1
         versionName '1.0'
     }
-}
 
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // The workflow checks the secrets before invoking this task.
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+}
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
