@@ -51,6 +51,17 @@ jobs:
           mkdir -p "$ASSET_DIR" "$RESOURCE_DIR/drawable-nodpi" "$RESOURCE_DIR/values"
           cp -R "$GAME_DIR/." "$ASSET_DIR/"
           cp "$GAME_DIR/icons/icon-512.png" "$RESOURCE_DIR/drawable-nodpi/ic_launcher.png"
+          if [[ -s "$GAME_DIR/game-info.json" ]]; then
+            cp "$GAME_DIR/game-info.json" apk-builder/app/src/main/assets/game-info.json
+          else
+            python3 - "$GAME_DIR/manifest.webmanifest" <<'PYINFO'
+          import json,sys
+          from pathlib import Path
+          manifest=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+          info={"name":manifest.get("name","Game"),"description":manifest.get("description",""),"developerEmail":"","savedAt":"","publishedUrl":"","website":"https://fx-fackgamer.github.io/aether-mine-code-studio/"}
+          Path("apk-builder/app/src/main/assets/game-info.json").write_text(json.dumps(info,ensure_ascii=False),encoding="utf-8")
+          PYINFO
+          fi
           # URL-based PWA wrappers use iframe#remoteGame. For APKs, extract
           # its HTTPS source so Android WebView opens it directly; this avoids
           # sites that block iframe embedding with X-Frame-Options/CSP.
