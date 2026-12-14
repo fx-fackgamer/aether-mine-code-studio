@@ -97,7 +97,12 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
-        gameView.setWebViewClient(new WebViewClient());
+        gameView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                releaseWebGameLoading();
+            }
+        });
         gameView.setWebChromeClient(new WebChromeClient());
         gameView.addJavascriptInterface(new Object() {
             @JavascriptInterface public void exit() { runOnUiThread(() -> confirmExit()); }
@@ -124,6 +129,21 @@ public class MainActivity extends Activity {
         if (remoteUrl != null) gameView.loadUrl(remoteUrl);
         else gameView.loadUrl("file:///android_asset/game/index.html");
         showSplashOverlay();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::releaseWebGameLoading, 2000);
+    }
+
+    private void releaseWebGameLoading() {
+        if (gameView == null) return;
+        String js = "(function(){"
+            + "function clean(w){try{var d=w.document;if(!d)return;"
+            + "var l=d.querySelector('#loading,#loader,#loadingScreen,#loading-screen,.loading-screen,.loading-overlay,.splash-screen');"
+            + "if(l){var e=d.querySelector('#err,#error,#errorMessage,.error-message');var m=e&&e.textContent?e.textContent.trim():'';if(!m&&d.querySelector('canvas')&&d.querySelector('script[src*=\"three\"]')&&!(w.THREE))m='Three.js লোড হয়নি। Internet connection পরীক্ষা করে Retry চাপুন.';"
+            + "if(m){l.innerHTML='<div style=\\\"max-width:340px;padding:24px;text-align:center;color:#fff;font:14px system-ui;background:#102b45;border:1px solid #426783;border-radius:16px\\\"><b style=\\\"font-size:18px\\\">Game could not start</b><p></p><button onclick=\\\"location.reload()\\\" style=\\\"padding:11px 18px;border:0;border-radius:9px;background:#168bd2;color:white;font-weight:700\\\">Retry</button></div>';"
+            + "var p=l.querySelector('p');if(p)p.textContent=m;l.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#123d63 0,#07182b 58%,#030b14 100%)';"
+            + "}else l.style.setProperty('display','none','important');}"
+            + "var fs=d.querySelectorAll('iframe');for(var i=0;i<fs.length;i++){try{if(fs[i].contentWindow)clean(fs[i].contentWindow)}catch(x){}}"
+            + "}catch(x){}}clean(window);})();";
+        gameView.evaluateJavascript(js, null);
     }
 
     private void showSplashOverlay() {
