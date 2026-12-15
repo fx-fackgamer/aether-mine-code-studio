@@ -14,21 +14,17 @@ concurrency:
 
 jobs:
   build:
-    name: Build signed Android APK
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout published game and builder
         uses: actions/checkout@v4
 
-      - name: Validate build request, package, and release-signing secrets
+      - name: Validate build request and game package
         env:
           GAME_SLUG: ${{ github.event.client_payload.slug }}
           BUILD_ID: ${{ github.event.client_payload.build_id }}
           GAME_NAME: ${{ github.event.client_payload.name }}
-          KEYSTORE_BASE64: ${{ secrets.AETHER_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.AETHER_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.AETHER_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.AETHER_RELEASE_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -39,12 +35,6 @@ jobs:
           GAME_DIR="games/$GAME_SLUG"
           for FILE in index.html manifest.webmanifest sw.js icons/icon-192.png icons/icon-512.png README-BN.txt; do
             test -s "$GAME_DIR/$FILE" || { echo "::error::Required game file missing: $GAME_DIR/$FILE"; exit 1; }
-          done
-          for VALUE in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [[ -z "${!VALUE:-}" ]]; then
-              echo "::error::Missing GitHub Actions secret for release signing: $VALUE. See the AETHER MINE release-signing setup guide."
-              exit 1
-            fi
           done
 
       - name: Prepare Android WebView project
@@ -74,28 +64,36 @@ jobs:
           Path("apk-builder/app/src/main/assets/game-info.json").write_text(json.dumps(info,ensure_ascii=False),encoding="utf-8")
           PYINFO
           fi
+
           python3 - <<'PYCODE'
           from html.parser import HTMLParser
           from pathlib import Path
           from urllib.parse import urlparse
-          import os
+
           class RemoteGameParser(HTMLParser):
               def __init__(self):
-                  super().__init__(convert_charrefs=True); self.url=''
+                  super().__init__(convert_charrefs=True)
+                  self.url = ''
               def handle_starttag(self, tag, attrs):
-                  if tag.lower() == 'iframe':
-                      a=dict(attrs)
-                      if a.get('id') == 'remoteGame': self.url=a.get('src','').strip()
-          html=Path('games')/os.environ['GAME_SLUG']/'index.html'
-          parser=RemoteGameParser(); parser.feed(html.read_text(encoding='utf-8'))
+                  if tag.lower() != 'iframe':
+                      return
+                  a = dict(attrs)
+                  if a.get('id') == 'remoteGame':
+                      self.url = a.get('src', '').strip()
+
+          html = Path('games') / __import__('os').environ['GAME_SLUG'] / 'index.html'
+          parser = RemoteGameParser()
+          parser.feed(html.read_text(encoding='utf-8'))
           if parser.url:
-              parsed=urlparse(parser.url)
-              if parsed.scheme!='https' or not parsed.netloc: raise SystemExit('URL game iframe must use a valid HTTPS URL.')
-              Path('apk-builder/app/src/main/assets/remote-game-url.txt').write_text(parser.url,encoding='utf-8')
+              parsed = urlparse(parser.url)
+              if parsed.scheme != 'https' or not parsed.netloc:
+                  raise SystemExit('URL game iframe must use a valid HTTPS URL.')
+              Path('apk-builder/app/src/main/assets/remote-game-url.txt').write_text(parser.url, encoding='utf-8')
               print('URL game detected: APK will load remote URL directly in Android WebView.')
           else:
               print('Code game detected: APK will load bundled local game files.')
           PYCODE
+
           python3 - <<'PYCODE'
           import os, xml.sax.saxutils as xml
           name=os.environ['GAME_NAME']
@@ -103,12 +101,16 @@ jobs:
           content='<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">'+xml.escape(name)+'</string>\n</resources>\n'
           open('apk-builder/app/src/main/res/values/strings.xml','w',encoding='utf-8').write(content)
           PYCODE
+
           python3 - <<'PYCODE'
           import hashlib, os
-          slug=os.environ['GAME_SLUG']; path='apk-builder/app/build.gradle'
-          safe=slug.replace('-',''); suffix=hashlib.sha256(slug.encode()).hexdigest()[:8]
+          slug=os.environ['GAME_SLUG']
+          path='apk-builder/app/build.gradle'
+          safe=slug.replace('-','')
+          suffix=hashlib.sha256(slug.encode()).hexdigest()[:8]
           app_id=f'com.aethermine.games.g{safe}{suffix}'
-          text=open(path,encoding='utf-8').read(); old="applicationId 'com.aethermine.game'"
+          text=open(path,encoding='utf-8').read()
+          old="applicationId 'com.aethermine.game'"
           if text.count(old)!=1: raise SystemExit('Expected applicationId declaration was not found exactly once.')
           open(path,'w',encoding='utf-8').write(text.replace(old,f"applicationId '{app_id}'"))
           print('Application ID:',app_id)
@@ -136,50 +138,31 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Configure protected release signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.AETHER_RELEASE_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.AETHER_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.AETHER_RELEASE_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.AETHER_RELEASE_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/aether-signing"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aether-signing/aether-release.jks"
-          test -s "$RUNNER_TEMP/aether-signing/aether-release.jks"
-          echo "AETHER_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/aether-signing/aether-release.jks" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-
       - name: Verify Android build configuration
         shell: bash
         run: |
           set -euo pipefail
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
-          test -s "$AETHER_RELEASE_KEYSTORE_PATH"
           grep -q "compileSdk 35" apk-builder/app/build.gradle
 
-      - name: Build signed Release APK
+      - name: Build Android APK
         working-directory: apk-builder
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon assembleRelease
-          test -s app/build/outputs/apk/release/app-release.apk
+          gradle --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Verify APK signature and prepare artifact
+      - name: Prepare APK artifact
         shell: bash
         run: |
           set -euo pipefail
-          APK="apk-builder/app/build/outputs/apk/release/app-release.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          cp "$APK" aether-game.apk
+          cp apk-builder/app/build/outputs/apk/debug/app-debug.apk aether-game.apk
+          test -s aether-game.apk
           sha256sum aether-game.apk
 
-      - name: Publish signed APK release asset
+      - name: Publish APK release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.event.client_payload.build_id }}
@@ -188,7 +171,7 @@ jobs:
             AETHER_STATUS=READY
             Game: ${{ github.event.client_payload.name }}
             Build ID: ${{ github.event.client_payload.build_id }}
-            Signed Release APK built by GitHub Actions using the configured AETHER MINE publisher key.
+            This APK was built by GitHub Actions.
           files: aether-game.apk
           fail_on_unmatched_files: true
           overwrite_files: true
@@ -210,7 +193,7 @@ jobs:
             AETHER_STATUS=FAILED
             Game: ${{ github.event.client_payload.name }}
             Build ID: ${{ github.event.client_payload.build_id }}
-            Open GitHub Actions logs for details. Check that all four AETHER_RELEASE_* signing secrets are configured.
+            Open GitHub Actions logs for details.
           fail_on_unmatched_files: false
           overwrite_files: true
         env:
