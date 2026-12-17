@@ -196,7 +196,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 
 #accountPage{position:fixed;inset:0;z-index:55;overflow:auto;background:linear-gradient(155deg,#07182b,#123858);color:#edf5ff;padding:18px 12px 30px}
-.account-wrap{max-width:560px;margin:0 auto}.account-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.account-head h2{font-size:18px;flex:1;margin:0}.account-card{padding:15px;margin:10px 0;border:1px solid #315675;border-radius:13px;background:#102b49;box-shadow:0 6px 18px #0003}.account-card h3{font-size:14px;margin:0 0 10px}.account-list{display:grid;gap:7px}.account-entry{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #315675;border-radius:9px;background:#0a2037}.account-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1c5278;font-weight:900;overflow:hidden}.account-avatar img{width:100%;height:100%;object-fit:cover}.account-entry-info{flex:1;min-width:0}.account-entry-info b{display:block;font-size:12px}.account-entry-info small{font-size:10px;color:#a9bfd4;overflow-wrap:anywhere}.account-state{font-size:11px;color:#b9cee1;line-height:1.5}.account-google{display:flex;justify-content:center;margin:10px 0}.account-note{font-size:10px;line-height:1.5;color:#a9bfd4}
+.account-wrap{max-width:560px;margin:0 auto}.account-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.account-head h2{font-size:18px;flex:1;margin:0}.account-card{padding:15px;margin:10px 0;border:1px solid #315675;border-radius:13px;background:#102b49;box-shadow:0 6px 18px #0003}.account-card h3{font-size:14px;margin:0 0 10px}.account-list{display:grid;gap:7px}.account-entry{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #315675;border-radius:9px;background:#0a2037}.account-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1c5278;font-weight:900;overflow:hidden}.account-avatar img{width:100%;height:100%;object-fit:cover}.account-entry-info{flex:1;min-width:0}.account-entry-info b{display:block;font-size:12px}.account-entry-info small{font-size:10px;color:#a9bfd4;overflow-wrap:anywhere}.account-state{font-size:11px;color:#b9cee1;line-height:1.5}.account-google{display:flex;justify-content:center;margin:10px 0}.account-note{font-size:10px;line-height:1.5;color:#a9bfd4}.account-legacy{display:none!important}#accountPage{padding:16px;background:#07182b;color:#f5f9ff;min-height:100dvh}#amAccountList .account-entry{min-height:58px}#amAccountList details{position:relative}#amAccountList summary{list-style:none;cursor:pointer;padding:7px 11px;border-radius:8px;background:#244764;font-weight:900}#amAccountList summary::-webkit-details-marker{display:none}#amAccountList details .am-menu-actions{position:absolute;right:0;top:38px;z-index:8;min-width:112px;padding:7px;background:#102b49;border:1px solid #315675;border-radius:9px;box-shadow:0 8px 22px #0008;display:grid;gap:6px}#amAccountList details .am-menu-actions button{width:100%}
 </style>
 </head>
 <body>
@@ -220,7 +220,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <button class="home-option" id="openEditor">1. Code Editor</button>
   <button class="home-option" id="startGame">2. Start Game</button>
   <button class="home-option" id="openAetherPlay" hidden>3. AETHER PLAY</button>
-  <button class="home-option" id="openAccountPage" hidden>Account</button>
+  <button class="home-option" id="openAccountPage">3. Account</button>
   <button class="home-option" id="installApp" hidden>＋ Install App</button>
   <div class="home-sub" id="installHint" aria-live="polite">ওয়েবসাইটে ব্যবহার করুন · ইনস্টল করতে চাইলে Install App চাপুন</div>
 </main>
@@ -322,9 +322,58 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div id="previewState" role="status" aria-live="polite">Preview প্রস্তুত হচ্ছে…</div>
   <iframe id="previewFrame" title="Code preview" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking"></iframe>
 </section>
-<section id="accountPage" class="hidden" aria-label="AETHER MINE Account Page" style="display:none!important">
+<section id="accountPage" class="hidden" aria-label="AETHER MINE Account Page" >
  <div class="account-wrap">
   <div class="account-head"><button class="vbtn soft" id="accountBack">← Home</button><h2>AETHER MINE ACCOUNT</h2></div>
+  <div class="account-card">
+   <h3>Account</h3>
+   <div class="btnrow">
+    <button class="vbtn blue grow" id="amCreateTab">Create a New</button>
+    <button class="vbtn soft grow" id="amShowTab">Show Account</button>
+   </div>
+  </div>
+  <div id="amCreatePanel" class="account-card">
+   <h3>Create a New Account</h3>
+   <label class="small-label" for="amAccountName">Account Name</label>
+   <input class="dark-input" id="amAccountName" maxlength="50" placeholder="Account Name" autocomplete="nickname">
+   <label class="small-label" for="amGmail">Gmail / Email</label>
+   <input class="dark-input" id="amGmail" type="email" maxlength="254" placeholder="name@gmail.com" autocomplete="email">
+   <label class="small-label" for="amPassword">Password (১০–১২৮ অক্ষর)</label>
+   <input class="dark-input" id="amPassword" type="password" maxlength="128" placeholder="Create Password" autocomplete="new-password">
+   <button class="vbtn blue full" id="amCreateSubmit" style="margin-top:12px">CREATE ACCOUNT</button>
+   <div id="amCreateStatus" class="account-state" aria-live="polite" style="margin-top:9px"></div>
+   <p class="account-note">Password কখনো Account List-এ সংরক্ষণ বা প্রদর্শন করা হবে না। একই Gmail দিয়ে আলাদা Password-এর একাধিক Account করা যাবে। Publisher Login চালু করতে Gmail Verification আবশ্যক।</p>
+  </div>
+  <div id="amShowPanel" class="account-card" hidden>
+   <h3>Show Account</h3>
+   <div id="amAccountList" class="account-list">এই ডিভাইসে এখনো কোনো Account তৈরি করা হয়নি।</div>
+  </div>
+  <div id="amAccountMenu" class="game-about hidden" role="dialog" aria-modal="true">
+   <div class="game-about-card">
+    <h3 id="amMenuTitle">Account</h3>
+    <button class="vbtn blue full" id="amMenuLogin">Log in</button>
+    <button class="vbtn soft full" id="amMenuEdit" style="margin-top:8px">Edit</button>
+    <button class="vbtn red full" id="amMenuClose" style="margin-top:8px">Close</button>
+   </div>
+  </div>
+  <div id="amEditModal" class="game-about hidden" role="dialog" aria-modal="true">
+   <div class="game-about-card">
+    <h3>Edit Account</h3>
+    <label class="small-label" for="amOldPassword">Previous Password</label>
+    <input class="dark-input" id="amOldPassword" type="password" autocomplete="current-password">
+    <button class="vbtn blue full" id="amVerifyOld" style="margin-top:9px">Continue</button>
+    <div id="amEditFields" hidden>
+     <label class="small-label" for="amNewName">New Account Name</label>
+     <input class="dark-input" id="amNewName" maxlength="50">
+     <label class="small-label" for="amNewPassword">New Password</label>
+     <input class="dark-input" id="amNewPassword" type="password" maxlength="128" autocomplete="new-password">
+     <button class="vbtn green full" id="amSaveEdit" style="margin-top:9px">Save Changes</button>
+    </div>
+    <button class="vbtn soft full" id="amCancelEdit" style="margin-top:9px">Cancel</button>
+    <div id="amEditStatus" class="account-state" aria-live="polite"></div>
+   </div>
+  </div>
+  <div class="account-legacy">
   <div class="account-card"><h3>Account Profile</h3><div id="accountProfile" class="account-state">Login করা হয়নি।</div><div class="btnrow" style="margin-top:9px"><button class="vbtn soft" id="accountPhotoPick">Profile Photo Upload</button><input id="accountPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="vbtn soft" id="accountEditName">Edit Account Name</button></div><div class="btnrow" style="margin-top:10px"><button class="vbtn red" id="accountLogout">Logout</button><button class="vbtn soft" id="accountRefresh">Refresh Profile</button></div></div>
   <div class="account-card"><h3>আগে ব্যবহৃত Account List</h3><div id="accountList" class="account-list"><div class="account-state">এখনও কোনো Account সংরক্ষিত নেই।</div></div><p class="account-note">এখানে শুধু Account-এর পরিচিতি দেখানো হয়। Account ব্যবহার করতে হলে Password অথবা Google Sign-In দিয়ে পুনরায় Login করতে হবে।</p></div>
   <div class="account-card"><h3>Create Account · Email + Password</h3>
@@ -341,7 +390,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="account-card"><h3>Google Sign-In</h3><p class="account-note">Google দিয়ে Login করলে প্রথমবার Email অনুযায়ী Account তৈরি হতে পারে।</p><button class="vbtn soft full" id="accountGoogleLoad">Load Google Sign-In</button><div id="accountGoogleMount" class="account-google"></div></div>
   <div class="account-card"><h3>Existing Account Login</h3><label class="small-label" for="accountLoginIdentity">Email / Username</label><input class="dark-input" id="accountLoginIdentity" placeholder="Email অথবা Username" autocomplete="username"><label class="small-label" for="accountLoginPassword">Password</label><input class="dark-input" id="accountLoginPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="vbtn blue full" id="accountLoginSubmit" style="margin-top:9px">Login</button><div id="accountLoginStatus" class="account-state" style="margin-top:8px"></div></div>
  </div>
-</section>
+  </div>\n</section>
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="gameLibrary" class="hidden">
  <div class="game-library-head"><button class="vbtn soft" id="gameLibraryHome">← Home</button><h2>START GAME</h2><button class="vbtn soft" id="refreshGames">↻</button></div>
@@ -768,18 +817,18 @@ const PUBLISHER_REQUIRED_FILES=['index.html','manifest.webmanifest','sw.js','ico
 const PUBLISHER_BACKEND_URL='https://aether-mine-pwa-publisher.fx-fackgamer.workers.dev';
 const GOOGLE_OAUTH_CLIENT_ID='581532617295-nmhme9adg16mpl6213aa3mr0ha9i91ne.apps.googleusercontent.com';
 function publisherApiUrl(){return PUBLISHER_BACKEND_URL;}
-function setPublisherAccount(user){publisherCurrentUser=user||null;const box=$('publisherAccountState');if(user){box.textContent='Signed in: '+(user.displayName||user.username||user.email)+' · '+(user.emailVerified?'Verified':'Not verified');box.style.color=user.emailVerified?'#9de6c5':'#f0c36d';}else{box.textContent='Publisher authorization: PWA publish ও APK build-এর জন্য verified publisher session প্রয়োজন।';box.style.color='#b8cde1';}}
+function setPublisherAccount(user){publisherCurrentUser=user||null;const box=$('publisherAccountState');if(user){box.textContent='Login: '+(user.displayName||user.username||user.email)+' · '+(user.emailVerified?'Verified':'Not verified');box.style.color=user.emailVerified?'#9de6c5':'#f0c36d';}else{box.textContent='Publisher authorization: PWA publish ও APK build-এর জন্য verified publisher session প্রয়োজন।';box.style.color='#b8cde1';}}
 function savePublisherSession(data){if(!data||!data.token)throw Error('Server session token দেয়নি।');publisherSessionToken=data.token;try{sessionStorage.setItem('aether_publisher_session',publisherSessionToken);}catch(e){throw Error('Browser session token সংরক্ষণ করতে পারছে না।');}setPublisherAccount(data.user||null);if(data.user)rememberAccount(data.user);}
 async function publisherAuthRequest(path,body,token){const base=publisherApiUrl();const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;const response=await fetch(new URL(path,base+'/').toString(),{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||('Account request failed ('+response.status+')'));return result;}
 async function refreshPublisherSession(){if(!publisherSessionToken){setPublisherAccount(null);return false;}try{const result=await publisherAuthRequest('/auth/me',null,publisherSessionToken);setPublisherAccount(result.user);rememberAccount(result.user);return true;}catch(e){publisherSessionToken='';try{sessionStorage.removeItem('aether_publisher_session');}catch(_){}setPublisherAccount(null);return false;}}
-async function publisherLogin(){const identity=$('installerAuthIdentity').value.trim(),password=$('installerAuthPassword').value;if(!identity||!password)throw Error('Username/Email ও Password লিখুন।');const result=await publisherAuthRequest('/auth/login',{identity,password});savePublisherSession(result);$('installerAuthPassword').value='';toast('Account Login সফল হয়েছে');}
+async function publisherLogin(){const identity=$('installerAuthIdentity').value.trim(),password=$('installerAuthPassword').value;if(!identity||!password)throw Error('Username/Email ও Password লিখুন।');let result;try{result=await publisherAuthRequest('/auth/local-login',{identity,password});}catch(localError){result=await publisherAuthRequest('/auth/login',{identity,password});}savePublisherSession(result);$('installerAuthPassword').value='';toast('Account Login সফল হয়েছে');}
 async function publisherLogout(){try{if(publisherSessionToken)await publisherAuthRequest('/auth/logout',{},publisherSessionToken);}catch(e){}aetherPlayIsOwner=false;publisherSessionToken='';try{sessionStorage.removeItem('aether_publisher_session');}catch(e){}setPublisherAccount(null);toast('Logout সম্পন্ন হয়েছে');}
 async function loadGoogleSignIn(targetId='googleSignInMount'){const clientId=GOOGLE_OAUTH_CLIENT_ID;if(!window.google?.accounts?.id){await new Promise((resolve,reject)=>{const existing=document.querySelector('script[data-google-identity]');if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.dataset.googleIdentity='1';script.onload=resolve;script.onerror=()=>reject(Error('Google Sign-In library load হয়নি।'));document.head.appendChild(script);});}if(!window.google?.accounts?.id)throw Error('Google Sign-In চালু করা যায়নি।');const mount=$(targetId);mount.innerHTML='';google.accounts.id.initialize({client_id:clientId,callback:async response=>{try{const result=await publisherAuthRequest('/auth/google',{credential:response.credential});savePublisherSession(result);rememberAccount(result.user);renderAccountPage();toast('Google Sign-In সফল হয়েছে');}catch(e){toast('Google Sign-In হয়নি: '+e.message);}}});google.accounts.id.renderButton(mount,{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',width:260});}
 function getSavedAccounts(){try{return JSON.parse(localStorage.getItem('aether_account_list')||'[]').filter(x=>x&&x.email);}catch(e){return[];}}
 function rememberAccount(user){if(!user||!user.email)return;const list=getSavedAccounts().filter(x=>x.email.toLowerCase()!==user.email.toLowerCase());list.unshift({email:user.email,username:user.username||'',displayName:user.displayName||user.username||user.email,avatarUrl:user.avatarUrl||null});try{localStorage.setItem('aether_account_list',JSON.stringify(list.slice(0,8)));}catch(e){}}
 function renderAccountList(){const root=$('accountList'),list=getSavedAccounts();root.innerHTML='';if(!list.length){root.textContent='এখনও কোনো Account সংরক্ষিত নেই।';return;}list.forEach(item=>{const row=document.createElement('div');row.className='account-entry';const avatar=document.createElement('div');avatar.className='account-avatar';if(item.avatarUrl){const img=document.createElement('img');img.src=item.avatarUrl;img.alt='';avatar.appendChild(img);}else avatar.textContent=(item.displayName||'A').slice(0,1).toUpperCase();const info=document.createElement('div');info.className='account-entry-info';const name=document.createElement('b');name.textContent=item.displayName;const email=document.createElement('small');email.textContent=item.email;info.append(name,email);const use=document.createElement('button');use.className='vbtn soft';use.textContent='Use';use.addEventListener('click',()=>{$('accountLoginIdentity').value=item.email;$('accountLoginPassword').focus();$('accountLoginStatus').textContent='এই Account-এ Login করতে Password দিন অথবা Google Sign-In ব্যবহার করুন।';});row.append(avatar,info,use);root.appendChild(row);});}
 function renderAccountPage(){renderAccountList();const root=$('accountProfile');if(!publisherCurrentUser){root.textContent='Login করা হয়নি। Create Account, Google Sign-In অথবা Existing Account Login ব্যবহার করো।';return;}const u=publisherCurrentUser;root.innerHTML='';if(u.avatarUrl){const avatar=document.createElement('img');avatar.src=u.avatarUrl;avatar.alt='Profile Photo';avatar.style.cssText='width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;margin-bottom:9px';root.appendChild(avatar);}const name=document.createElement('b');name.textContent=u.displayName||u.username||u.email;const details=document.createElement('div');details.className='account-state';details.textContent=u.email+' · '+(u.emailVerified?'Email Verified':'Email Not Verified');const role=document.createElement('div');role.className='account-state';role.textContent='Account: '+(u.role||'user');root.append(name,details,role);}
-function openAccountPage(){show('home');$('accountPage').classList.remove('hidden');renderAccountPage();}
+function openAccountPage(){amOpenAccountPage();}
 async function createAetherAccount(){const displayName=$('accountCreateName').value.trim(),email=$('accountCreateEmail').value.trim().toLowerCase(),password=$('accountCreatePassword').value;if(!displayName||!email||!password)throw Error('Account Name, Email ও Password পূরণ করো।');if(displayName.length>50)throw Error('Account Name সর্বোচ্চ ৫০ অক্ষর।');const result=await publisherAuthRequest('/auth/register',{displayName,email,password});$('accountCreatePassword').value='';$('accountCreateStatus').textContent=result.message||'Verification email পাঠানো হয়েছে।';$('accountVerifyStatus').textContent='ইমেইল খুলে Verification Link চাপো।';toast('Account তৈরি হয়েছে। Email Verify করো।');}
 async function verifyAetherAccount(){const token=$('accountVerifyToken').value.trim();if(!token)throw Error('Verification Token প্রয়োজন।');const result=await publisherAuthRequest('/auth/verify-email',{token});savePublisherSession(result);rememberAccount(result.user);$('accountVerifyStatus').textContent='Email Verification সফল হয়েছে।';$('accountVerifyToken').value='';renderAccountPage();toast('Email Verified · Login সফল');}
 async function loginAetherAccount(){const identity=$('accountLoginIdentity').value.trim(),password=$('accountLoginPassword').value;if(!identity||!password)throw Error('Email/Username ও Password লিখুন।');const result=await publisherAuthRequest('/auth/login',{identity,password});savePublisherSession(result);rememberAccount(result.user);$('accountLoginPassword').value='';$('accountLoginStatus').textContent='Login সফল হয়েছে।';renderAccountPage();toast('Account Login সফল');}
@@ -1103,6 +1152,30 @@ function openAetherPlayGame(game){gameRunnerReturn='play';showSplash('GAME LOADI
 function showAetherPlay(){$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('gameLibrary').classList.add('hidden');$('aetherPlay').classList.remove('hidden');loadAetherPlayGames();}
 async function showAetherPlayReports(){try{const r=await aetherPlayApi('/aether-play/reports');if(!r.reports.length){alert('এখনো কোনো Report আসেনি।');return;}for(const x of r.reports){const label=`${x.account_name||'Account'} · ${x.game_name} (${x.slug})\n${x.created_at}\n\n${x.message}\n\nStatus: ${x.status}`;if(confirm(label+'\n\nএই Report-এর Reply দিতে OK চাপুন।')){const message=prompt('Owner Reply লিখুন (সর্বোচ্চ 1500 অক্ষর):');if(message&&message.trim())await aetherPlayApi('/aether-play/reply',{reportId:x.id,message:message.trim()});}}toast('Report Inbox আপডেট হয়েছে।');}catch(e){toast('Reports দেখা যায়নি: '+e.message);}}
 async function showAetherPlayMail(){try{if(!publisherSessionToken||!publisherCurrentUser||!publisherCurrentUser.emailVerified){toast('Mail দেখতে Account Login করুন।');openAccountPage();return;}const r=await aetherPlayApi('/aether-play/my-reports');if(!r.reports.length){alert('এখনো কোনো Report বা Reply নেই।');return;}const text=r.reports.map(x=>`${x.game_name} · ${x.created_at}\nতোমার মতামত: ${x.message}\n${x.reply?'👑 come from AETHER MINE\'S owner\n'+x.reply:'Owner-এর উত্তর এখনো আসেনি।'}`).join('\n\n----------------\n\n');alert(text.slice(0,12000));await aetherPlayApi('/aether-play/notifications/read',{});}catch(e){toast('Mail দেখা যায়নি: '+e.message);}}
+
+// AETHER MINE local multi-account UI (passwords are never stored on this device).
+let amSelectedAccount=null, amEditOldPassword='';
+function amGetLocalAccounts(){try{return JSON.parse(localStorage.getItem('aether_local_accounts_v1')||'[]').filter(x=>x&&x.email&&x.displayName);}catch(e){return[];}}
+function amSaveLocalAccount(u){const list=amGetLocalAccounts().filter(x=>x.id!==u.id);list.unshift({id:u.id,email:u.email,displayName:u.displayName||'Account'});try{localStorage.setItem('aether_local_accounts_v1',JSON.stringify(list.slice(0,30)));}catch(e){throw Error('এই ডিভাইসে Account List সংরক্ষণ করা যায়নি।');}}
+function amShowPanel(which){$('amCreatePanel').hidden=which!=='create';$('amShowPanel').hidden=which!=='show';$('amCreateTab').className='vbtn '+(which==='create'?'blue':'soft')+' grow';$('amShowTab').className='vbtn '+(which==='show'?'blue':'soft')+' grow';if(which==='show')amRenderLocalAccounts();}
+function amRenderLocalAccounts(){const root=$('amAccountList'),list=amGetLocalAccounts();root.innerHTML='';if(!list.length){root.textContent='এই ডিভাইসে এখনো কোনো Account তৈরি করা হয়নি।';return;}list.forEach(item=>{const row=document.createElement('div');row.className='account-entry';const avatar=document.createElement('div');avatar.className='account-avatar';avatar.textContent=(item.displayName||'A').slice(0,1).toUpperCase();const info=document.createElement('div');info.className='account-entry-info';const name=document.createElement('b');name.textContent=item.displayName;info.appendChild(name);const menu=document.createElement('details');const summary=document.createElement('summary');summary.textContent='⋮';const actions=document.createElement('div');actions.className='am-menu-actions';const login=document.createElement('button');login.className='vbtn blue';login.textContent='Log in';login.addEventListener('click',()=>{menu.open=false;amSelectedAccount=item;$('amMenuTitle').textContent=item.displayName;$('amAccountMenu').classList.remove('hidden');});const edit=document.createElement('button');edit.className='vbtn soft';edit.textContent='Edit';edit.addEventListener('click',()=>{menu.open=false;amSelectedAccount=item;amEditOldPassword='';$('amMenuTitle').textContent=item.displayName;$('amOldPassword').value='';$('amNewName').value=item.displayName;$('amNewPassword').value='';$('amEditFields').hidden=true;$('amEditStatus').textContent='আগের Password দিয়ে পরিচয় নিশ্চিত করো।';$('amEditModal').classList.remove('hidden');});actions.append(login,edit);menu.append(summary,actions);row.append(avatar,info,menu);root.appendChild(row);});}
+function amOpenAccountPage(){show('home');['home','workspace','previewScreen','gameLibrary','aetherPlay','gameInstaller'].forEach(id=>$(id)?.classList.add('hidden'));$('accountPage').classList.remove('hidden');amShowPanel('create');}
+async function amCreateAccount(){const displayName=$('amAccountName').value.trim(),email=$('amGmail').value.trim().toLowerCase(),password=$('amPassword').value;if(!displayName||!email||!password)throw Error('Account Name, Gmail এবং Password পূরণ করো।');const result=await publisherAuthRequest('/auth/local-create',{displayName,email,password});if(result.token)savePublisherSession(result);amSaveLocalAccount(result.user);$('amPassword').value='';$('amCreateStatus').textContent=result.verificationRequired?'Account তৈরি হয়েছে এবং Show Account-এ যোগ হয়েছে। Gmail-এ পাঠানো Verification Link খুলে Account সক্রিয় করো।':(result.created?'Account সফলভাবে তৈরি হয়েছে এবং Login সম্পন্ন হয়েছে।':'আগের Account-এ Login সফল হয়েছে।');amRenderLocalAccounts();toast(result.verificationRequired?'Account তৈরি হয়েছে। Gmail Verification প্রয়োজন।':(result.created?'Account তৈরি সফল হয়েছে।':'আগের Account-এ Login সফল হয়েছে।'));}
+async function amLoginSelected(){if(!amSelectedAccount)return;const password=prompt('এই Account-এর Password লিখুন:');if(password===null)return;const result=await publisherAuthRequest('/auth/local-login',{identity:amSelectedAccount.email,password});savePublisherSession(result);$('amAccountMenu').classList.add('hidden');toast('Login: '+(result.user.displayName||'Account')+' · Verified');}
+async function amVerifyOldPassword(){if(!amSelectedAccount)throw Error('Account নির্বাচন করা হয়নি।');const oldPassword=$('amOldPassword').value;if(!oldPassword)throw Error('আগের Password লিখুন।');const result=await publisherAuthRequest('/auth/local-login',{identity:amSelectedAccount.email,password:oldPassword});savePublisherSession(result);amEditOldPassword=oldPassword;$('amEditFields').hidden=false;$('amEditStatus').textContent='আগের Password সঠিক। এখন নতুন Account Name ও Password দাও।';}
+async function amSaveAccountEdit(){if(!amSelectedAccount||!amEditOldPassword)throw Error('আগের Password যাচাই করো।');const displayName=$('amNewName').value.trim(),newPassword=$('amNewPassword').value;if(!displayName||!newPassword)throw Error('নতুন Account Name ও Password পূরণ করো।');const result=await publisherAuthRequest('/auth/local-edit',{oldPassword:amEditOldPassword,displayName,newPassword},publisherSessionToken);amSelectedAccount={...amSelectedAccount,displayName:result.user.displayName};amSaveLocalAccount(result.user);$('amEditModal').classList.add('hidden');$('amNewPassword').value='';$('amOldPassword').value='';amEditOldPassword='';amRenderLocalAccounts();toast('Account Name ও Password পরিবর্তন হয়েছে। Gmail অপরিবর্তিত আছে।');}
+
+
+$('amCreateTab').addEventListener('click',()=>amShowPanel('create'));
+$('amShowTab').addEventListener('click',()=>amShowPanel('show'));
+$('amCreateSubmit').addEventListener('click',async()=>{const b=$('amCreateSubmit');b.disabled=true;try{await amCreateAccount();}catch(e){$('amCreateStatus').textContent=e.message;toast('Account তৈরি হয়নি: '+e.message);}finally{b.disabled=false;}});
+$('amMenuLogin').addEventListener('click',async()=>{try{await amLoginSelected();}catch(e){toast('Login হয়নি: '+e.message);}});
+$('amMenuEdit').addEventListener('click',()=>{if(!amSelectedAccount)return;$('amAccountMenu').classList.add('hidden');$('amOldPassword').value='';$('amNewName').value=amSelectedAccount.displayName;$('amNewPassword').value='';$('amEditFields').hidden=true;$('amEditStatus').textContent='আগের Password দিয়ে পরিচয় নিশ্চিত করো।';$('amEditModal').classList.remove('hidden');});
+$('amMenuClose').addEventListener('click',()=>$('amAccountMenu').classList.add('hidden'));
+$('amVerifyOld').addEventListener('click',async()=>{const b=$('amVerifyOld');b.disabled=true;try{await amVerifyOldPassword();}catch(e){$('amEditStatus').textContent=e.message;}finally{b.disabled=false;}});
+$('amSaveEdit').addEventListener('click',async()=>{const b=$('amSaveEdit');b.disabled=true;try{await amSaveAccountEdit();}catch(e){$('amEditStatus').textContent=e.message;}finally{b.disabled=false;}});
+$('amCancelEdit').addEventListener('click',()=>{$('amEditModal').classList.add('hidden');amEditOldPassword='';});
+
 // Register each navigation control once. AETHER PLAY uses the shared #gameRunner/#gameFrame.
 $('openEditor').addEventListener('click',openWorkspace);
 $('startGame').addEventListener('click',()=>{$('home').classList.add('hidden');$('workspace').classList.add('hidden');$('aetherPlay').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
@@ -1174,8 +1247,8 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
  // Publisher URL and Google Client ID are fixed in the application configuration; no user-editable fields.
  $('publisherLogin').addEventListener('click',async()=>{const b=$('publisherLogin');b.disabled=true;try{await publisherLogin();}catch(e){toast('Login হয়নি: '+e.message);}finally{b.disabled=false;}});
  $('publisherLogout').addEventListener('click',publisherLogout);
- $('openAccountPage').addEventListener('click',openAccountPage);
- $('accountBack').addEventListener('click',()=>$('accountPage').classList.add('hidden'));
+ $('openAccountPage').addEventListener('click',amOpenAccountPage);
+ $('accountBack').addEventListener('click',()=>{$('accountPage').classList.add('hidden');show('home');});
  $('accountLogout').addEventListener('click',async()=>{await publisherLogout();renderAccountPage();});
  $('accountRefresh').addEventListener('click',async()=>{await refreshPublisherSession();renderAccountPage();});
  $('accountCreateSubmit').addEventListener('click',async()=>{const b=$('accountCreateSubmit');b.disabled=true;try{await createAetherAccount();}catch(e){$('accountCreateStatus').textContent=e.message;toast('Account তৈরি হয়নি: '+e.message);}finally{b.disabled=false;}});
@@ -1188,7 +1261,7 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
 $('accountPhotoFile').addEventListener('change',async()=>{const f=$('accountPhotoFile').files&&$('accountPhotoFile').files[0];if(!f)return;if(f.size>1024*1024){toast('ছবির সর্বোচ্চ আকার ১ MB।');return;}if(!['image/png','image/jpeg','image/webp'].includes(f.type)){toast('PNG, JPEG অথবা WebP ছবি নির্বাচন করুন।');return;}try{const data=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]||'');rd.onerror=reject;rd.readAsDataURL(f);});const r=await publisherAuthRequest('/profile/avatar',{mimeType:f.type,dataBase64:data},publisherSessionToken);publisherCurrentUser=r.user;rememberAccount(r.user);renderAccountPage();toast('Profile Photo আপডেট হয়েছে।');}catch(e){toast('Photo upload হয়নি: '+e.message);}finally{$('accountPhotoFile').value='';}});
 $('accountEditName').addEventListener('click',async()=>{if(!publisherSessionToken||!publisherCurrentUser){toast('প্রথমে Login করুন।');return;}const name=prompt('নতুন Account Name লিখুন:',publisherCurrentUser.displayName||'');if(name===null)return;try{const r=await publisherAuthRequest('/profile',{displayName:name.trim()},publisherSessionToken);publisherCurrentUser=r.user;rememberAccount(r.user);renderAccountPage();toast('Account Name আপডেট হয়েছে।');}catch(e){toast('Profile update হয়নি: '+e.message);}});
 refreshPublisherSession().catch(()=>setPublisherAccount(null));
- const verifyFromUrl=new URLSearchParams(location.search).get('verify');if(verifyFromUrl){$('accountVerifyToken').value=verifyFromUrl;openAccountPage();$('accountVerifyStatus').textContent='Verification Token পাওয়া গেছে। Verify Email চাপো।';history.replaceState({},'',location.pathname+location.hash);}
+ const verifyFromUrl=new URLSearchParams(location.search).get('verify');if(verifyFromUrl){(async()=>{try{const verified=await publisherAuthRequest('/auth/verify-email',{token:verifyFromUrl});savePublisherSession(verified);amSaveLocalAccount(verified.user);history.replaceState({},'',location.pathname+location.hash);toast('Gmail Verification সফল · Publisher Login Verified');}catch(e){toast('Email Verification হয়নি: '+e.message);}})();}
  $('chooseGameImage').addEventListener('click',()=>$('installGameImage').click());
  $('installGameImage').addEventListener('change',e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
