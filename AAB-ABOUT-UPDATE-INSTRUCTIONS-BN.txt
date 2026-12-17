@@ -1,0 +1,44 @@
+AETHER MINE — AAB FILE ABOUT UPDATE
+
+এই আপডেটে AAB FILE-এর DETAILS / ⋮ → About অংশে নিচের তথ্য দেখানো হবে:
+- AAB Manifest Verification
+- Application ID
+- Version Code
+- Version Name
+- Bundle Validation
+
+গুরুত্বপূর্ণ: আপডেটের আগে বর্তমান Repository-এর ব্যাকআপ রাখুন।
+
+ধাপ ১ — Cloudflare D1 Migration (অবশ্যই আগে)
+1. Cloudflare Dashboard → D1 → aether-mine-accounts → Console খুলুন।
+2. ZIP-এর AAB-ABOUT-METADATA-MIGRATION.sql ফাইলের সম্পূর্ণ SQL একবারে রান করুন।
+3. সফল হলে নতুন পাঁচটি metadata column তৈরি হবে। পুরোনো AAB records মুছে যাবে না।
+4. একই migration দ্বিতীয়বার চালাবেন না; SQLite ALTER TABLE ADD COLUMN একই column আবার যোগ করতে দেবে না।
+
+ধাপ ২ — GitHub Repository-তে ফাইল রিপ্লেস
+ZIP extract করে নিচের ফাইলগুলো একই path-এ রিপ্লেস করুন:
+- index.html
+- sw.js
+- worker/publisher-worker-v2.1.1.js
+
+অন্য কোনো ফাইল পরিবর্তন করার প্রয়োজন নেই। আপনার বর্তমান
+.github/workflows/build-game-aab.yml ফাইলটি ইতিমধ্যে bundletool verification এবং
+GitHub Release body-তে manifest metadata প্রকাশ করে; তাই এই আপডেটে সেটি পরিবর্তন করা হয়নি।
+
+ধাপ ৩ — Deploy
+1. GitHub-এ index.html ও sw.js commit/push করুন (Pages deploy workflow চালু হবে)।
+2. Cloudflare Workers-এ worker/publisher-worker-v2.1.1.js দিয়ে Worker deploy করুন।
+3. D1 migration সফল হওয়ার আগে নতুন Worker deploy করবেন না।
+
+ধাপ ৪ — পরীক্ষা
+1. ওয়েবসাইটে verified account দিয়ে login করুন।
+2. Dashboard থেকে একটি নতুন AAB তৈরি করুন।
+3. Build শেষ হলে AAB FILE tab খুলুন।
+4. গেম কার্ডের ⋮ → About চাপুন।
+5. Manifest Verification, Application ID, Version Code, Version Name এবং Bundle Validation দেখুন।
+
+নোট:
+- আগের AAB build-গুলোর Release body-তে metadata থাকলে About খুললে Worker সেগুলো পুনরুদ্ধার করে দেখাবে।
+- পুরোনো Release body-তে metadata না থাকলে সংশ্লিষ্ট মান "Not available" / "NOT VERIFIED" দেখাবে।
+- UI কখনোই অজানা মানকে PASSED হিসেবে দেখাবে না।
+- Keystore, Base64, password বা GitHub Secrets Repository-তে যোগ করবেন না।
