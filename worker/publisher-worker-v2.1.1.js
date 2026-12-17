@@ -135,7 +135,9 @@ async function publish(request, env, headers) {
 
 const SESSION_DAYS = 30;
 const VERIFY_MINUTES = 30;
-const PBKDF2_ITERATIONS = 310000;
+// Cloudflare Workers WebCrypto supports at most 100,000 PBKDF2 iterations.
+// Keep this value compatible with the deployed runtime. Legacy 310k hashes must be reset.
+const PBKDF2_ITERATIONS = 100000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -334,8 +336,10 @@ async function authRouter(request,env,url,headers) {
   if(path==='/auth/forgot-password' && method==='POST') {
     const b=await request.json(), email=String(b.email||'').trim().toLowerCase();
     if(!validEmail(email)) return json({ok:false,error:'Enter a valid email address.'},400,headers);
-    const u=await env.DB.prepare("SELECT id,username,email FROM users WHERE email=? AND status='active'").bind(email).first();
-    if(u && u.email_verified) await issueEmailToken(env,u,'reset');
+    const u=await env.DB.prepare(`SELECT u.id,u.username,COALESCE(pae.email,u.email) AS email
+      FROM users u LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id
+      WHERE COALESCE(pae.email,u.email)=? AND u.status='active' AND u.email_verified=1 LIMIT 1`).bind(email).first();
+    if(u) await issueEmailToken(env,u,'reset');
     return json({ok:true,message:'If this email is registered, a recovery link has been sent.'},200,headers);
   }
   if(path==='/auth/reset-password' && method==='POST') {
@@ -828,7 +832,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.3.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.3.1',database:!!env.DB},200,headers);
     try {
       // Publishing requires a verified account session and the D1 database.
       if(url.pathname==='/publish' && request.method==='POST') return await publish(request,env,headers);
