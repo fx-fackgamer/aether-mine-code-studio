@@ -1,0 +1,16 @@
+AETHER MINE ACCOUNT — PBKDF2 RUNTIME FIX v2.3.1
+
+ভিডিওতে দেখা Error:
+Pbkdf2 failed: iteration counts above 100000 are not supported (requested 310000).
+
+সমাধান:
+- Worker-এর PBKDF2-SHA256 iteration 310000 থেকে 100000 করা হয়েছে, যা Cloudflare Workers WebCrypto runtime-এর সীমার সঙ্গে সামঞ্জস্যপূর্ণ।
+- Health version 2.3.1 করা হয়েছে।
+- Local Account-এর Gmail-ভিত্তিক Forgot Password lookup publisher_account_emails টেবিলের সঙ্গে সামঞ্জস্যপূর্ণ করা হয়েছে, যাতে পুরোনো hash থাকলে recovery email পাঠানো যায়।
+- index.html-এ Create/Edit Password-এর ১০–১২৮ অক্ষরের client-side validation যোগ করা হয়েছে।
+- sw.js cache version বাড়ানো হয়েছে, যাতে নতুন index.html দ্রুত পাওয়া যায়।
+
+গুরুত্বপূর্ণ:
+যে Account-এর password hash আগে 310000 iteration-এ তৈরি হয়েছিল, 100000 iteration দিয়ে সেই hash যাচাই করা যাবে না। সে ক্ষেত্রে ওই Account-এর Gmail দিয়ে Forgot Password/Recovery Link ব্যবহার করে নতুন Password সেট করতে হবে। নতুন Account ও নতুন Password 100000 iteration-এ hash হবে।
+
+Deploy-এর পর Health response-এ version 2.3.1 দেখতে হবে। তারপর নতুন Account তৈরি, Gmail verification, Show Account, Log in এবং Publisher Login পরীক্ষা করুন।

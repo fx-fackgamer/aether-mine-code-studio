@@ -26,7 +26,7 @@ CREATE INDEX IF NOT EXISTS idx_publisher_account_emails_email
 
 2) Cloudflare Worker
 worker/publisher-worker-v2.1.1.js-এর সম্পূর্ণ কোড Worker aether-mine-pwa-publisher-এ Replace করে Deploy করুন।
-নতুন Health version হবে 2.3.0।
+নতুন Health version হবে 2.3.1।
 আগের DB binding DB এবং সব Secrets/Variables অক্ষত রাখুন; বিশেষ করে RESEND_API_KEY ও EMAIL_FROM Gmail Verification পাঠানোর জন্য প্রয়োজন।
 
 3) GitHub Pages
@@ -45,7 +45,7 @@ ACCOUNT BEHAVIOUR
 - Password কখনো UI-তে read/display করা হয় না।
 
 SECURITY / TEST
-- Password PBKDF2-SHA256 (310,000 iterations) দিয়ে hash করে রাখা হয়।
+- Password PBKDF2-SHA256 (100,000 iterations) দিয়ে hash করা হয়। Cloudflare Workers WebCrypto-তে 100,000-এর বেশি iteration সমর্থিত নয়। আগের কোনো Account যদি 310,000 iteration দিয়ে hash করা হয়ে থাকে, তাহলে সেই Account-এর Gmail দিয়ে Forgot Password/Recovery Link ব্যবহার করে নতুন Password সেট করতে হবে।
 - Session token browser sessionStorage-এ; server-এ token hash রাখা হয়।
 - নিজের নিয়ন্ত্রণে থাকা Gmail ব্যবহার করুন। Verification Link ছাড়া Publisher authorization হবে না।
 - Password, verification link/token, keystore বা Cloudflare Secret কাউকে পাঠাবেন না।
