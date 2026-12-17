@@ -192,6 +192,51 @@ jobs:
           gradle --no-daemon bundleRelease
           test -s app/build/outputs/bundle/release/app-release.aab
 
+      - name: Verify AAB manifest and bundle metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB_PATH="apk-builder/app/build/outputs/bundle/release/app-release.aab"
+          BUNDLETOOL_VERSION="1.18.2"
+          BUNDLETOOL_JAR="$RUNNER_TEMP/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          curl --fail --location --silent --show-error \
+            "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar" \
+            --output "$BUNDLETOOL_JAR"
+          test -s "$BUNDLETOOL_JAR"
+
+          java -jar "$BUNDLETOOL_JAR" validate --bundle="$AAB_PATH"
+          java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$AAB_PATH" --module=base > "$RUNNER_TEMP/aab-manifest.xml"
+
+          python3 - "$RUNNER_TEMP/aab-manifest.xml" "$GITHUB_ENV" "$GITHUB_STEP_SUMMARY" <<'PYVERIFY'
+          import os, sys, xml.etree.ElementTree as ET
+          manifest_path, env_path, summary_path = sys.argv[1:]
+          root = ET.parse(manifest_path).getroot()
+          android = '{http://schemas.android.com/apk/res/android}'
+          package_id = root.attrib.get('package', '').strip()
+          version_code = root.attrib.get(android + 'versionCode', '').strip()
+          version_name = root.attrib.get(android + 'versionName', '').strip()
+          if not package_id or not version_code or not version_name:
+              raise SystemExit('AAB manifest is missing package, versionCode, or versionName.')
+          if not package_id.startswith('com.aethermine.games.'):
+              raise SystemExit('Unexpected AAB Application ID: ' + package_id)
+          if not version_code.isdigit() or int(version_code) < 1:
+              raise SystemExit('Invalid AAB versionCode: ' + version_code)
+          with open(env_path, 'a', encoding='utf-8') as f:
+              f.write(f'AAB_PACKAGE_ID={package_id}\n')
+              f.write(f'AAB_VERSION_CODE={version_code}\n')
+              f.write(f'AAB_VERSION_NAME={version_name}\n')
+          with open(summary_path, 'a', encoding='utf-8') as f:
+              f.write('## AAB manifest verification\n\n')
+              f.write(f'- **Application ID:** `{package_id}`\n')
+              f.write(f'- **Version Code:** `{version_code}`\n')
+              f.write(f'- **Version Name:** `{version_name}`\n')
+              f.write('- **Bundle validation:** Passed\n')
+          print('Application ID:', package_id)
+          print('Version Code:', version_code)
+          print('Version Name:', version_name)
+          print('Bundle validation: PASSED')
+          PYVERIFY
+
       - name: Prepare AAB artifact
         shell: bash
         run: |
@@ -209,7 +254,11 @@ jobs:
             AETHER_STATUS=READY
             Game: ${{ github.event.client_payload.name }}
             Build ID: ${{ github.event.client_payload.build_id }}
-            This AAB was built by GitHub Actions.
+            Application ID: ${{ env.AAB_PACKAGE_ID }}
+            Version Code: ${{ env.AAB_VERSION_CODE }}
+            Version Name: ${{ env.AAB_VERSION_NAME }}
+            Bundle validation: PASSED
+            This AAB was built and manifest-validated by GitHub Actions.
           files: aether-game.aab
           fail_on_unmatched_files: true
           overwrite_files: true
