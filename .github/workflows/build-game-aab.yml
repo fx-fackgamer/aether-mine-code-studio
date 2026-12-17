@@ -1,0 +1,238 @@
+name: AETHER MINE Android AAB Cloud Build
+
+on:
+  repository_dispatch:
+    types: [aether_game_aab_build]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: aether-aab-${{ github.event.client_payload.build_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout published game and builder
+        uses: actions/checkout@v4
+
+      - name: Validate build request and game package
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          BUILD_ID: ${{ github.event.client_payload.build_id }}
+          GAME_NAME: ${{ github.event.client_payload.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GAME_SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          [[ ${#GAME_SLUG} -le 48 ]]
+          [[ "$BUILD_ID" =~ ^g_[a-z0-9]+_[a-z0-9]{5,10}$ ]]
+          [[ -n "$GAME_NAME" && ${#GAME_NAME} -le 80 && "$GAME_NAME" != *$'\n'* ]]
+          GAME_DIR="games/$GAME_SLUG"
+          for FILE in index.html manifest.webmanifest sw.js icons/icon-192.png icons/icon-512.png README-BN.txt; do
+            test -s "$GAME_DIR/$FILE" || { echo "::error::Required game file missing: $GAME_DIR/$FILE"; exit 1; }
+          done
+
+      - name: Prepare Android WebView project
+        env:
+          GAME_SLUG: ${{ github.event.client_payload.slug }}
+          GAME_NAME: ${{ github.event.client_payload.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME_DIR="games/$GAME_SLUG"
+          ASSET_DIR="apk-builder/app/src/main/assets/game"
+          RESOURCE_DIR="apk-builder/app/src/main/res"
+          test -f apk-builder/app/build.gradle
+          test -f apk-builder/app/src/main/AndroidManifest.xml
+          test -f apk-builder/app/src/main/java/com/aethermine/game/MainActivity.java
+          mkdir -p "$ASSET_DIR" "$RESOURCE_DIR/drawable-nodpi" "$RESOURCE_DIR/values"
+          cp -R "$GAME_DIR/." "$ASSET_DIR/"
+          cp "$GAME_DIR/icons/icon-512.png" "$RESOURCE_DIR/drawable-nodpi/ic_launcher.png"
+          if [[ -s "$GAME_DIR/game-info.json" ]]; then
+            cp "$GAME_DIR/game-info.json" apk-builder/app/src/main/assets/game-info.json
+          else
+            python3 - "$GAME_DIR/manifest.webmanifest" <<'PYINFO'
+          import json,sys
+          from pathlib import Path
+          manifest=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+          info={"name":manifest.get("name","Game"),"description":manifest.get("description",""),"developerEmail":"","savedAt":"","publishedUrl":"","website":"https://fx-fackgamer.github.io/aether-mine-code-studio/"}
+          Path("apk-builder/app/src/main/assets/game-info.json").write_text(json.dumps(info,ensure_ascii=False),encoding="utf-8")
+          PYINFO
+          fi
+
+          python3 - <<'PYCODE'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          class RemoteGameParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.url = ''
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != 'iframe':
+                      return
+                  a = dict(attrs)
+                  if a.get('id') == 'remoteGame':
+                      self.url = a.get('src', '').strip()
+
+          html = Path('games') / __import__('os').environ['GAME_SLUG'] / 'index.html'
+          parser = RemoteGameParser()
+          parser.feed(html.read_text(encoding='utf-8'))
+          if parser.url:
+              parsed = urlparse(parser.url)
+              if parsed.scheme != 'https' or not parsed.netloc:
+                  raise SystemExit('URL game iframe must use a valid HTTPS URL.')
+              Path('apk-builder/app/src/main/assets/remote-game-url.txt').write_text(parser.url, encoding='utf-8')
+              print('URL game detected: AAB will load remote URL directly in Android WebView.')
+          else:
+              print('Code game detected: AAB will load bundled local game files.')
+          PYCODE
+
+          python3 - <<'PYCODE'
+          import os, xml.sax.saxutils as xml
+          name=os.environ['GAME_NAME']
+          if not name or len(name)>80 or '\n' in name or '\r' in name: raise SystemExit('Invalid game name')
+          content='<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">'+xml.escape(name)+'</string>\n</resources>\n'
+          open('apk-builder/app/src/main/res/values/strings.xml','w',encoding='utf-8').write(content)
+          PYCODE
+
+          python3 - <<'PYCODE'
+          import hashlib, os
+          slug=os.environ['GAME_SLUG']
+          path='apk-builder/app/build.gradle'
+          safe=slug.replace('-','')
+          suffix=hashlib.sha256(slug.encode()).hexdigest()[:8]
+          app_id=f'com.aethermine.games.g{safe}{suffix}'
+          text=open(path,encoding='utf-8').read()
+          old="applicationId 'com.aethermine.game'"
+          if text.count(old)!=1: raise SystemExit('Expected applicationId declaration was not found exactly once.')
+          open(path,'w',encoding='utf-8').write(text.replace(old,f"applicationId '{app_id}'"))
+          print('Application ID:',app_id)
+          PYCODE
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Configure Play Store release signing
+        env:
+          AETHER_KEYSTORE_BASE64: ${{ secrets.AETHER_RELEASE_KEYSTORE_BASE64 }}
+          AETHER_STORE_PASSWORD: ${{ secrets.AETHER_RELEASE_STORE_PASSWORD }}
+          AETHER_KEY_ALIAS: ${{ secrets.AETHER_RELEASE_KEY_ALIAS }}
+          AETHER_KEY_PASSWORD: ${{ secrets.AETHER_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for VALUE in "$AETHER_KEYSTORE_BASE64" "$AETHER_STORE_PASSWORD" "$AETHER_KEY_ALIAS" "$AETHER_KEY_PASSWORD"; do
+            [[ -n "$VALUE" ]] || { echo "::error::Release signing secrets are missing. See README-BN-AAB-BUILD.txt."; exit 1; }
+          done
+          KEYSTORE_PATH="$RUNNER_TEMP/aether-mine-release.jks"
+          printf '%s' "$AETHER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "AETHER_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "AETHER_RELEASE_STORE_PASSWORD=$AETHER_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "AETHER_RELEASE_KEY_ALIAS=$AETHER_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "AETHER_RELEASE_KEY_PASSWORD=$AETHER_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Verify Android build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          grep -q "compileSdk 35" apk-builder/app/build.gradle
+
+      - name: Set unique AAB version code
+        env:
+          BUILD_VERSION_CODE: ${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          python3 - "$BUILD_VERSION_CODE" <<'PYVERSION'
+          import re,sys
+          from pathlib import Path
+          path=Path('apk-builder/app/build.gradle')
+          text=path.read_text(encoding='utf-8')
+          updated,count=re.subn(r'versionCode\s+1\b', 'versionCode '+sys.argv[1], text, count=1)
+          if count != 1: raise SystemExit('Expected versionCode declaration was not found exactly once.')
+          path.write_text(updated,encoding='utf-8')
+          print('AAB versionCode:',sys.argv[1])
+          PYVERSION
+
+      - name: Build Android AAB
+        working-directory: apk-builder
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon bundleRelease
+          test -s app/build/outputs/bundle/release/app-release.aab
+
+      - name: Prepare AAB artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp apk-builder/app/build/outputs/bundle/release/app-release.aab aether-game.aab
+          test -s aether-game.aab
+          sha256sum aether-game.aab
+
+      - name: Publish AAB release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aab-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE AAB - ${{ github.event.client_payload.name }}
+          body: |
+            AETHER_STATUS=READY
+            Game: ${{ github.event.client_payload.name }}
+            Build ID: ${{ github.event.client_payload.build_id }}
+            This AAB was built by GitHub Actions.
+          files: aether-game.aab
+          fail_on_unmatched_files: true
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  mark-failed:
+    name: Mark AAB Build Failed
+    if: ${{ failure() }}
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish failed build status
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aab-${{ github.event.client_payload.build_id }}
+          name: AETHER MINE AAB Build Failed
+          body: |
+            AETHER_STATUS=FAILED
+            Game: ${{ github.event.client_payload.name }}
+            Build ID: ${{ github.event.client_payload.build_id }}
+            Open GitHub Actions logs for details.
+          fail_on_unmatched_files: false
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
