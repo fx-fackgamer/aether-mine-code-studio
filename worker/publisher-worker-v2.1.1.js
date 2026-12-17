@@ -172,8 +172,9 @@ function getBearer(request) { const h=request.headers.get('Authorization')||''; 
 async function currentUser(request,env) {
   const token=getBearer(request); if(!token) return null;
   const hash=await sha256(token);
-  const row=await env.DB.prepare(`SELECT u.id,u.username,u.email,u.display_name,u.avatar_url,u.role,u.email_verified,u.created_at,s.id AS session_id,s.expires_at
-    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.status='active'`).bind(hash,nowIso()).first();
+  const row=await env.DB.prepare(`SELECT u.id,u.username,COALESCE(pae.email,u.email) AS email,u.display_name,u.avatar_url,u.role,u.email_verified,u.created_at,s.id AS session_id,s.expires_at
+    FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id
+    WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.status='active'`).bind(hash,nowIso()).first();
   if(!row) return null;
   await env.DB.prepare('UPDATE sessions SET last_seen_at=? WHERE id=?').bind(nowIso(),row.session_id).run();
   return row;
@@ -191,6 +192,81 @@ async function authRouter(request,env,url,headers) {
   const path=url.pathname, method=request.method;
   if (!(path.startsWith('/auth/') || ['/profile','/permissions','/admin/stats'].includes(path))) return null;
   requireDb(env);
+  // Local AETHER MINE accounts: multiple distinct accounts may share one Gmail address.
+  // The real Gmail is stored in publisher_account_emails; users.email remains a unique internal address
+  // so legacy users/sessions and foreign-key relationships are preserved.
+  if(path==='/auth/local-create' && method==='POST') {
+    const b=await request.json(), email=String(b.email||'').trim().toLowerCase();
+    const displayName=String(b.displayName||'').trim(), password=b.password;
+    if(!displayName||displayName.length>50) return json({ok:false,error:'Account Name must be 1–50 characters.'},400,headers);
+    if(!validEmail(email)) return json({ok:false,error:'Enter a valid Gmail/Email address.'},400,headers);
+    if(!validPassword(password)) return json({ok:false,error:'Password must be 10–128 characters.'},400,headers);
+    const matches=await env.DB.prepare(`SELECT u.* FROM publisher_account_emails pae JOIN users u ON u.id=pae.user_id
+      WHERE pae.email=? AND u.status IN ('active','pending')`).bind(email).all();
+    for(const candidate of (matches.results||[])) {
+      const candidateHash=await derivePassword(password,candidate.password_salt||'');
+      if(candidate.password_hash && constantTimeEqual(candidateHash,candidate.password_hash)) {
+        const publicRow={...candidate,email};
+        if(!candidate.email_verified || candidate.status!=='active') {
+          await issueEmailToken(env,{id:candidate.id,email},'verify');
+          return json({ok:true,created:false,verificationRequired:true,message:'এই Account আগে থেকেই আছে। Gmail-এর Verification Link খুলে Account সক্রিয় করো।',user:publicUser(publicRow)},200,headers);
+        }
+        const session=await createSession(candidate,env);
+        return json({ok:true,created:false,message:'এই Account আগে থেকেই আছে। Login সফল হয়েছে।',user:publicUser(publicRow),...session},200,headers);
+      }
+    }
+    const id=crypto.randomUUID(), salt=randomToken(16), hash=await derivePassword(password,salt);
+    let username='am_'+randomToken(9).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,16);
+    while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) username='am_'+randomToken(9).slice(0,16).toLowerCase();
+    const internalEmail=`${id}@local.aethermine.invalid`;
+    await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,'user','pending',0,?,?)`).bind(id,username,internalEmail,hash,salt,displayName,nowIso(),nowIso()).run();
+    await env.DB.prepare('INSERT INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)').bind(id,email,nowIso()).run();
+    const user={id,username,email,display_name:displayName,avatar_url:null,role:'user',email_verified:0,created_at:nowIso()};
+    try { await issueEmailToken(env,user,'verify'); }
+    catch(e) { await env.DB.prepare('DELETE FROM users WHERE id=?').bind(id).run(); throw e; }
+    return json({ok:true,created:true,verificationRequired:true,message:'Account তৈরি হয়েছে। Gmail-এ পাঠানো Verification Link খুলে Account সক্রিয় করো।',user:publicUser(user)},201,headers);
+  }
+  if(path==='/auth/local-login' && method==='POST') {
+    const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
+    if(!identity||typeof password!=='string') return json({ok:false,error:'Gmail/Email এবং Password লিখুন।'},400,headers);
+    let rows;
+    if(identity.includes('@')) {
+      rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM publisher_account_emails pae
+        JOIN users u ON u.id=pae.user_id WHERE pae.email=? AND u.status='active'`).bind(identity).all();
+    } else {
+      rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM users u
+        LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id
+        WHERE (u.username=? OR lower(u.display_name)=?) AND u.status='active'`).bind(identity,identity).all();
+    }
+    for(const u of (rows.results||[])) {
+      if(!u.password_hash||!u.password_salt) continue;
+      const candidate=await derivePassword(password,u.password_salt);
+      if(constantTimeEqual(candidate,u.password_hash)) {
+        const session=await createSession(u,env), publicRow={...u,email:u.account_email||u.email};
+        return json({ok:true,user:publicUser(publicRow),...session},200,headers);
+      }
+    }
+    return json({ok:false,error:'Gmail/Email অথবা Password সঠিক নয়।'},401,headers);
+  }
+  if(path==='/auth/local-edit' && method==='POST') {
+    const user=await currentUser(request,env);
+    if(!user) return json({ok:false,error:'প্রথমে Account Login করুন।'},401,headers);
+    const owned=await env.DB.prepare('SELECT user_id FROM publisher_account_emails WHERE user_id=?').bind(user.id).first();
+    if(!owned) return json({ok:false,error:'এই Account-এর Edit সুবিধা পাওয়া যাচ্ছে না।'},403,headers);
+    const b=await request.json(), oldPassword=b.oldPassword, displayName=String(b.displayName||'').trim(), newPassword=b.newPassword;
+    if(typeof oldPassword!=='string'||!validPassword(newPassword)||!displayName||displayName.length>50)
+      return json({ok:false,error:'পুরোনো Password, নতুন Account Name এবং ১০–১২৮ অক্ষরের নতুন Password দিন।'},400,headers);
+    const stored=await env.DB.prepare('SELECT password_hash,password_salt FROM users WHERE id=?').bind(user.id).first();
+    const oldHash=await derivePassword(oldPassword,stored.password_salt);
+    if(!constantTimeEqual(oldHash,stored.password_hash)) return json({ok:false,error:'পুরোনো Password সঠিক নয়।'},401,headers);
+    const salt=randomToken(16), hash=await derivePassword(newPassword,salt);
+    await env.DB.prepare('UPDATE users SET display_name=?,password_hash=?,password_salt=?,updated_at=? WHERE id=?')
+      .bind(displayName,hash,salt,nowIso(),user.id).run();
+    const fresh=await env.DB.prepare(`SELECT u.id,u.username,pae.email,u.display_name,u.avatar_url,u.role,u.email_verified,u.created_at
+      FROM users u JOIN publisher_account_emails pae ON pae.user_id=u.id WHERE u.id=?`).bind(user.id).first();
+    return json({ok:true,message:'Account Name ও Password পরিবর্তন হয়েছে।',user:publicUser(fresh)},200,headers);
+  }
   if(path==='/auth/register' && method==='POST') {
     const b=await request.json(); const email=(b.email||'').trim().toLowerCase(), password=b.password, displayName=String(b.displayName||b.username||'').trim();
     if(!displayName||displayName.length>50) return json({ok:false,error:'Account Name must be 1–50 characters.'},400,headers);
@@ -216,7 +292,8 @@ async function authRouter(request,env,url,headers) {
       env.DB.prepare('UPDATE email_tokens SET used_at=? WHERE id=?').bind(nowIso(),t.id),
       env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?").bind(nowIso(),t.user_id)
     ]);
-    const u=await env.DB.prepare('SELECT id,username,email,display_name,avatar_url,role,email_verified,created_at FROM users WHERE id=?').bind(t.user_id).first();
+    const u=await env.DB.prepare(`SELECT u.id,u.username,COALESCE(pae.email,u.email) AS email,u.display_name,u.avatar_url,u.role,u.email_verified,u.created_at
+      FROM users u LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id WHERE u.id=?`).bind(t.user_id).first();
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
   }
@@ -751,7 +828,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.2.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.3.0',database:!!env.DB},200,headers);
     try {
       // Publishing requires a verified account session and the D1 database.
       if(url.pathname==='/publish' && request.method==='POST') return await publish(request,env,headers);
