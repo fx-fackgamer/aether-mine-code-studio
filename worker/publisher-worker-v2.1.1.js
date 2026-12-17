@@ -1,6 +1,6 @@
 /**
  * AETHER MINE — PWA Game Publisher Worker
- * Routes: /health, /publish, /auth/*, /profile, /permissions, /admin/stats
+ * Routes: /health, /publish, /apk/*, /aab/*, /auth/*, /profile, /permissions, /admin/stats
  * Secrets: GITHUB_TOKEN, RESEND_API_KEY
  * Bindings: D1 database as DB
  */
@@ -558,6 +558,97 @@ async function apkBuildStatus(request, env, headers, url) {
 }
 
 
+/**
+ * AETHER MINE — Android App Bundle (AAB) Build API
+ * Requires the same verified account, published game package and GitHub Actions backend as APK builds.
+ * D1 table: aab_builds (see migrations/0002_aab_builds.sql)
+ */
+const AAB_BUILDS_PER_HOUR = 4;
+const AAB_BUILD_WINDOW_MS = 60 * 60 * 1000;
+
+async function countRecentAabBuilds(env, userId, since) {
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM aab_builds WHERE user_id=? AND created_at>=?"
+  ).bind(userId, since).first();
+  return Number(row && row.total || 0);
+}
+
+async function startAabBuild(request, env, headers) {
+  if (!checkBuildOrigin(request, env)) return json({ ok:false, error:"Origin not allowed." },403,headers);
+  if (!githubBuildConfigReady(env)) return json({ ok:false, error:"AAB Build configuration is incomplete." },500,headers);
+  const user = await currentUser(request, env);
+  if (!user || !user.email_verified) return json({ ok:false, error:"Verified sign-in required." },401,headers);
+  const declaredLength=Number(request.headers.get("Content-Length")||0);
+  if (Number.isFinite(declaredLength) && declaredLength>APK_BUILD_MAX_BODY_BYTES) return json({ok:false,error:"Request is too large."},413,headers);
+  const rawBody=await request.text();
+  if(new TextEncoder().encode(rawBody).byteLength>APK_BUILD_MAX_BODY_BYTES) return json({ok:false,error:"Request is too large."},413,headers);
+  let body;try{body=JSON.parse(rawBody);}catch{return json({ok:false,error:"Invalid JSON request."},400,headers);}
+  if(!body||!validSlug(body.slug)||!validBuildId(body.buildId)||typeof body.name!=="string"||!body.name.trim()||body.name.trim().length>80)
+    return json({ok:false,error:"Invalid AAB build request."},400,headers);
+  const slug=body.slug,buildId=body.buildId,gameName=body.name.trim();
+  const existing=await env.DB.prepare("SELECT build_id FROM aab_builds WHERE build_id=?").bind(buildId).first();
+  if(existing)return json({ok:false,error:"This AAB Build ID has already been used."},409,headers);
+  const now=nowIso(),since=new Date(Date.now()-AAB_BUILD_WINDOW_MS).toISOString();
+  if(await countRecentAabBuilds(env,user.id,since)>=AAB_BUILDS_PER_HOUR)
+    return json({ok:false,error:"AAB Build limit reached. Maximum 4 AAB builds per hour."},429,headers);
+  let published;try{published=await publishedGameExists(env,slug);}catch{return json({ok:false,error:"Could not verify the published game with GitHub."},502,headers);}
+  if(!published)return json({ok:false,error:"Published game not found or its PWA package is incomplete."},404,headers);
+  const inserted=await env.DB.prepare(`
+    INSERT OR IGNORE INTO aab_builds (build_id,user_id,game_slug,game_name,status,created_at,updated_at)
+    SELECT ?,?,?,?,'queued',?,?
+    WHERE (SELECT COUNT(*) FROM aab_builds WHERE user_id=? AND created_at>=?) < ?
+  `).bind(buildId,user.id,slug,gameName,now,now,user.id,since,AAB_BUILDS_PER_HOUR).run();
+  if(Number(inserted&&inserted.meta&&inserted.meta.changes||0)!==1){
+    const duplicate=await env.DB.prepare("SELECT build_id FROM aab_builds WHERE build_id=?").bind(buildId).first();
+    if(duplicate)return json({ok:false,error:"This AAB Build ID has already been used."},409,headers);
+    return json({ok:false,error:"AAB Build limit reached. Maximum 4 AAB builds per hour."},429,headers);
+  }
+  const owner=encodeURIComponent(env.GITHUB_OWNER),repo=encodeURIComponent(env.GITHUB_REPO);
+  try{
+    await githubRequest(env,`/repos/${owner}/${repo}/dispatches`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({event_type:"aether_game_aab_build",client_payload:{slug,name:gameName,build_id:buildId}})
+    });
+    await env.DB.prepare("UPDATE aab_builds SET status='building',updated_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),buildId,user.id).run();
+    return json({ok:true,status:"building",buildId,message:"Android AAB Cloud Build queued."},202,headers);
+  }catch(error){
+    await env.DB.prepare("UPDATE aab_builds SET status='failed',failure_reason='GitHub dispatch failed.',updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),nowIso(),buildId,user.id).run();
+    return json({ok:false,error:"GitHub could not start the AAB build. Please try again later."},502,headers);
+  }
+}
+
+async function aabBuildStatus(request,env,headers,url){
+  if(!checkBuildOrigin(request,env))return json({ok:false,error:"Origin not allowed."},403,headers);
+  if(!githubBuildConfigReady(env))return json({ok:false,error:"AAB Build configuration is incomplete."},500,headers);
+  const user=await currentUser(request,env);
+  if(!user||!user.email_verified)return json({ok:false,error:"Verified sign-in required."},401,headers);
+  const buildId=url.searchParams.get("buildId");
+  if(!validBuildId(buildId))return json({ok:false,error:"Invalid Build ID."},400,headers);
+  const record=await env.DB.prepare("SELECT build_id,game_slug,game_name,status,release_url FROM aab_builds WHERE build_id=? AND user_id=?").bind(buildId,user.id).first();
+  if(!record)return json({ok:false,error:"AAB Build not found."},404,headers);
+  if(record.status==="ready"&&record.release_url)return json({ok:true,status:"ready",buildId,aabUrl:record.release_url},200,headers);
+  if(record.status==="failed")return json({ok:true,status:"failed",buildId,message:"AAB build failed."},200,headers);
+  const owner=encodeURIComponent(env.GITHUB_OWNER),repo=encodeURIComponent(env.GITHUB_REPO);
+  try{
+    const release=await githubRequest(env,`/repos/${owner}/${repo}/releases/tags/aab-${encodeURIComponent(buildId)}`);
+    const releaseBody=String(release.body||"");
+    if(releaseBody.includes("AETHER_STATUS=FAILED")){
+      await env.DB.prepare("UPDATE aab_builds SET status='failed',failure_reason='GitHub Actions AAB build failed.',updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),nowIso(),buildId,user.id).run();
+      return json({ok:true,status:"failed",buildId,message:"GitHub Actions AAB build failed."},200,headers);
+    }
+    const asset=(release.assets||[]).find(item=>item.name==="aether-game.aab");
+    if(asset&&asset.browser_download_url){
+      await env.DB.prepare("UPDATE aab_builds SET status='ready',release_url=?,failure_reason=NULL,updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(asset.browser_download_url,nowIso(),nowIso(),buildId,user.id).run();
+      return json({ok:true,status:"ready",buildId,aabUrl:asset.browser_download_url},200,headers);
+    }
+    await env.DB.prepare("UPDATE aab_builds SET status='building',updated_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),buildId,user.id).run();
+    return json({ok:true,status:"building",buildId},200,headers);
+  }catch(error){
+    if(/Not Found|404/i.test(String(error&&error.message||error)))return json({ok:true,status:"building",buildId},200,headers);
+    throw error;
+  }
+}
+
 function ownerEmailList(env){return String(env.AETHER_PLAY_OWNER_EMAILS||env.AETHER_PLAY_OWNER_EMAIL||'').split(/[;,\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);}
 async function aetherPlayOwner(request,env){const u=await currentUser(request,env);if(!u||!u.email_verified)return null;return ownerEmailList(env).includes(String(u.email||'').toLowerCase())?u:null;}
 async function readApproved(env){const path=`/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/aether-play-approved.json?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`;try{const f=await githubRequest(env,path);const raw=atob(String(f.content||'').replace(/\n/g,''));const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return {data:JSON.parse(new TextDecoder().decode(bytes)),sha:f.sha};}catch(e){if(/Not Found|404/i.test(String(e.message)))return {data:{version:1,games:[]},sha:null};throw e;}}
@@ -652,12 +743,14 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.1.1',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.2.0',database:!!env.DB},200,headers);
     try {
       // Publishing requires a verified account session and the D1 database.
       if(url.pathname==='/publish' && request.method==='POST') return await publish(request,env,headers);
       if(url.pathname==='/apk/build' && request.method==='POST') return await startApkBuild(request,env,headers);
       if(url.pathname==='/apk/status' && request.method==='GET') return await apkBuildStatus(request,env,headers,url);
+      if(url.pathname==='/aab/build' && request.method==='POST') return await startAabBuild(request,env,headers);
+      if(url.pathname==='/aab/status' && request.method==='GET') return await aabBuildStatus(request,env,headers,url);
       const playResponse=await aetherPlayRouter(request,env,url,headers);
       if(playResponse) return playResponse;
       const authResponse=await authRouter(request,env,url,headers);
