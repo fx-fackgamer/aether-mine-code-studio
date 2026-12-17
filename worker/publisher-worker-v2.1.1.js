@@ -624,10 +624,12 @@ async function aabBuildStatus(request,env,headers,url){
   if(!user||!user.email_verified)return json({ok:false,error:"Verified sign-in required."},401,headers);
   const buildId=url.searchParams.get("buildId");
   if(!validBuildId(buildId))return json({ok:false,error:"Invalid Build ID."},400,headers);
-  const record=await env.DB.prepare("SELECT build_id,game_slug,game_name,status,release_url FROM aab_builds WHERE build_id=? AND user_id=?").bind(buildId,user.id).first();
+  const record=await env.DB.prepare("SELECT build_id,game_slug,game_name,status,release_url,application_id,version_code,version_name,manifest_verified,bundle_validated FROM aab_builds WHERE build_id=? AND user_id=?").bind(buildId,user.id).first();
   if(!record)return json({ok:false,error:"AAB Build not found."},404,headers);
-  if(record.status==="ready"&&record.release_url)return json({ok:true,status:"ready",buildId,aabUrl:record.release_url},200,headers);
   if(record.status==="failed")return json({ok:true,status:"failed",buildId,message:"AAB build failed."},200,headers);
+  if(record.status==="ready"&&record.release_url&&record.application_id&&record.version_code&&record.version_name){
+    return json({ok:true,status:"ready",buildId,aabUrl:record.release_url,manifestVerified:!!record.manifest_verified,applicationId:record.application_id,versionCode:String(record.version_code),versionName:record.version_name,bundleValidated:!!record.bundle_validated},200,headers);
+  }
   const owner=encodeURIComponent(env.GITHUB_OWNER),repo=encodeURIComponent(env.GITHUB_REPO);
   try{
     const release=await githubRequest(env,`/repos/${owner}/${repo}/releases/tags/aab-${encodeURIComponent(buildId)}`);
@@ -638,8 +640,14 @@ async function aabBuildStatus(request,env,headers,url){
     }
     const asset=(release.assets||[]).find(item=>item.name==="aether-game.aab");
     if(asset&&asset.browser_download_url){
-      await env.DB.prepare("UPDATE aab_builds SET status='ready',release_url=?,failure_reason=NULL,updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(asset.browser_download_url,nowIso(),nowIso(),buildId,user.id).run();
-      return json({ok:true,status:"ready",buildId,aabUrl:asset.browser_download_url},200,headers);
+      const readMeta=(label)=>{const match=releaseBody.match(new RegExp("^\\s*"+label+"\\s*:\\s*(.+?)\\s*$","im"));return match?match[1].trim():"";};
+      const applicationId=readMeta("Application ID");
+      const versionCode=readMeta("Version Code");
+      const versionName=readMeta("Version Name");
+      const bundleValidated=/^\s*Bundle validation\s*:\s*PASSED\s*$/im.test(releaseBody);
+      const manifestVerified=!!applicationId&&!!versionCode&&!!versionName&&applicationId.startsWith("com.aethermine.games.")&&/^\\d+$/.test(versionCode);
+      await env.DB.prepare("UPDATE aab_builds SET status='ready',release_url=?,application_id=?,version_code=?,version_name=?,manifest_verified=?,bundle_validated=?,failure_reason=NULL,updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(asset.browser_download_url,applicationId||null,versionCode||null,versionName||null,manifestVerified?1:0,bundleValidated?1:0,nowIso(),nowIso(),buildId,user.id).run();
+      return json({ok:true,status:"ready",buildId,aabUrl:asset.browser_download_url,manifestVerified,applicationId:applicationId||"",versionCode:versionCode||"",versionName:versionName||"",bundleValidated},200,headers);
     }
     await env.DB.prepare("UPDATE aab_builds SET status='building',updated_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),buildId,user.id).run();
     return json({ok:true,status:"building",buildId},200,headers);
