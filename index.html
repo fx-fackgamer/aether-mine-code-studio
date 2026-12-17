@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.1.0">
+<meta name="aether-app-version" content="1.1.1">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -142,7 +142,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 
 /* Game Library tabs, contextual menus and installer */
-.game-library-tabs{display:flex;gap:8px;margin:0 0 14px}
+.game-library-tabs{display:flex;gap:8px;margin:0 0 14px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;padding-bottom:4px;-webkit-overflow-scrolling:touch}.game-library-tab{flex:0 0 auto;min-width:112px}
 .game-library-tab{flex:1;padding:11px 8px;border-radius:10px;background:#173654;color:#b8cde1;font-size:12px;font-weight:800}
 .game-library-tab.active{background:#168bd2;color:#fff}
 .game-card{position:relative}
@@ -348,6 +348,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
  <div class="game-library-tabs">
   <button class="game-library-tab active" id="mainAppliedTab">Main Applied</button>
   <button class="game-library-tab" id="dashboardTab">Dashboard</button>
+  <button class="game-library-tab" id="aabFilesTab">AAB FILE</button>
  </div>
  <div class="game-library-sub" id="gameLibrarySubtitle">Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।</div>
  <div class="game-list" id="gameList"></div>
@@ -474,7 +475,7 @@ async function deleteInstalledGame(id){const d=db||await getDB();return new Prom
 let activeLibraryTab='main',installerGame=null,installerImageData='',pendingPublishItem=null,pendingPublishFiles=null,pendingPublishBackend='';
 let publisherSessionToken='';let publisherCurrentUser=null;
 try{publisherSessionToken=sessionStorage.getItem('aether_publisher_session')||'';}catch(e){}
-function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।';renderGames();}
+function switchGameLibraryTab(tab){activeLibraryTab=tab;$('mainAppliedTab').classList.toggle('active',tab==='main');$('dashboardTab').classList.toggle('active',tab==='dashboard');$('aabFilesTab').classList.toggle('active',tab==='aab');$('gameLibrarySubtitle').textContent=tab==='main'?'Apply করা গেম ও অ্যাপ এখানে পাওয়া যাবে। চালু করতে Open চাপুন।':tab==='dashboard'?'Game Installer-এ প্রস্তুত করা গেমের তথ্য এখানে থাকবে।':'তৈরি হওয়া Android App Bundle (.aab) ফাইলগুলো এখানে থাকবে।';renderGames();}
 function closeGameMenus(except){document.querySelectorAll('.game-menu').forEach(m=>{if(m!==except)m.classList.add('hidden');});}
 document.addEventListener('click',()=>closeGameMenus());
 function showPublisherProgress(message,done=false){
@@ -499,6 +500,7 @@ function downloadDashboardFiles(item){
  if(item.zipBlob instanceof Blob)downloadBlob(item.zipBlob,(item.slug||'game')+'-AETHER-MINE-PWA.zip');
  else toast('ZIP ফাইলটি এই Dashboard রেকর্ডে নেই।');
  if(item.apkUrl){const a=document.createElement('a');a.href=item.apkUrl;a.target='_blank';a.rel='noopener';a.click();}
+ if(item.aabUrl){const a=document.createElement('a');a.href=item.aabUrl;a.target='_blank';a.rel='noopener';a.click();}
  if(item.pwaUrl)window.open(item.pwaUrl,'_blank','noopener');
  if(!item.apkUrl)toast('APK '+(item.apkStatus==='failed'?'Build ব্যর্থ হয়েছে':'এখনো Build হচ্ছে')+'; তৈরি হলে Dashboard থেকে পাওয়া যাবে।');
 }
@@ -806,6 +808,39 @@ async function retryDashboardApkBuild(item){
  }
 }
 async function monitorApkBuild(apiUrl,item,token){for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,10000));$('publisherProgressText').textContent='Android APK Cloud Build চলছে... ('+(i+1)+' / 90)';let result;try{result=await publisherApiCall(apiUrl,'/apk/status?buildId='+encodeURIComponent(item.buildId),null,token);}catch(e){continue;}if(result.status==='ready'){item.apkStatus='ready';item.apkUrl=result.apkUrl;item.apkBuiltAt=new Date().toISOString();await saveInstalledGame(item);return true;}if(result.status==='failed'){item.apkStatus='failed';item.lastError=result.message||'APK Build failed';await saveInstalledGame(item);return false;}}item.apkStatus='timeout';item.lastError='APK Build এখনো শেষ হয়নি। Dashboard থেকে পরে আবার Download Files চাপুন।';await saveInstalledGame(item);return false;}
+function makeAabBuildId(){return 'g_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);}
+async function startDashboardAabBuild(item){
+ if(item.aabStatus==='building'){toast('এই গেমের AAB Build ইতিমধ্যে চলছে।');return;}
+ if(!item.slug||!item.pwaUrl){toast('AAB তৈরির আগে গেমটি PWA Publish করতে হবে। URL গেমও সমর্থিত।');return;}
+ if(!publisherSessionToken||!await refreshPublisherSession()){toast('AAB Build-এর জন্য verified Account-এ Login করুন।');return;}
+ if(!confirm('“'+item.name+'” গেমের জন্য নতুন Android App Bundle (.aab) তৈরি করবেন?'))return;
+ const apiUrl=publisherApiUrl();item.aabBuildId=makeAabBuildId();item.aabStatus='queued';item.aabUrl='';item.aabLastError='';item.aabRequestedAt=new Date().toISOString();
+ await saveInstalledGame(item);switchGameLibraryTab('dashboard');
+ try{
+  showPublisherProgress('AAB Build request পাঠানো হচ্ছে...');
+  const started=await publisherApiCall(apiUrl,'/aab/build',{slug:item.slug,name:cleanInstalledGameName(item),buildId:item.aabBuildId},publisherSessionToken);
+  item.aabBuildId=started.buildId||item.aabBuildId;item.aabStatus='building';await saveInstalledGame(item);renderGames();
+  const ready=await monitorAabBuild(apiUrl,item,publisherSessionToken);
+  hidePublisherProgress();switchGameLibraryTab('aab');
+  toast(ready?'Made Full AAB File · Download প্রস্তুত':'AAB Build সম্পন্ন হয়নি। Status ও Actions Log পরীক্ষা করুন।');
+ }catch(error){item.aabStatus='failed';item.aabLastError=error.message||'AAB Build request failed';await saveInstalledGame(item);hidePublisherProgress();renderGames();toast('AAB Build শুরু হয়নি: '+item.aabLastError);}
+}
+async function monitorAabBuild(apiUrl,item,token){
+ for(let i=0;i<90;i++){
+  await new Promise(r=>setTimeout(r,10000));$('publisherProgressText').textContent='Making AAB File · Cloud Build চলছে... ('+(i+1)+' / 90)';
+  let result;try{result=await publisherApiCall(apiUrl,'/aab/status?buildId='+encodeURIComponent(item.aabBuildId),null,token);}catch(e){continue;}
+  if(result.status==='ready'){item.aabStatus='ready';item.aabUrl=result.aabUrl;item.aabBuiltAt=new Date().toISOString();await saveInstalledGame(item);return true;}
+  if(result.status==='failed'){item.aabStatus='failed';item.aabLastError=result.message||'AAB Build failed';await saveInstalledGame(item);return false;}
+ }
+ item.aabStatus='timeout';item.aabLastError='AAB Build এখনো শেষ হয়নি। AAB FILE Tab থেকে পরে Status দেখুন।';await saveInstalledGame(item);return false;
+}
+function showAabDetails(item){
+ $('gameAboutTitle').textContent='AAB File · '+(item.name||'Android App');$('gameAboutBody').innerHTML='';
+ const rows=[['File Type','Android App Bundle (.aab)'],['Game Name',item.name||'—'],['Build Status',item.aabStatus==='ready'?'Made Full AAB File':item.aabStatus==='failed'?'Build Failed':item.aabStatus==='timeout'?'Pending / Timeout':'Making AAB File'],['Build ID',item.aabBuildId||'—'],['Created',item.aabBuiltAt?new Date(item.aabBuiltAt).toLocaleString():item.aabRequestedAt?new Date(item.aabRequestedAt).toLocaleString():'—'],['Application ID','প্রতিটি Game-এর জন্য slug-ভিত্তিক স্থায়ী ID'],['Signing','Play Store upload-এর জন্য Release keystore প্রয়োজন'],['Error',item.aabLastError||'—']];
+ rows.forEach(([k,v])=>{const p=document.createElement('p');const b=document.createElement('strong');b.textContent=k+': ';p.append(b,document.createTextNode(v));$('gameAboutBody').appendChild(p);});
+ if(item.aabUrl){const a=document.createElement('a');a.href=item.aabUrl;a.target='_blank';a.rel='noopener';a.textContent='Download AAB File';a.style.cssText='display:block;color:#69c5ff;margin:12px 0';$('gameAboutBody').appendChild(a);}
+ $('gameAbout').classList.remove('hidden');
+}
 async function publishGameFiles(apiUrl,item,files,sessionToken){if(!sessionToken)throw Error('প্রথমে AETHER MINE account-এ Sign in করুন।');const byName=new Map(files.map(file=>[file.name,file]));if(PUBLISHER_REQUIRED_FILES.some(name=>!byName.has(name)))throw Error('PWA package-এর প্রয়োজনীয় ফাইল অসম্পূর্ণ।');const payloadFiles=PUBLISHER_REQUIRED_FILES.map(name=>{const file=byName.get(name);return {path:name,encoding:typeof file.data==='string'?'utf-8':'base64',content:typeof file.data==='string'?file.data:bytesToBase64(file.data)};});const response=await fetch(new URL('/publish',apiUrl),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionToken},body:JSON.stringify({slug:item.slug,name:item.name,description:item.description||'',files:payloadFiles})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||('Publish failed ('+response.status+')'));return result;}
 
 
@@ -894,6 +929,28 @@ async function applyGame(){
 async function renderGames(){
  const root=$('gameList');root.innerHTML='';
  try{
+  if(activeLibraryTab==='aab'){
+   const items=(await getInstalledGames()).filter(x=>x.aabStatus||x.aabUrl).sort((a,b)=>(b.aabBuiltAt||b.aabRequestedAt||'').localeCompare(a.aabBuiltAt||a.aabRequestedAt||''));
+   if(!items.length){const e=document.createElement('div');e.className='game-empty';e.textContent='এখনো কোনো AAB File তৈরি হয়নি। Dashboard থেকে গেমের ⋮ মেনুতে Create AAB File নির্বাচন করুন।';root.appendChild(e);return;}
+   items.forEach(item=>{
+    const card=document.createElement('div');card.className='game-card';
+    const ico=document.createElement('div');ico.className='game-icon';
+    if(item.iconData){const img=document.createElement('img');img.src=item.iconData;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:12px';ico.appendChild(img);}else ico.textContent='📦';
+    const info=document.createElement('div');info.className='game-card-info';
+    const name=document.createElement('div');name.className='game-card-name';name.textContent=item.name||'Android App';
+    const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Android App Bundle · '+(item.aabStatus==='ready'?'Made Full AAB File':item.aabStatus==='failed'?'Build failed':item.aabStatus==='timeout'?'Build pending / timeout':'Making AAB File');
+    info.append(name,meta);
+    const open=document.createElement('button');open.className='vbtn blue';open.textContent=item.aabStatus==='ready'?'DETAILS':'STATUS';open.addEventListener('click',()=>showAabDetails(item));
+    const wrap=document.createElement('div');wrap.className='game-menu-wrap';const menuBtn=document.createElement('button');menuBtn.className='game-menu-button';menuBtn.type='button';menuBtn.textContent='⋮';menuBtn.setAttribute('aria-label','AAB options');
+    const menu=document.createElement('div');menu.className='game-menu hidden';
+    const about=document.createElement('button');about.textContent='About';about.addEventListener('click',()=>{closeGameMenus();showAabDetails(item);});menu.appendChild(about);
+    if(item.aabUrl){const dl=document.createElement('button');dl.textContent='⬇ Download AAB';dl.addEventListener('click',()=>{closeGameMenus();window.open(item.aabUrl,'_blank','noopener');});menu.appendChild(dl);}
+    if(item.pwaUrl){const view=document.createElement('button');view.textContent='Open Published Game';view.addEventListener('click',()=>{closeGameMenus();window.open(item.pwaUrl,'_blank','noopener');});menu.appendChild(view);}
+    const remove=document.createElement('button');remove.textContent='Remove from AAB FILE';remove.addEventListener('click',async()=>{closeGameMenus();if(!confirm(item.name+'-এর AAB রেকর্ডটি Library থেকে সরাবেন? মূল Game, APK ও PWA থাকবে।'))return;delete item.aabStatus;delete item.aabUrl;delete item.aabBuildId;delete item.aabLastError;delete item.aabBuiltAt;delete item.aabRequestedAt;await saveInstalledGame(item);renderGames();toast('AAB Library থেকে সরানো হয়েছে।');});menu.appendChild(remove);
+    menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
+    const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);card.append(ico,info,actions);root.appendChild(card);
+   });return;
+  }
   if(activeLibraryTab==='dashboard'){
    const items=await getInstalledGames();if(publisherSessionToken)await checkAetherPlayOwner();else aetherPlayIsOwner=false;items.sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
    if(!items.length){const e=document.createElement('div');e.className='game-empty';e.textContent='Dashboard এখন খালি। Main Applied থেকে একটি গেম বেছে Install অপশনে গিয়ে তথ্য প্রস্তুত করুন।';root.appendChild(e);return;}
@@ -904,7 +961,7 @@ async function renderGames(){
     const info=document.createElement('div');info.className='game-card-info';
     const name=document.createElement('div');name.className='game-card-name';name.textContent=item.name;
     const meta=document.createElement('div');meta.className='game-card-meta';meta.textContent='Game / App · Dashboard';
-    const status=document.createElement('div');status.className='dashboard-status';status.textContent=(item.pwaUrl?'PWA Published':'PWA pending')+' · APK: '+(item.apkStatus==='ready'?'Ready':item.apkStatus==='failed'?'Build failed':'Building');
+    const status=document.createElement('div');status.className='dashboard-status';status.textContent=(item.pwaUrl?'PWA Published':'PWA pending')+' · APK: '+(item.apkStatus==='ready'?'Ready':item.apkStatus==='failed'?'Build failed':'Building')+' · AAB: '+(item.aabStatus==='ready'?'Ready':item.aabStatus==='failed'?'Failed':item.aabStatus==='building'?'Building':'Not created');
     info.append(name,meta,status);
     const open=document.createElement('button');open.className='vbtn blue';open.textContent='OPEN';open.addEventListener('click',async()=>{const games=await getGames();const game=item.gameSnapshot?{id:item.gameId,name:item.name,html:item.gameSnapshot.html||'',css:item.gameSnapshot.css||'',js:item.gameSnapshot.js||'',url:item.gameSnapshot.url||item.url||''}:games.find(g=>g.id===item.gameId);if(game)launchGame(game);else toast('Game snapshot পাওয়া যায়নি।');});
     const wrap=document.createElement('div');wrap.className='game-menu-wrap';
@@ -913,12 +970,13 @@ async function renderGames(){
     const about=document.createElement('button');about.textContent='About';about.addEventListener('click',()=>{closeGameMenus();showGameAbout(item);});
     const openPwa=document.createElement('button');openPwa.textContent='Open / Install Game';openPwa.addEventListener('click',()=>{closeGameMenus();if(item.pwaUrl)window.open(item.pwaUrl,'_blank','noopener');else toast('PWA URL এখনো প্রস্তুত হয়নি।');});
     const downloadAll=document.createElement('button');downloadAll.textContent='⬇ Download Files';downloadAll.addEventListener('click',()=>{closeGameMenus();downloadDashboardFiles(item);});
+    const createAab=document.createElement('button');createAab.textContent=item.aabStatus==='building'?'Making AAB File…':item.aabStatus==='ready'?'Create AAB File Again':'Create AAB File';createAab.addEventListener('click',()=>{closeGameMenus();startDashboardAabBuild(item);});
     if(item.pwaUrl&&['failed','timeout'].includes(item.apkStatus)){const retryApk=document.createElement('button');retryApk.textContent='Retry APK Build';retryApk.addEventListener('click',()=>{closeGameMenus();retryDashboardApkBuild(item);});menu.appendChild(retryApk);}
     const setUrl=document.createElement('button');setUrl.textContent='Set Published URL';setUrl.addEventListener('click',async()=>{closeGameMenus();const entered=prompt('গেমের HTTPS Published URL দিন:',item.pwaUrl||item.suggestedUrl||'');if(entered===null)return;try{const u=new URL(entered.trim());if(u.protocol!=='https:')throw Error();item.pwaUrl=u.href;await saveInstalledGame(item);renderGames();toast('Published URL সংরক্ষিত');}catch(e){toast('সঠিক HTTPS URL দিন');}});
     if(aetherPlayIsOwner){const uploadPlay=document.createElement('button');uploadPlay.textContent='Upload to AETHER PLAY';uploadPlay.addEventListener('click',async()=>{closeGameMenus();const slug=String(item.slug||'').trim();if(!slug){toast('এই Dashboard গেমের Published slug পাওয়া যায়নি। আগে PWA Publish সম্পন্ন করুন।');return;}if(!item.pwaUrl){toast('আগে PWA Publish করুন।');return;}try{await aetherPlayApi('/aether-play/approve',{slug,name:item.name,description:item.description||''});toast('AETHER PLAY-তে Upload সম্পন্ন।');}catch(e){toast('Upload হয়নি: '+e.message);}});menu.appendChild(uploadPlay);}
     if(aetherPlayIsOwner){const removePlay=document.createElement('button');removePlay.textContent='Remove from AETHER PLAY';removePlay.addEventListener('click',async()=>{closeGameMenus();const slug=String(item.slug||'').trim();if(!slug){toast('Published slug পাওয়া যায়নি।');return;}if(!confirm('শুধু AETHER PLAY listing থেকে '+item.name+' সরাবেন? মূল PWA, ZIP, APK ও games/ ফাইল থাকবে।'))return;try{await aetherPlayApi('/aether-play/remove',{slug});toast('AETHER PLAY listing থেকে সরানো হয়েছে।');}catch(e){toast('Remove হয়নি: '+e.message);}});menu.appendChild(removePlay);}
     const remove=document.createElement('button');remove.textContent='Remove from Dashboard';remove.addEventListener('click',async()=>{closeGameMenus();if(!confirm('এই গেমের Dashboard রেকর্ড সরাবেন?'))return;await deleteInstalledGame(item.id);renderGames();toast('Dashboard থেকে সরানো হয়েছে।');});
-    menu.append(about,downloadAll,openPwa,setUrl,remove);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
+    menu.append(about,downloadAll,createAab,openPwa,setUrl,remove);menuBtn.addEventListener('click',e=>{e.stopPropagation();const willOpen=menu.classList.contains('hidden');closeGameMenus();menu.classList.toggle('hidden',!willOpen);});wrap.append(menuBtn,menu);
     const actions=document.createElement('div');actions.className='game-card-actions';actions.append(open,wrap);
     card.append(ico,info,actions);root.appendChild(card);
    });
@@ -1085,6 +1143,7 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
 
  $('mainAppliedTab').addEventListener('click',()=>switchGameLibraryTab('main'));
  $('dashboardTab').addEventListener('click',()=>switchGameLibraryTab('dashboard'));
+  $('aabFilesTab').addEventListener('click',()=>switchGameLibraryTab('aab'));
  $('installerBack').addEventListener('click',()=>{$('gameInstaller').classList.add('hidden');$('gameLibrary').classList.remove('hidden');renderGames();});
  // Publisher URL and Google Client ID are fixed in the application configuration; no user-editable fields.
  $('publisherLogin').addEventListener('click',async()=>{const b=$('publisherLogin');b.disabled=true;try{await publisherLogin();}catch(e){toast('Login হয়নি: '+e.message);}finally{b.disabled=false;}});
