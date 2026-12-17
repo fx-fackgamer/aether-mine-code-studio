@@ -645,7 +645,7 @@ async function aabBuildStatus(request,env,headers,url){
       const versionCode=readMeta("Version Code");
       const versionName=readMeta("Version Name");
       const bundleValidated=/^\s*Bundle validation\s*:\s*PASSED\s*$/im.test(releaseBody);
-      const manifestVerified=!!applicationId&&!!versionCode&&!!versionName&&applicationId.startsWith("com.aethermine.games.")&&/^\\d+$/.test(versionCode);
+      const manifestVerified=!!applicationId&&!!versionCode&&!!versionName&&applicationId.startsWith("com.aethermine.games.")&&/^\d+$/.test(versionCode);
       await env.DB.prepare("UPDATE aab_builds SET status='ready',release_url=?,application_id=?,version_code=?,version_name=?,manifest_verified=?,bundle_validated=?,failure_reason=NULL,updated_at=?,completed_at=? WHERE build_id=? AND user_id=?").bind(asset.browser_download_url,applicationId||null,versionCode||null,versionName||null,manifestVerified?1:0,bundleValidated?1:0,nowIso(),nowIso(),buildId,user.id).run();
       return json({ok:true,status:"ready",buildId,aabUrl:asset.browser_download_url,manifestVerified,applicationId:applicationId||"",versionCode:versionCode||"",versionName:versionName||"",bundleValidated},200,headers);
     }
