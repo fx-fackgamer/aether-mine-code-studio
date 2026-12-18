@@ -1,0 +1,57 @@
+AETHER MINE — AI CODE EDITOR UPDATE V2
+======================================
+
+এই আপডেটে যা পরিবর্তন হয়েছে
+---------------------------
+1. AI Code Editor এখন সাদা, পরিচ্ছন্ন ChatGPT-ধাঁচের Chat পেজ।
+2. উপরের বাম ≈ বাটনে চাপলে Chat History Drawer খুলবে।
+3. History থেকে আগের Chat বেছে নেওয়া যাবে এবং + New chat দিয়ে নতুন Chat করা যাবে।
+4. উপরের ডান ⋯ মেনুতে Delete chat, Rename chat, × Home এবং Open Editor আছে।
+5. নিচের লেখার বক্সের + বাটনে Photos ও Files অপশন আছে।
+6. ↑ বাটনে চাপলে লেখা AI-কে পাঠানো হবে; Enter দিয়েও পাঠানো যাবে, Shift+Enter নতুন লাইন।
+7. Code Editor-এর HTML/CSS/JavaScript/URL ট্যাবের পাশে AI Assistant যোগ হয়েছে। ট্যাবগুলো ছোট না করে horizontal scroll করা যাবে।
+8. আগের AI Chat History একই Browser-এর localStorage-এ রাখা হবে।
+9. AI code block parsing এবং AI screen-এর button initialization সমস্যা সংশোধন করা হয়েছে।
+10. বিদ্যমান Code Editor, Project Manager, Preview, Game Runner, PWA/APK/AAB/ZIP workflow-এর মূল কোড অক্ষত রেখে শুধু AI UI ও প্রয়োজনীয় tab hook পরিবর্তন করা হয়েছে।
+
+কোন ফাইল কোথায় বসাবে
+---------------------
+GitHub Repository: fx-fackgamer/aether-mine-code-studio
+
+শুধু এই দুটি ফাইল Replace করবে:
+- ZIP-এর index.html  → Repository-এর root index.html
+- ZIP-এর sw.js       → Repository-এর root sw.js
+
+worker.js এই ZIP-এ reference copy হিসেবে আছে। আগের V1-এর Worker 2.4.0-তে AI route ও Workers AI binding ইতিমধ্যে deploy করা থাকলে Worker আবার Replace/Deploy করার প্রয়োজন নেই। Worker-এর Secret/Variable/Binding পরিবর্তন করবে না।
+
+GitHub-এ আপলোডের ধাপ
+--------------------
+1. Repository-এর Code পেজে যাও।
+2. root index.html খুলে Edit/Upload দিয়ে ZIP-এর index.html-এর সম্পূর্ণ content বসাও।
+3. root sw.js-ও ZIP-এর sw.js দিয়ে Replace করো।
+4. Commit changes করো।
+5. Actions-এ Deploy workflow সফল হওয়া পর্যন্ত অপেক্ষা করো।
+6. ওয়েবসাইটে পুরোনো cache থাকলে সাইট বন্ধ করে আবার খোলো। PWA ব্যবহার করলে Update Now/Reload করো।
+
+পরীক্ষা
+------
+1. Home → AI Code Editor: সাদা Chat UI আসে কি না।
+2. ≈ → Chat History খোলে কি না; পুরোনো Chat নির্বাচন করা যায় কি না।
+3. + New chat তৈরি হয় কি না।
+4. ⋯ → Rename chat, Delete chat, × Home, Open Editor কাজ করে কি না।
+5. + → Photos এবং Files picker খোলে কি না।
+6. ↑ → AI-কে message পাঠায় কি না।
+7. Code Editor → HTML/CSS/JavaScript/URL ট্যাবের পাশে AI Assistant দেখা যায় কি না; horizontal scroll হয় কি না।
+8. AI Assistant থেকে Open Editor দিলে মূল Code Editor খোলে কি না।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+- Chat history একই Browser/ডিভাইসে localStorage-এ থাকে; অন্য ডিভাইসে স্বয়ংক্রিয়ভাবে Sync হয় না।
+- AI-কে পাঠানোর সময় সাম্প্রতিক 18টি message ব্যবহার করা হয়; স্থানীয়ভাবে সংরক্ষিত পুরোনো Chat মুছে যায় না।
+- ছবি পাঠানো সমর্থিত। সাধারণ text/code ফাইলের content পড়া হয়। PDF/Office/ZIP/ভিডিও ফাইলের content এখনো সরাসরি বিশ্লেষণ করা হয় না; সেগুলোর ক্ষেত্রে file type অনুযায়ী সীমাবদ্ধতার নোট দেখানো হতে পারে।
+- AI নিজে আলাদা server-side sandbox-এ তোমার project execute করে পরীক্ষা করে না। কোড Editor-এ Apply করে Run/Preview দিয়ে যাচাই করবে।
+- Workers AI-এর বাস্তব উত্তর পেতে Cloudflare Worker 2.4.0, AI binding এবং ALLOWED_ORIGIN ঠিক থাকতে হবে।
+
+পরীক্ষার নোট
+------------
+এই প্যাকেজের inline JavaScript এবং Worker JavaScript Node.js syntax check-এ উত্তীর্ণ হয়েছে। এই পরিবেশে Chromium browser visual test সম্পন্ন করা যায়নি; তাই GitHub Pages-এ deploy করার পর উপরের UI checklist দিয়ে যাচাই করতে হবে।
