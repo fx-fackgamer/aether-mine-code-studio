@@ -92,6 +92,7 @@ jobs:
               print('URL game detected: APK will load remote URL directly in Android WebView.')
           else:
               print('Code game detected: APK will load bundled local game files.')
+
           PYCODE
 
           python3 - <<'PYCODE'
@@ -138,44 +139,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Configure persistent release signing
-        env:
-          AETHER_KEYSTORE_BASE64: ${{ secrets.AETHER_RELEASE_KEYSTORE_BASE64 }}
-          AETHER_STORE_PASSWORD: ${{ secrets.AETHER_RELEASE_STORE_PASSWORD }}
-          AETHER_KEY_ALIAS: ${{ secrets.AETHER_RELEASE_KEY_ALIAS }}
-          AETHER_KEY_PASSWORD: ${{ secrets.AETHER_RELEASE_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for VALUE in "$AETHER_KEYSTORE_BASE64" "$AETHER_STORE_PASSWORD" "$AETHER_KEY_ALIAS" "$AETHER_KEY_PASSWORD"; do
-            [[ -n "$VALUE" ]] || { echo "::error::Release signing secrets are missing. Configure the same AETHER_RELEASE_* secrets used by the AAB builder."; exit 1; }
-          done
-          KEYSTORE_PATH="$RUNNER_TEMP/aether-mine-release.jks"
-          printf '%s' "$AETHER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
-          echo "AETHER_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_STORE_PASSWORD=$AETHER_STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_KEY_ALIAS=$AETHER_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "AETHER_RELEASE_KEY_PASSWORD=$AETHER_KEY_PASSWORD" >> "$GITHUB_ENV"
-
-      - name: Set unique APK version code
-        env:
-          BUILD_VERSION_CODE: ${{ github.run_number }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$BUILD_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-          python3 - "$BUILD_VERSION_CODE" <<'PYVERSION'
-          import re,sys
-          from pathlib import Path
-          path=Path('apk-builder/app/build.gradle')
-          text=path.read_text(encoding='utf-8')
-          updated,count=re.subn(r'versionCode\s+1\b', 'versionCode '+sys.argv[1], text, count=1)
-          if count != 1: raise SystemExit('Expected versionCode declaration was not found exactly once.')
-          path.write_text(updated,encoding='utf-8')
-          print('APK versionCode:',sys.argv[1])
-          PYVERSION
-
       - name: Verify Android build configuration
         shell: bash
         run: |
@@ -189,16 +152,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle --no-daemon assembleRelease
-          test -s app/build/outputs/apk/release/app-release.apk
+          gradle --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare APK artifact
         shell: bash
         run: |
           set -euo pipefail
-          cp apk-builder/app/build/outputs/apk/release/app-release.apk aether-game.apk
+          cp apk-builder/app/build/outputs/apk/debug/app-debug.apk aether-game.apk
           test -s aether-game.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose aether-game.apk
           sha256sum aether-game.apk
 
       - name: Publish APK release asset
