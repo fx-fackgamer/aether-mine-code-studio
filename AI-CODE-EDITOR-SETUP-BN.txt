@@ -1,0 +1,64 @@
+AETHER MINE — AI CODE EDITOR UPDATE V1
+বাংলা সেটআপ নির্দেশনা
+
+এই আপডেটে যা আছে
+1. Start Game-এর নিচে AI Code Editor।
+2. আলাদা Chat, New Chat, Chat switch, auto title, Rename ও Delete।
+3. Chat history এই ডিভাইসের Browser localStorage-এ সংরক্ষণ।
+4. বাংলা/English prompt দিয়ে AI উত্তর ও code generation।
+5. HTML, CSS, JavaScript এবং Three.js code block থেকে Copy, Apply/Replace, Append ও Save Code File।
+6. Run Preview দিয়ে বর্তমান Editor project চালানো।
+7. ছোট text/code file পড়া এবং PNG/JPG/WEBP image সংযুক্ত করার ব্যবস্থা।
+8. AI request বিদ্যমান Cloudflare Worker 2.3.1-এর ওপর ভিত্তি করে Worker 2.4.0-এ যোগ করা হয়েছে।
+
+ফাইল কোথায় বসাবে
+A) GitHub Repository-এর root folder-এ:
+   - index.html (পুরোনো root index.html সম্পূর্ণ replace)
+   - sw.js (পুরোনো root sw.js সম্পূর্ণ replace)
+B) Cloudflare Worker:
+   - worker.js হলো সম্পূর্ণ Worker 2.4.0 source।
+   - এটি Cloudflare Dashboard-এ aether-mine-pwa-publisher Worker-এর source হিসেবে deploy করতে হবে।
+   - পুরোনো 2.3.1 Worker code-এর বদলে এই সম্পূর্ণ worker.js ব্যবহার করবে।
+   - কোনো Secret, Token, Password বা Gmail verification code এই ফাইলে যোগ করবে না।
+
+Cloudflare Workers AI Binding যোগ করা (এটি না করলে AI কাজ করবে না)
+1. Cloudflare Dashboard খুলে Workers & Pages-এ যাও।
+2. aether-mine-pwa-publisher Worker নির্বাচন করো।
+3. Settings → Bindings → Add binding → Workers AI নির্বাচন করো।
+4. Variable name অবশ্যই AI লিখবে।
+5. Save/Deploy করো।
+6. এরপর worker.js-এর সম্পূর্ণ কোড Deploy করো।
+7. Worker-এর /health URL খুলে version 2.4.0 দেখা যাচ্ছে কি না দেখো।
+8. Cloudflare Workers AI Free allocation প্রতিদিন 10,000 Neurons। Free plan-এ সীমা শেষ হলে request বন্ধ হবে এবং দৈনিক reset-এর পর আবার চলবে। Workers Paid plan-এ upgrade করবে না এবং billing/payment method যোগ করবে না, যদি সম্পূর্ণ বিনামূল্যে রাখতে চাও।
+
+GitHub update
+1. Repository-এর root-এ index.html এবং sw.js replace করো।
+2. Commit changes করো।
+3. GitHub Pages deploy শেষ হওয়া পর্যন্ত অপেক্ষা করো।
+4. Android-এ ওয়েবসাইট খুলে Update Available এলে Update Now চাপো। না এলে Browser cache refresh করে আবার খোলো।
+
+প্রাথমিক পরীক্ষা
+1. Home page-এ Start Game-এর নিচে AI Code Editor দেখো।
+2. AI Code Editor খুলে বাংলায় "একটি সাধারণ HTML পেজ তৈরি করো" পাঠাও।
+3. AI উত্তর দিলে code block-এর Copy পরীক্ষা করো।
+4. Apply / Replace দিয়ে Editor-এ কোড বসাও; এরপর Editor-এর Run চাপো অথবা AI panel-এর Run Preview চাপো।
+5. CSS/JavaScript code block এলে Apply/Append এবং Save Code File পরীক্ষা করো।
+6. New Chat, Rename, Delete এবং আগের Chat-এ ফিরে যাওয়া পরীক্ষা করো।
+7. Refresh করে Chat history আছে কি না পরীক্ষা করো।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা ও নিরাপত্তা
+- Chat history এই Browser/এই ডিভাইসে localStorage-এ থাকে; অন্য ফোনে স্বয়ংক্রিয়ভাবে sync হয় না।
+- সব Chat সংরক্ষিত থাকে, তবে প্রতিটি AI request-এ সাম্প্রতিক 18টি message পাঠানো হয়। পুরোনো Chat মুছে যায় না; তবে দীর্ঘ কথোপকথনের প্রথম দিকের তথ্য AI-কে আবার মনে করিয়ে দিতে হতে পারে।
+- PNG/JPG/WEBP image AI-তে পাঠানোর চেষ্টা করা হয়; Cloudflare model response অনুযায়ী image analysis কাজ করবে। বাস্তব account-এ deploy করে পরীক্ষা করা বাকি।
+- Video ফাইল এখনো সরাসরি বিশ্লেষণ করা হয় না; ভিডিওর গুরুত্বপূর্ণ দৃশ্যের Screenshot পাঠাও।
+- Text/code attachment সর্বোচ্চ 1.5 MB; 5টি পর্যন্ত ফাইল বাছাই করা যায়।
+- AI code staticভাবে model review করে দিতে পারে, কিন্তু এই আপডেটে AI server-এ code execute করে নিরাপদে test করে না। বাস্তব ফলাফল দেখতে Run Preview ব্যবহার করো।
+- AI-generated code Apply করলে বর্তমান tab replace করার আগে confirmation আসে। নিরাপদে থাকতে আগে Save করো।
+- Workers AI-তে দৈনিক Free allocation সীমিত; অসীম/সবসময় দ্রুত উত্তর নিশ্চিত করা যায় না।
+- Cloudflare AI binding ছাড়া AI request কাজ করবে না। Worker 2.4.0 deploy করার আগে binding তৈরি করো।
+
+পরীক্ষার ফল
+- Main index inline JavaScript: Node.js --check সফল।
+- Worker 2.4.0 JavaScript: Node.js --check সফল।
+- Worker /ai/chat route: mocked Workers AI response দিয়ে HTTP 200 smoke test সফল।
+- বাস্তব Cloudflare AI binding, actual model response, image vision এবং Android live site এখনো এই পরিবেশ থেকে পরীক্ষা করা হয়নি।

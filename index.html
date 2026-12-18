@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07182b">
 <meta name="description" content="AETHER MINE CODE STUDIO V3 — HTML, CSS ও JavaScript Code Editor এবং Project Manager">
 <meta name="application-name" content="AETHER MINE CODE STUDIO V3">
-<meta name="aether-app-version" content="1.1.1">
+<meta name="aether-app-version" content="1.1.2">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="author" content="AETHER MINE">
 <meta name="keywords" content="AETHER MINE, HTML Editor, CSS Editor, JavaScript Editor, Code Studio, Game Studio, PWA">
@@ -197,6 +197,39 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 #accountPage{position:fixed;inset:0;z-index:55;overflow:auto;background:linear-gradient(155deg,#07182b,#123858);color:#edf5ff;padding:18px 12px 30px}
 .account-wrap{max-width:560px;margin:0 auto}.account-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.account-head h2{font-size:18px;flex:1;margin:0}.account-card{padding:15px;margin:10px 0;border:1px solid #315675;border-radius:13px;background:#102b49;box-shadow:0 6px 18px #0003}.account-card h3{font-size:14px;margin:0 0 10px}.account-list{display:grid;gap:7px}.account-entry{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #315675;border-radius:9px;background:#0a2037}.account-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1c5278;font-weight:900;overflow:hidden}.account-avatar img{width:100%;height:100%;object-fit:cover}.account-entry-info{flex:1;min-width:0}.account-entry-info b{display:block;font-size:12px}.account-entry-info small{font-size:10px;color:#a9bfd4;overflow-wrap:anywhere}.account-state{font-size:11px;color:#b9cee1;line-height:1.5}.account-google{display:flex;justify-content:center;margin:10px 0}.account-note{font-size:10px;line-height:1.5;color:#a9bfd4}.account-legacy{display:none!important}#accountPage{padding:16px;background:#07182b;color:#f5f9ff;min-height:100dvh}#amAccountList .account-entry{min-height:58px}#amAccountList details{position:relative}#amAccountList summary{list-style:none;cursor:pointer;padding:7px 11px;border-radius:8px;background:#244764;font-weight:900}#amAccountList summary::-webkit-details-marker{display:none}#amAccountList details .am-menu-actions{position:absolute;right:0;top:38px;z-index:8;min-width:112px;padding:7px;background:#102b49;border:1px solid #315675;border-radius:9px;box-shadow:0 8px 22px #0008;display:grid;gap:6px}#amAccountList details .am-menu-actions button{width:100%}
+
+/* AETHER AI Code Editor */
+#aiCodeEditorButton{border:1px solid #4d9ad0;background:linear-gradient(120deg,#174a72,#17345c)}
+#aiChatScreen{position:fixed;inset:0;z-index:15000;background:#07182b;color:#eaf4ff;display:flex;flex-direction:column}
+#aiChatScreen.hidden{display:none!important}
+.ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0b223a;border-bottom:1px solid #254967}
+.ai-head strong{font-size:15px;flex:1}
+.ai-head button,.ai-tool{border:1px solid #315675;background:#153553;color:#eaf4ff;border-radius:9px;padding:8px 10px;font-weight:700}
+.ai-layout{display:flex;flex:1;min-height:0}
+.ai-sidebar{width:230px;max-width:42%;background:#091e33;border-right:1px solid #254967;display:flex;flex-direction:column;min-height:0}
+.ai-sidebar-top{padding:9px;display:grid;gap:7px}
+.ai-chat-list{overflow:auto;padding:4px 8px}
+.ai-chat-item{display:flex;gap:5px;align-items:center;margin:4px 0}
+.ai-chat-open{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#102b46;color:#dcecff;border:1px solid #244968;border-radius:8px;padding:10px 8px}
+.ai-chat-open.active{border-color:#65b8ed;background:#183e5e}
+.ai-chat-delete{border:0;background:transparent;color:#f69a9a;padding:7px}
+.ai-main{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.ai-msg{max-width:100%;border:1px solid #294966;border-radius:13px;padding:11px;background:#0d2943;overflow-wrap:anywhere;line-height:1.55}
+.ai-msg.user{align-self:flex-end;background:#163c5d;max-width:92%}
+.ai-msg.assistant{align-self:stretch}
+.ai-msg pre{white-space:pre;overflow:auto;max-height:420px;background:#061321;border:1px solid #25445f;border-radius:8px;padding:10px;font-size:12px}
+.ai-msg code{font-family:ui-monospace,monospace}
+.ai-code-actions{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 3px}
+.ai-compose{padding:10px;border-top:1px solid #254967;background:#0a2036}
+.ai-compose textarea{width:100%;min-height:76px;max-height:180px;resize:vertical;background:#061a2d;color:#f2f7ff;border:1px solid #345b7b;border-radius:12px;padding:11px;font:14px/1.5 inherit}
+.ai-compose-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.ai-send{background:#1676bd!important;border-color:#4aa6e4!important}
+.ai-muted{font-size:11px;color:#a6bfd5}
+.ai-attachments{font-size:11px;color:#b7d2e8;max-height:48px;overflow:auto;margin-top:5px}
+.ai-status{padding:4px 12px;color:#a8c4dc;font-size:11px}
+@media(max-width:650px){.ai-sidebar{width:125px;max-width:36%}.ai-chat-open{font-size:11px;padding:8px 5px}.ai-head strong{font-size:13px}.ai-head button{padding:7px}.ai-messages{padding:9px}.ai-msg{padding:9px}}
+
 </style>
 </head>
 <body>
@@ -219,7 +252,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="home-sub">CODE STUDIO V3</div>
   <button class="home-option" id="openEditor">1. Code Editor</button>
   <button class="home-option" id="startGame">2. Start Game</button>
-  <button class="home-option" id="openAICodeEditor">3. AI Code Editor</button>
+  <button class="home-option" id="aiCodeEditorButton">✦ AI Code Editor</button>
   <button class="home-option" id="openAetherPlay" hidden>3. AETHER PLAY</button>
   <button class="home-option" id="openAccountPage">3. Account</button>
   <button class="home-option" id="installApp" hidden>＋ Install App</button>
@@ -392,33 +425,6 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="account-card"><h3>Existing Account Login</h3><label class="small-label" for="accountLoginIdentity">Email / Username</label><input class="dark-input" id="accountLoginIdentity" placeholder="Email অথবা Username" autocomplete="username"><label class="small-label" for="accountLoginPassword">Password</label><input class="dark-input" id="accountLoginPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="vbtn blue full" id="accountLoginSubmit" style="margin-top:9px">Login</button><div id="accountLoginStatus" class="account-state" style="margin-top:8px"></div></div>
  </div>
   </div>\n</section>
-
-<section id="aiCodeEditor" class="hidden" aria-label="AETHER MINE AI Code Editor">
-  <header class="ai-topbar">
-    <button class="vbtn soft" id="aiBackHome">← Home</button>
-    <div class="ai-brand"><b>◆ AETHER MINE</b><small>AI CODE EDITOR</small></div>
-    <button class="vbtn soft" id="aiNewChat">＋ New Chat</button>
-  </header>
-  <div class="ai-layout">
-    <aside class="ai-sidebar">
-      <div class="ai-side-head"><b>Chats</b><button class="vbtn soft" id="aiSidebarNew">＋</button></div>
-      <div id="aiChatList" class="ai-chat-list"></div>
-      <div class="ai-side-note">চ্যাটগুলো এই ডিভাইসের Browser Storage-এ সংরক্ষিত থাকবে।</div>
-    </aside>
-    <main class="ai-main">
-      <div class="ai-chat-head"><div><b id="aiCurrentTitle">New Chat</b><small>AI engine connection required</small></div>
-        <div class="ai-head-actions"><button class="vbtn soft" id="aiRenameChat">Rename</button><button class="vbtn soft danger" id="aiDeleteChat">Delete</button></div>
-      </div>
-      <div id="aiMessages" class="ai-messages"></div>
-      <div id="aiAttachmentTray" class="ai-attachments"></div>
-      <div class="ai-composer"><textarea id="aiPrompt" rows="3" placeholder="AETHER MINE AI-কে নির্দেশ দাও..."></textarea>
-        <div class="ai-compose-bottom"><div class="ai-compose-tools"><label class="ai-attach-btn" for="aiFiles">＋ Attach</label><input id="aiFiles" type="file" multiple accept="image/*,video/*,.txt,.html,.css,.js,.json,.zip,.pdf" hidden><span>HTML · CSS · JS · Three.js</span></div><button class="vbtn blue" id="aiSend">Send ↑</button></div>
-      </div>
-      <div class="ai-disclaimer">প্রাথমিক Chat UI · বাস্তব AI Model পরবর্তী ধাপে সংযুক্ত হবে।</div>
-    </main>
-  </div>
-</section>
-
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="gameLibrary" class="hidden">
  <div class="game-library-head"><button class="vbtn soft" id="gameLibraryHome">← Home</button><h2>START GAME</h2><button class="vbtn soft" id="refreshGames">↻</button></div>
@@ -1001,28 +1007,7 @@ function buildDocument(src,runId){
  if(!html.trim())html='<!doctype html><html><head></head><body></body></html>';
  const viewport='<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">';
  const safeCss=css.replace(/<\/style/gi,'<\\/style');
- const style=css?'<style>\n'+safeCss+'\n
-/* AETHER MINE AI Code Editor */
-#aiCodeEditor{position:fixed;inset:0;z-index:1200;background:#07182b;color:#edf5ff;display:flex;flex-direction:column;font-family:Arial,"Noto Sans Bengali",sans-serif}
-#aiCodeEditor.hidden{display:none!important}.ai-topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #244766;background:#091d32}
-.ai-brand{display:flex;flex-direction:column;flex:1;line-height:1.2}.ai-brand b{font-size:13px}.ai-brand small{font-size:10px;color:#75cafa;letter-spacing:1.5px;margin-top:3px}
-.ai-layout{display:flex;min-height:0;flex:1}.ai-sidebar{width:250px;flex:0 0 250px;border-right:1px solid #244766;background:#091d32;padding:12px;display:flex;flex-direction:column;min-height:0}
-.ai-side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 12px}.ai-chat-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
-.ai-chat-item{display:flex;align-items:center;text-align:left;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#dcecff;cursor:pointer;min-width:0}
-.ai-chat-item.active{background:#123554;border-color:#2b638a}.ai-chat-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:12px}.ai-side-note{font-size:10px;color:#91a9c0;line-height:1.5;margin-top:auto;padding:12px 3px 3px}
-.ai-main{flex:1;min-width:0;display:flex;flex-direction:column;max-width:1100px;width:100%;margin:0 auto}.ai-chat-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #1d3d5b}
-.ai-chat-head>div:first-child{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.ai-chat-head b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-chat-head small{font-size:10px;color:#f0b968}.ai-head-actions{display:flex;gap:6px}.ai-head-actions .danger{color:#ff9da5}
-.ai-messages{flex:1;overflow:auto;padding:22px max(16px,calc((100% - 760px)/2));display:flex;flex-direction:column;gap:14px}.ai-welcome{margin:auto;text-align:center;max-width:560px}.ai-orb{width:48px;height:48px;margin:auto;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#0d5d91,#643db4);font-size:25px}
-.ai-welcome h2{font-size:23px;margin:16px 0 8px}.ai-welcome p{font-size:13px;line-height:1.7;color:#a9bfd4}.ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}.ai-suggestions button{border:1px solid #315675;background:#102b49;color:#dcecff;border-radius:18px;padding:9px 12px;font-size:11px}
-.ai-message{max-width:min(780px,94%);padding:12px 14px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65}.ai-message.user{align-self:flex-end;background:#12466c;border:1px solid #28658f}.ai-message.system{align-self:flex-start;background:#102b49;border:1px solid #244766;color:#c9d9e9}
-.ai-attachments{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 8px;max-width:800px;width:100%;margin:0 auto}.ai-attachment-chip{font-size:10px;padding:6px 9px;border:1px solid #315675;border-radius:16px;color:#c5d8e9}
-.ai-composer{width:calc(100% - 28px);max-width:800px;margin:0 auto 8px;border:1px solid #315675;border-radius:16px;background:#0b223b;padding:10px}.ai-composer textarea{width:100%;resize:vertical;min-height:64px;max-height:180px;background:transparent;border:0;outline:0;color:#fff;font:13px/1.6 Arial,"Noto Sans Bengali",sans-serif}
-.ai-compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}.ai-compose-tools{display:flex;align-items:center;gap:10px;color:#8fa9c1;font-size:10px}.ai-attach-btn{cursor:pointer;border:1px solid #315675;border-radius:16px;padding:7px 10px;color:#d9e9f8}
-.ai-disclaimer{text-align:center;color:#7893ac;font-size:9px;padding:0 12px 9px}
-@media(max-width:650px){.ai-sidebar{width:66px;flex-basis:66px;padding:7px}.ai-side-head b,.ai-side-note{display:none}.ai-chat-item{padding:9px 5px;justify-content:center}.ai-chat-item span{display:none}.ai-chat-item:before{content:"◷";font-size:16px}.ai-chat-head{padding:10px}.ai-head-actions .vbtn{padding:7px 8px;font-size:10px}.ai-messages{padding:16px 12px}.ai-topbar{padding:7px 9px}.ai-brand b{font-size:11px}.ai-brand small{font-size:9px}}
-@media(max-width:390px){.ai-sidebar{width:48px;flex-basis:48px}.ai-topbar .vbtn{font-size:10px;padding:7px}}
-
-</style>':'';
+ const style=css?'<style>\n'+safeCss+'\n</style>':'';
  const isModule=/\b(import\s+(?:[\w*{]|['"])|export\s+(?:default|const|let|var|function|class|\{|\*))/.test(js);
  const safeJs=js.replace(/<\/script/gi,'<\\/script');
  const script=js?'<script'+(isModule?' type="module"':'')+'>\n'+safeJs+'\n<\/script>':'';
@@ -1449,33 +1434,185 @@ refreshPublisherSession().catch(()=>setPublisherAccount(null));
      if(updateReloadPending){updateReloadPending=false;location.reload();}
    });
  }
+
+// AETHER AI Code Editor — runs inside the existing Code Studio scope.
+const AI_CHAT_KEY='aetherMineAiChatsV1';
+const AI_API_URL=PUBLISHER_BACKEND_URL;
+let aiChats=[],aiCurrentChatId=null,aiLastCodeBlock=null,aiPendingFiles=[],aiBusy=false;
+function aiLoadChats(){
+ try{const v=JSON.parse(localStorage.getItem(AI_CHAT_KEY)||'[]');aiChats=Array.isArray(v)?v.filter(x=>x&&x.id&&Array.isArray(x.messages)).slice(0,40):[];}catch(e){aiChats=[];}
+}
+function aiSaveChats(){
+ try{localStorage.setItem(AI_CHAT_KEY,JSON.stringify(aiChats.slice(0,40)));}catch(e){$('aiStatus').textContent='ডিভাইসের Storage পূর্ণ। কিছু পুরোনো Chat মুছতে হতে পারে।';}
+}
+function aiCurrent(){return aiChats.find(c=>c.id===aiCurrentChatId)||null;}
+function aiNewChat(){
+ const c={id:'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),title:'নতুন Chat',createdAt:Date.now(),messages:[]};
+ aiChats.unshift(c);aiCurrentChatId=c.id;aiPendingFiles=[];aiSaveChats();aiRenderAll();$('aiPrompt').value='';$('aiAttachments').textContent='কোনো ফাইল যুক্ত করা হয়নি।';$('aiPrompt').focus();
+}
+function aiRenderList(){
+ const root=$('aiChatList');root.textContent='';
+ aiChats.forEach(c=>{
+  const row=document.createElement('div');row.className='ai-chat-item';
+  const b=document.createElement('button');b.type='button';b.className='ai-chat-open'+(c.id===aiCurrentChatId?' active':'');b.textContent=c.title||'নতুন Chat';b.title=c.title||'নতুন Chat';
+  b.addEventListener('click',()=>{aiCurrentChatId=c.id;aiPendingFiles=[];aiRenderAll();});
+  const rename=document.createElement('button');rename.type='button';rename.className='ai-chat-delete';rename.textContent='✎';rename.title='Chat-এর নাম পরিবর্তন';
+  rename.addEventListener('click',()=>{const name=prompt('এই Chat-এর নতুন নাম লিখুন:',c.title||'');if(name===null)return;c.title=name.trim().slice(0,60)||'নতুন Chat';aiSaveChats();aiRenderList();});
+  const d=document.createElement('button');d.type='button';d.className='ai-chat-delete';d.textContent='×';d.title='Chat মুছুন';
+  d.addEventListener('click',()=>{if(!confirm('এই Chat মুছে ফেলবে?'))return;aiChats=aiChats.filter(x=>x.id!==c.id);if(aiCurrentChatId===c.id)aiCurrentChatId=aiChats[0]?.id||null;if(!aiCurrentChatId)aiNewChat();aiSaveChats();aiRenderAll();});
+  row.append(b,rename,d);root.append(row);
+ });
+}
+function aiRenderText(target,text){
+ const parts=String(text||'').split(/```([a-zA-Z0-9_+#.-]*)\n?([\s\S]*?)```/g);
+ for(let i=0;i<parts.length;i+=3){
+  if(parts[i]){const p=document.createElement('div');p.textContent=parts[i];p.style.whiteSpace='pre-wrap';target.append(p);}
+  if(i+1<parts.length){
+   const lang=(parts[i]||'').toLowerCase(),code=(parts[i+1]||'').replace(/\n$/,'');
+   const wrap=document.createElement('div'),pre=document.createElement('pre'),co=document.createElement('code');
+   co.textContent=code;pre.append(co);wrap.append(pre);
+   const actions=document.createElement('div');actions.className='ai-code-actions';
+   const copy=document.createElement('button');copy.className='ai-tool';copy.textContent='Copy';copy.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(()=>toast('Code copied')).catch(()=>fallbackCopy(code));else fallbackCopy(code);};
+   actions.append(copy);
+   if(['html','htm','css','js','javascript','ts','typescript'].includes(lang)){
+    const type=lang==='htm'?'html':(lang==='javascript'||lang==='typescript'||lang==='ts'?'js':lang);
+    const apply=document.createElement('button');apply.className='ai-tool';apply.textContent='Apply / Replace';apply.onclick=()=>aiApplyCode(type,code,false);actions.append(apply);
+    const append=document.createElement('button');append.className='ai-tool';append.textContent='Append';append.onclick=()=>aiApplyCode(type,code,true);actions.append(append);
+    const save=document.createElement('button');save.className='ai-tool';save.textContent='Save .'+(type==='js'?'js':type);save.onclick=()=>aiDownload(type,code);actions.append(save);
+    aiLastCodeBlock={type,code};
+   } else if(lang.includes('three')){
+    const apply=document.createElement('button');apply.className='ai-tool';apply.textContent='Apply to JavaScript';apply.onclick=()=>aiApplyCode('js',code,false);actions.append(apply);
+    aiLastCodeBlock={type:'js',code};
+   }
+   wrap.append(actions);target.append(wrap);
+  }
+ }
+}
+function aiRenderMessages(){
+ const root=$('aiMessages');root.textContent='';
+ const c=aiCurrent();
+ if(!c||!c.messages.length){const p=document.createElement('div');p.className='ai-msg assistant';p.textContent='স্বাগতম! বাংলায় বা ইংরেজিতে বলো কী তৈরি বা সংশোধন করতে চাও। HTML, CSS, JavaScript ও Three.js নিয়ে সাহায্য করতে পারি।';root.append(p);return;}
+ c.messages.forEach(m=>{const el=document.createElement('article');el.className='ai-msg '+(m.role==='user'?'user':'assistant');aiRenderText(el,m.content);root.append(el);});
+ root.scrollTop=root.scrollHeight;
+}
+function aiRenderAll(){aiRenderList();aiRenderMessages();}
+function aiOpen(){
+ $('home').classList.add('hidden');$('workspace').classList.add('hidden');$('previewScreen').classList.add('hidden');$('aiChatScreen').classList.remove('hidden');
+ aiLoadChats();if(!aiChats.length)aiNewChat();else if(!aiCurrentChatId||!aiCurrent())aiCurrentChatId=aiChats[0].id;
+ aiRenderAll();$('aiStatus').textContent='AI সংযোগ: Workers AI';$('aiPrompt').focus();
+}
+function aiClose(){$('aiChatScreen').classList.add('hidden');show('home');}
+function aiApplyCode(type,code,append){
+ if(!['html','css','js'].includes(type))return;
+ if(append&&!draft[type])append=false;
+ if(!append&&draft[type]&&draft[type].trim()&&!confirm('বর্তমান '+type.toUpperCase()+' ফাইলটি AI-এর কোড দিয়ে Replace করবে? আগে Save করে রাখলে নিরাপদ থাকবে।'))return;
+ readTab();draft[type]=append?(draft[type]+'\n\n'+code):code;
+ $('activeProjectName').value=$('activeProjectName').value.trim()||'AI Generated Project';
+ openWorkspace();showEditor();switchTab(type);setStatus('AI code applied · '+type.toUpperCase());
+ toast(type.toUpperCase()+' কোড Editor-এ বসানো হয়েছে');
+}
+function aiDownload(type,code){
+ const ext=type==='js'?'js':type;const blob=new Blob([code],{type:type==='html'?'text/html':type==='css'?'text/css':'text/javascript'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='aether-ai-code.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function aiDownloadLast(){if(!aiLastCodeBlock){toast('আগে AI থেকে Code তৈরি করো');return;}aiDownload(aiLastCodeBlock.type,aiLastCodeBlock.code);}
+function aiApplyLast(){if(!aiLastCodeBlock){toast('AI উত্তরে Apply করার মতো code block নেই');return;}aiApplyCode(aiLastCodeBlock.type,aiLastCodeBlock.code,false);}
+async function aiReadFiles(files){
+ aiPendingFiles=[];
+ const allowedText=/\.(txt|md|html?|css|js|json|xml|svg|log)$/i;
+ for(const f of Array.from(files||[]).slice(0,5)){
+  if(f.size>1500000){aiPendingFiles.push({name:f.name,kind:'note',text:'ফাইল 1.5 MB-এর বেশি; এই ফাইলে content পাঠানো হয়নি।'});continue;}
+  if(allowedText.test(f.name)||/^text\//.test(f.type)||f.type==='application/json'){
+   try{const text=await f.text();aiPendingFiles.push({name:f.name,kind:'text',text:text.slice(0,18000)});}catch(e){aiPendingFiles.push({name:f.name,kind:'note',text:'ফাইল পড়া যায়নি।'});}
+  }else if(/^image\/(png|jpeg|webp)$/i.test(f.type)){
+   try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});aiPendingFiles.push({name:f.name,kind:'image',data});}catch(e){}
+  }else if(/^video\//.test(f.type)){
+   aiPendingFiles.push({name:f.name,kind:'note',text:'ভিডিও সরাসরি বিশ্লেষণ করা যাচ্ছে না। গুরুত্বপূর্ণ দৃশ্যের Screenshot যুক্ত করো।'});
+  }else aiPendingFiles.push({name:f.name,kind:'note',text:'এই ফাইলের ধরন এখনো সমর্থিত নয়।'});
+ }
+ $('aiAttachments').textContent=aiPendingFiles.length?aiPendingFiles.map(f=>f.name+(f.kind==='image'?' (ছবি)':f.kind==='text'?' (পাঠযোগ্য)':' (শুধু নাম)')).join(' · '):'কোনো ফাইল যুক্ত করা হয়নি।';
+}
+function aiCurrentCodeContext(){
+ try{readTab();const chunks=[];['html','css','js'].forEach(k=>{if(draft[k]&&draft[k].trim())chunks.push('--- '+k.toUpperCase()+' ---\n'+draft[k].slice(0,10000));});return chunks.join('\n\n').slice(0,22000);}catch(e){return '';}
+}
+async function aiSendMessage(){
+ if(aiBusy)return;
+ const prompt=$('aiPrompt').value.trim();if(!prompt&&!aiPendingFiles.length){toast('একটি নির্দেশ লিখুন বা ফাইল যুক্ত করুন');return;}
+ const c=aiCurrent()|| (aiNewChat(),aiCurrent());let userText=prompt;
+ const images=aiPendingFiles.filter(f=>f.kind==='image').slice(0,2);
+ const textFiles=aiPendingFiles.filter(f=>f.kind==='text').map(f=>'[ATTACHED FILE: '+f.name+']\n'+f.text).join('\n\n');
+ const notes=aiPendingFiles.filter(f=>f.kind==='note').map(f=>f.name+': '+f.text).join('\n');
+ if(textFiles)userText+='\n\n'+textFiles;
+ if(notes)userText+='\n\n[FILE NOTES]\n'+notes;
+ if(!c.messages.length&&prompt)c.title=prompt.replace(/\s+/g,' ').slice(0,34);
+ c.messages.push({role:'user',content:userText||'সংযুক্ত ফাইলগুলো পরীক্ষা করো।'});
+ aiPendingFiles=[];$('aiPrompt').value='';$('aiAttachments').textContent='কোনো ফাইল যুক্ত করা হয়নি।';aiSaveChats();aiRenderAll();
+ aiBusy=true;$('aiSend').disabled=true;$('aiSend').textContent='Working…';$('aiStatus').textContent='AI উত্তর তৈরি করছে…';
+ try{
+  const messages=c.messages.slice(-18).map(m=>({role:m.role,content:m.content.slice(0,24000)}));
+  const currentCode=aiCurrentCodeContext();
+  const response=await fetch(new URL('/ai/chat',AI_API_URL),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,currentCode,images:images.map(x=>x.data)})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||('AI request failed ('+response.status+')'));
+  c.messages.push({role:'assistant',content:data.reply||'দুঃখিত, AI উত্তর দেয়নি।'});
+  aiSaveChats();aiRenderAll();$('aiStatus').textContent='উত্তর তৈরি হয়েছে · '+(data.model||'Workers AI');
+ }catch(e){
+  c.messages.push({role:'assistant',content:'AI সংযোগে সমস্যা হয়েছে: '+(e.message||'Unknown error')+'\n\nCloudflare Worker-এ Workers AI binding `AI` যুক্ত আছে কি না এবং `/ai/chat` route deploy হয়েছে কি না পরীক্ষা করো।'});
+  aiSaveChats();aiRenderAll();$('aiStatus').textContent='AI সংযোগ ব্যর্থ';
+ }finally{aiBusy=false;$('aiSend').disabled=false;$('aiSend').textContent='Send ↑';}
+}
+$('aiCodeEditorButton').addEventListener('click',aiOpen);
+$('aiBackHome').addEventListener('click',aiClose);
+$('aiNewChat').addEventListener('click',aiNewChat);
+$('aiSidebarNew').addEventListener('click',aiNewChat);
+$('aiSend').addEventListener('click',aiSendMessage);
+$('aiPrompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSendMessage();}});
+$('aiAttach').addEventListener('click',()=>$('aiFileInput').click());
+$('aiFileInput').addEventListener('change',async e=>{await aiReadFiles(e.target.files);e.target.value='';});
+$('aiApplyLast').addEventListener('click',aiApplyLast);
+$('aiDownloadLast').addEventListener('click',aiDownloadLast);
+
+$('aiRunPreview').addEventListener('click',()=>{readTab();openWorkspace();runDraft();});
+
+$('aiRunPreview').addEventListener('click',()=>{readTab();openWorkspace();runDraft();});
 })();
 </script>
-<script>
 
-(function(){
- const root=document.getElementById('aiCodeEditor'); if(!root)return;
- const $=id=>document.getElementById(id), KEY='aether_mine_ai_chats_v1';
- let chats=[],current=null,files=[];
- function persist(){try{localStorage.setItem(KEY,JSON.stringify(chats));}catch(e){alert('Browser storage পূর্ণ। কিছু attachment সরিয়ে আবার চেষ্টা করো।');}}
- function active(){return chats.find(c=>c.id===current);}
- function createChat(save=true){const c={id:'chat_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:'New Chat',messages:[],createdAt:new Date().toISOString()};chats.unshift(c);current=c.id;if(save)persist();render();}
- function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');chats=Array.isArray(v)?v:[];}catch(e){chats=[];}if(!chats.length)createChat(false);else current=chats[0].id;}
- function render(){const c=active();$('aiCurrentTitle').textContent=c?c.title:'New Chat';$('aiChatList').replaceChildren();chats.forEach(x=>{const b=document.createElement('button');b.className='ai-chat-item'+(x.id===current?' active':'');const s=document.createElement('span');s.textContent=x.title;b.appendChild(s);b.title=x.title;b.onclick=()=>{current=x.id;files=[];render();renderFiles();};$('aiChatList').appendChild(b);});const box=$('aiMessages');box.replaceChildren();if(!c||!c.messages.length){const w=document.createElement('div');w.className='ai-welcome';w.innerHTML='<div class="ai-orb">✦</div><h2>কী তৈরি করতে চাও?</h2><p>বাংলা বা ইংরেজিতে HTML, CSS, JavaScript অথবা Three.js সম্পর্কে নির্দেশ লিখো।</p><div class="ai-suggestions"><button data-prompt="একটি responsive HTML landing page তৈরি করো।">Responsive Website</button><button data-prompt="Three.js দিয়ে একটি 3D scene তৈরি করো।">Three.js 3D Scene</button><button data-prompt="আমার কোডের bug খুঁজে সংশোধনের প্রস্তাব দাও।">Debug My Code</button></div>';box.appendChild(w);box.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('aiPrompt').value=b.dataset.prompt;$('aiPrompt').focus();});}else c.messages.forEach(m=>{const d=document.createElement('div');d.className='ai-message '+m.role;d.textContent=m.text;box.appendChild(d);});box.scrollTop=box.scrollHeight;}
- function renderFiles(){$('aiAttachmentTray').replaceChildren();files.forEach((f,i)=>{const d=document.createElement('span');d.className='ai-attachment-chip';d.textContent=f.name+' ×';d.title='Remove attachment';d.onclick=()=>{files.splice(i,1);renderFiles();};$('aiAttachmentTray').appendChild(d);});}
- function open(){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));['gameLibrary','aetherPlay','gameRunner','workspace'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden');});$('home').classList.add('hidden');root.classList.remove('hidden');render();}
- function addMessage(role,text){const c=active();if(!c)return;c.messages.push({role,text,at:new Date().toISOString()});if(c.title==='New Chat'&&role==='user')c.title=text.slice(0,34)+(text.length>34?'…':'');persist();render();}
- $('openAICodeEditor').addEventListener('click',open);
- $('aiBackHome').addEventListener('click',()=>{root.classList.add('hidden');$('home').classList.remove('hidden');});
- $('aiNewChat').addEventListener('click',()=>createChat());$('aiSidebarNew').addEventListener('click',()=>createChat());
- $('aiRenameChat').addEventListener('click',()=>{const c=active();if(!c)return;const n=prompt('চ্যাটের নতুন নাম লিখুন:',c.title);if(n&&n.trim()){c.title=n.trim().slice(0,60);persist();render();}});
- $('aiDeleteChat').addEventListener('click',()=>{if(!active()||!confirm('এই চ্যাটটি মুছে ফেলবে?'))return;chats=chats.filter(x=>x.id!==current);if(!chats.length)createChat(false);else current=chats[0].id;persist();render();});
- $('aiFiles').addEventListener('change',e=>{files.push(...Array.from(e.target.files||[]));renderFiles();e.target.value='';});
- $('aiSend').addEventListener('click',()=>{const text=$('aiPrompt').value.trim();if(!text&&!files.length)return;if(text)addMessage('user',text);if(files.length)addMessage('user','সংযুক্ত ফাইল: '+files.map(f=>f.name+' ('+Math.round(f.size/1024)+' KB)').join(', '));$('aiPrompt').value='';files=[];renderFiles();addMessage('system','AI Model এখনো সংযুক্ত করা হয়নি। এই প্রথম ধাপে Chat UI ও chat history তৈরি হয়েছে। বাস্তব কোড তৈরি ও Debugging চালু করতে নিরাপদ AI backend যুক্ত করতে হবে।');});
- $('aiPrompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('aiSend').click();}});
- load();render();
-})();
+<section id="aiChatScreen" class="hidden" aria-label="AI Code Editor">
+  <header class="ai-head">
+    <button id="aiBackHome" type="button">←</button>
+    <strong>✦ AETHER AI Code Editor</strong>
+    <button id="aiNewChat" type="button">＋ New</button>
+  </header>
+  <div class="ai-layout">
+    <aside class="ai-sidebar">
+      <div class="ai-sidebar-top">
+        <button class="ai-tool" id="aiSidebarNew" type="button">＋ নতুন Chat</button>
+        <div class="ai-muted">তোমার Chat এই ডিভাইসে সংরক্ষিত থাকবে</div>
+      </div>
+      <div class="ai-chat-list" id="aiChatList"></div>
+    </aside>
+    <main class="ai-main">
+      <div class="ai-messages" id="aiMessages" aria-live="polite">
+        <div class="ai-msg assistant">স্বাগতম! বাংলায় বা ইংরেজিতে বলো কী তৈরি বা সংশোধন করতে চাও। HTML, CSS, JavaScript ও Three.js নিয়ে সাহায্য করতে পারি।</div>
+      </div>
+      <div class="ai-status" id="aiStatus">AI সংযোগ প্রস্তুত হচ্ছে…</div>
+      <div class="ai-compose">
+        <textarea id="aiPrompt" placeholder="কী তৈরি বা পরিবর্তন করতে চাও? (বাংলা / English)" aria-label="Message to AI"></textarea>
+        <div class="ai-attachments" id="aiAttachments">কোনো ফাইল যুক্ত করা হয়নি।</div>
+        <div class="ai-compose-row">
+          <button class="ai-tool" id="aiAttach" type="button">📎 ফাইল</button>
+          <input id="aiFileInput" type="file" multiple accept=".txt,.md,.html,.htm,.css,.js,.json,.xml,.svg,.log,.png,.jpg,.jpeg,.webp,video/*" hidden>
+          <button class="ai-tool" id="aiApplyLast" type="button">Apply to Editor</button>
+          <button class="ai-tool" id="aiDownloadLast" type="button">Save Code File</button>
+          <button class="ai-tool" id="aiRunPreview" type="button">▶ Run Preview</button>
+          <span style="flex:1"></span>
+          <button class="ai-tool ai-send" id="aiSend" type="button">Send ↑</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
 
-</script>
 </body>
 </html>
