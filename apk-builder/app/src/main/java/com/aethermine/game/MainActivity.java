@@ -21,6 +21,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ProgressBar;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -53,6 +56,9 @@ public class MainActivity extends Activity {
     private View splashOverlay;
     private JSONObject gameInfo = new JSONObject();
     private boolean drawerOpen = false;
+    private final Handler loadingHandler = new Handler(Looper.getMainLooper());
+    private long loadingStartedAt;
+    private boolean loadingCheckActive = false;
     private float downX, downY;
 
     private String readAssetText(String name) {
@@ -100,7 +106,9 @@ public class MainActivity extends Activity {
         gameView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                releaseWebGameLoading();
+                // Do not dismiss the native AETHER MINE loader here: the outer page may
+                // finish before its nested game/Three.js resources have initialized.
+                scheduleGameReadyCheck(250);
             }
         });
         gameView.setWebChromeClient(new WebChromeClient());
@@ -124,27 +132,67 @@ public class MainActivity extends Activity {
             return false;
         });
         setContentView(root);
-
-        String remoteUrl = readRemoteGameUrl();
-        if (remoteUrl != null) gameView.loadUrl(remoteUrl);
-        else gameView.loadUrl("file:///android_asset/game/index.html");
         showSplashOverlay();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::releaseWebGameLoading, 2000);
+        loadingStartedAt = android.os.SystemClock.elapsedRealtime();
+
+        boolean restored = false;
+        if (state != null) {
+            try { restored = gameView.restoreState(state) != null; } catch (Exception ignored) {}
+        }
+        if (!restored) {
+            String remoteUrl = readRemoteGameUrl();
+            if (remoteUrl != null) gameView.loadUrl(remoteUrl);
+            else gameView.loadUrl("file:///android_asset/game/index.html");
+        }
+        beginGameReadyCheck();
     }
 
-    private void releaseWebGameLoading() {
-        if (gameView == null) return;
-        String js = "(function(){"
-            + "function clean(w){try{var d=w.document;if(!d)return;"
-            + "var l=d.querySelector('#loading,#loader,#loadingScreen,#loading-screen,.loading-screen,.loading-overlay,.splash-screen');"
-            + "if(l){var e=d.querySelector('#err,#error,#errorMessage,.error-message');var m=e&&e.textContent?e.textContent.trim():'';if(!m&&d.querySelector('canvas')&&d.querySelector('script[src*=\"three\"]')&&!(w.THREE))m='Three.js লোড হয়নি। Internet connection পরীক্ষা করে Retry চাপুন.';"
-            + "if(m){l.innerHTML='<div style=\\\"max-width:340px;padding:24px;text-align:center;color:#fff;font:14px system-ui;background:#102b45;border:1px solid #426783;border-radius:16px\\\"><b style=\\\"font-size:18px\\\">Game could not start</b><p></p><button onclick=\\\"location.reload()\\\" style=\\\"padding:11px 18px;border:0;border-radius:9px;background:#168bd2;color:white;font-weight:700\\\">Retry</button></div>';"
-            + "var p=l.querySelector('p');if(p)p.textContent=m;l.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#123d63 0,#07182b 58%,#030b14 100%)';"
-            + "}else l.style.setProperty('display','none','important');}"
-            + "var fs=d.querySelectorAll('iframe');for(var i=0;i<fs.length;i++){try{if(fs[i].contentWindow)clean(fs[i].contentWindow)}catch(x){}}"
-            + "}catch(x){}}clean(window);})();";
-        gameView.evaluateJavascript(js, null);
+    private void beginGameReadyCheck() {
+        if (loadingCheckActive) return;
+        loadingCheckActive = true;
+        scheduleGameReadyCheck(150);
     }
+
+    private void scheduleGameReadyCheck(long delayMs) {
+        if (!loadingCheckActive) return;
+        loadingHandler.removeCallbacks(gameReadyCheck);
+        loadingHandler.postDelayed(gameReadyCheck, delayMs);
+    }
+
+    private final Runnable gameReadyCheck = new Runnable() {
+        @Override public void run() {
+            if (gameView == null || splashOverlay == null) {
+                loadingCheckActive = false;
+                return;
+            }
+            String js = "(function(){try{"
+                + "if(document.readyState!=='complete')return false;"
+                + "var f=document.querySelector('#localGame,#remoteGame');"
+                + "if(f){try{var d=f.contentDocument;if(!d||d.readyState!=='complete')return false;"
+                + "var three=d.querySelector('script[src*=\\\"three\\\"]');"
+                + "if(three&&!(d.defaultView&&d.defaultView.THREE)){"
+                + "var msg=d.querySelector('#msg,#error,.error-message');"
+                + "return !!(msg&&getComputedStyle(msg).display!=='none');}"
+                + "var c=d.querySelector('canvas');if(c&&three){return !!(d.defaultView&&d.defaultView.THREE&&c.width>0&&c.height>0);}"
+                + "return !!(d.body&&d.body.children.length);"
+                + "}catch(e){return true;}}"
+                + "return !!(document.body&&document.body.children.length);"
+                + "}catch(e){return false;}})();";
+            gameView.evaluateJavascript(js, value -> {
+                boolean ready = "true".equals(value);
+                long elapsed = android.os.SystemClock.elapsedRealtime() - loadingStartedAt;
+                if (ready || elapsed >= 35000) {
+                    loadingCheckActive = false;
+                    if (splashOverlay != null) {
+                        root.removeView(splashOverlay);
+                        splashOverlay = null;
+                    }
+                } else {
+                    scheduleGameReadyCheck(300);
+                }
+            });
+        }
+    };
 
     private void showSplashOverlay() {
         LinearLayout content = new LinearLayout(this);
@@ -169,9 +217,11 @@ public class MainActivity extends Activity {
         sp.topMargin = dp(12);
         content.addView(studio, sp);
 
-        View track = new View(this);
-        GradientDrawable trackBg = bg(0xff244766, 8);
-        track.setBackground(trackBg);
+        ProgressBar track = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        track.setIndeterminate(true);
+        track.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff24a8e8));
+        track.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff24a8e8));
+        track.setBackground(bg(0xff244766, 8));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(150), dp(4));
         tp.topMargin = dp(26);
         tp.bottomMargin = dp(12);
@@ -183,12 +233,6 @@ public class MainActivity extends Activity {
         ((FrameLayout) splashOverlay).addView(content, new FrameLayout.LayoutParams(-1, -1));
         root.addView(splashOverlay, new FrameLayout.LayoutParams(-1, -1));
         splashOverlay.setClickable(true);
-        splashOverlay.postDelayed(() -> {
-            if (splashOverlay != null) {
-                root.removeView(splashOverlay);
-                splashOverlay = null;
-            }
-        }, 2000);
     }
 
     private void confirmExit() {
@@ -365,7 +409,16 @@ public class MainActivity extends Activity {
         confirmExit();
     }
 
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        if (gameView != null) {
+            try { gameView.saveState(outState); } catch (Exception ignored) {}
+        }
+        super.onSaveInstanceState(outState);
+    }
+
     @Override protected void onDestroy() {
+        loadingCheckActive = false;
+        loadingHandler.removeCallbacks(gameReadyCheck);
         if (gameView != null) { gameView.destroy(); gameView = null; }
         super.onDestroy();
     }
