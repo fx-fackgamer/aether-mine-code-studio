@@ -197,6 +197,35 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 #accountPage{position:fixed;inset:0;z-index:55;overflow:auto;background:linear-gradient(155deg,#07182b,#123858);color:#edf5ff;padding:18px 12px 30px}
 .account-wrap{max-width:560px;margin:0 auto}.account-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}.account-head h2{font-size:18px;flex:1;margin:0}.account-card{padding:15px;margin:10px 0;border:1px solid #315675;border-radius:13px;background:#102b49;box-shadow:0 6px 18px #0003}.account-card h3{font-size:14px;margin:0 0 10px}.account-list{display:grid;gap:7px}.account-entry{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #315675;border-radius:9px;background:#0a2037}.account-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1c5278;font-weight:900;overflow:hidden}.account-avatar img{width:100%;height:100%;object-fit:cover}.account-entry-info{flex:1;min-width:0}.account-entry-info b{display:block;font-size:12px}.account-entry-info small{font-size:10px;color:#a9bfd4;overflow-wrap:anywhere}.account-state{font-size:11px;color:#b9cee1;line-height:1.5}.account-google{display:flex;justify-content:center;margin:10px 0}.account-note{font-size:10px;line-height:1.5;color:#a9bfd4}.account-legacy{display:none!important}#accountPage{padding:16px;background:#07182b;color:#f5f9ff;min-height:100dvh}#amAccountList .account-entry{min-height:58px}#amAccountList details{position:relative}#amAccountList summary{list-style:none;cursor:pointer;padding:7px 11px;border-radius:8px;background:#244764;font-weight:900}#amAccountList summary::-webkit-details-marker{display:none}#amAccountList details .am-menu-actions{position:absolute;right:0;top:38px;z-index:8;min-width:112px;padding:7px;background:#102b49;border:1px solid #315675;border-radius:9px;box-shadow:0 8px 22px #0008;display:grid;gap:6px}#amAccountList details .am-menu-actions button{width:100%}
+
+/* AETHER MINE AI Code Editor — first-stage interface */
+#aiCodeEditor{position:fixed;inset:0;z-index:1200;background:#07182b;color:#edf5ff;display:flex;flex-direction:column;font-family:Arial,"Noto Sans Bengali",sans-serif}
+#aiCodeEditor.hidden{display:none!important}
+.ai-topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #244766;background:#091d32}
+.ai-brand{display:flex;flex-direction:column;flex:1;line-height:1.2}.ai-brand b{font-size:13px;letter-spacing:.5px}.ai-brand small{font-size:10px;color:#75cafa;letter-spacing:1.5px;margin-top:3px}
+.ai-layout{display:flex;min-height:0;flex:1}
+.ai-sidebar{width:260px;flex:0 0 260px;border-right:1px solid #244766;background:#091d32;padding:12px;display:flex;flex-direction:column;min-height:0}
+.ai-side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 12px}
+.ai-chat-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.ai-chat-item{display:flex;align-items:center;gap:7px;text-align:left;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#dcecff;cursor:pointer;min-width:0}
+.ai-chat-item.active{background:#123554;border-color:#2b638a}.ai-chat-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:12px}
+.ai-side-note{font-size:10px;color:#91a9c0;line-height:1.5;margin-top:auto;padding:12px 3px 3px}
+.ai-main{flex:1;min-width:0;display:flex;flex-direction:column;max-width:1100px;width:100%;margin:0 auto}
+.ai-chat-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #1d3d5b}
+.ai-chat-head>div:first-child{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.ai-chat-head b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-chat-head small{font-size:10px;color:#f0b968}
+.ai-head-actions{display:flex;gap:6px}.ai-head-actions .danger{color:#ff9da5}
+.ai-messages{flex:1;overflow:auto;padding:22px max(16px,calc((100% - 760px)/2));display:flex;flex-direction:column;gap:14px}
+.ai-welcome{margin:auto;text-align:center;max-width:560px}.ai-orb{width:48px;height:48px;margin:auto;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#0d5d91,#643db4);font-size:25px}.ai-welcome h2{font-size:23px;margin:16px 0 8px}.ai-welcome p{font-size:13px;line-height:1.7;color:#a9bfd4}
+.ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}.ai-suggestions button{border:1px solid #315675;background:#102b49;color:#dcecff;border-radius:18px;padding:9px 12px;font-size:11px}
+.ai-message{max-width:min(780px,94%);padding:12px 14px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65}.ai-message.user{align-self:flex-end;background:#12466c;border:1px solid #28658f}.ai-message.system{align-self:flex-start;background:#102b49;border:1px solid #244766;color:#c9d9e9}
+.ai-attachments{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 8px;max-width:800px;width:100%;margin:0 auto}.ai-attachment-chip{font-size:10px;padding:6px 9px;border:1px solid #315675;border-radius:16px;color:#c5d8e9}
+.ai-composer{width:calc(100% - 28px);max-width:800px;margin:0 auto 8px;border:1px solid #315675;border-radius:16px;background:#0b223b;padding:10px}
+.ai-composer textarea{width:100%;resize:vertical;min-height:64px;max-height:180px;background:transparent;border:0;outline:0;color:#fff;font:13px/1.6 Arial,"Noto Sans Bengali",sans-serif}
+.ai-compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}.ai-compose-tools{display:flex;align-items:center;gap:10px;color:#8fa9c1;font-size:10px}.ai-attach-btn{cursor:pointer;border:1px solid #315675;border-radius:16px;padding:7px 10px;color:#d9e9f8}
+.ai-disclaimer{text-align:center;color:#7893ac;font-size:9px;padding:0 12px 9px}
+@media(max-width:650px){.ai-sidebar{width:72px;flex-basis:72px;padding:7px}.ai-side-head b,.ai-side-note{display:none}.ai-chat-item{padding:9px 5px;justify-content:center}.ai-chat-item span{display:none}.ai-chat-item:before{content:"◷";font-size:16px}.ai-chat-head{padding:10px}.ai-head-actions .vbtn{padding:7px 8px;font-size:10px}.ai-messages{padding:16px 12px}.ai-topbar{padding:7px 9px}.ai-brand b{font-size:11px}.ai-brand small{font-size:9px}}
+@media(max-width:390px){.ai-sidebar{width:54px;flex-basis:54px}.ai-topbar .vbtn{font-size:10px;padding:7px}.ai-disclaimer{font-size:8px}}
+
 </style>
 </head>
 <body>
@@ -219,8 +248,9 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="home-sub">CODE STUDIO V3</div>
   <button class="home-option" id="openEditor">1. Code Editor</button>
   <button class="home-option" id="startGame">2. Start Game</button>
-  <button class="home-option" id="openAetherPlay" hidden>3. AETHER PLAY</button>
-  <button class="home-option" id="openAccountPage">3. Account</button>
+  <button class="home-option" id="openAICodeEditor">3. AI Code Editor</button>
+  <button class="home-option" id="openAetherPlay" hidden>4. AETHER PLAY</button>
+  <button class="home-option" id="openAccountPage">5. Account</button>
   <button class="home-option" id="installApp" hidden>＋ Install App</button>
   <div class="home-sub" id="installHint" aria-live="polite">ওয়েবসাইটে ব্যবহার করুন · ইনস্টল করতে চাইলে Install App চাপুন</div>
 </main>
@@ -391,6 +421,53 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="account-card"><h3>Existing Account Login</h3><label class="small-label" for="accountLoginIdentity">Email / Username</label><input class="dark-input" id="accountLoginIdentity" placeholder="Email অথবা Username" autocomplete="username"><label class="small-label" for="accountLoginPassword">Password</label><input class="dark-input" id="accountLoginPassword" type="password" placeholder="Password" autocomplete="current-password"><button class="vbtn blue full" id="accountLoginSubmit" style="margin-top:9px">Login</button><div id="accountLoginStatus" class="account-state" style="margin-top:8px"></div></div>
  </div>
   </div>\n</section>
+
+<section id="aiCodeEditor" class="hidden" aria-label="AETHER MINE AI Code Editor">
+  <header class="ai-topbar">
+    <button class="vbtn soft" id="aiBackHome">← Home</button>
+    <div class="ai-brand"><b>◆ AETHER MINE</b><small>AI CODE EDITOR</small></div>
+    <button class="vbtn soft" id="aiNewChat">＋ New Chat</button>
+  </header>
+  <div class="ai-layout">
+    <aside class="ai-sidebar" id="aiSidebar">
+      <div class="ai-side-head"><b>Chats</b><button class="vbtn soft" id="aiSidebarNew">＋</button></div>
+      <div id="aiChatList" class="ai-chat-list"></div>
+      <div class="ai-side-note">চ্যাটগুলো এই ডিভাইসের Browser Storage-এ সংরক্ষিত থাকবে।</div>
+    </aside>
+    <main class="ai-main">
+      <div class="ai-chat-head">
+        <div><b id="aiCurrentTitle">New Chat</b><small id="aiEngineState">AI engine connection required</small></div>
+        <div class="ai-head-actions">
+          <button class="vbtn soft" id="aiRenameChat">Rename</button>
+          <button class="vbtn soft danger" id="aiDeleteChat">Delete</button>
+        </div>
+      </div>
+      <div id="aiMessages" class="ai-messages">
+        <div class="ai-welcome"><div class="ai-orb">✦</div><h2>কী তৈরি করতে চাও?</h2><p>বাংলা বা ইংরেজিতে HTML, CSS, JavaScript অথবা Three.js সম্পর্কে নির্দেশ লিখো।</p>
+          <div class="ai-suggestions">
+            <button data-prompt="একটি responsive HTML landing page তৈরি করো।">Responsive Website</button>
+            <button data-prompt="Three.js দিয়ে একটি 3D scene তৈরি করো।">Three.js 3D Scene</button>
+            <button data-prompt="আমার কোডের bug খুঁজে সংশোধনের প্রস্তাব দাও।">Debug My Code</button>
+          </div>
+        </div>
+      </div>
+      <div id="aiAttachmentTray" class="ai-attachments"></div>
+      <div class="ai-composer">
+        <textarea id="aiPrompt" rows="3" placeholder="AETHER MINE AI-কে নির্দেশ দাও..."></textarea>
+        <div class="ai-compose-bottom">
+          <div class="ai-compose-tools">
+            <label class="ai-attach-btn" for="aiFiles">＋ Attach</label>
+            <input id="aiFiles" type="file" multiple accept="image/*,video/*,.txt,.html,.css,.js,.json,.zip,.pdf" hidden>
+            <span>HTML · CSS · JS · Three.js</span>
+          </div>
+          <button class="vbtn blue" id="aiSend">Send ↑</button>
+        </div>
+      </div>
+      <div class="ai-disclaimer">এই পর্যায়ে Chat UI ও chat history প্রস্তুত। বাস্তব AI উত্তর, code generation ও debugging চালু করতে নিরাপদ AI backend সংযুক্ত করতে হবে।</div>
+    </main>
+  </div>
+</section>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="gameLibrary" class="hidden">
  <div class="game-library-head"><button class="vbtn soft" id="gameLibraryHome">← Home</button><h2>START GAME</h2><button class="vbtn soft" id="refreshGames">↻</button></div>
@@ -748,7 +825,34 @@ function makeGamePwaHtml(game, item){
   if('serviceWorker'in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
  })();
  <\/script>`;
- let html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+String(info.name).replace(/[<&]/g,'')+'</title>'+manifestBits+shellCss+'</head><body>'+shell+'</body></html>';
+ let html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+String(info.name).replace(/[<&]/g,'')+'</title>'+manifestBits+shellCss+'</head><body>'+shell+'<script>
+
+/* AI Code Editor first-stage chat shell. No fake AI responses are generated. */
+(function(){
+ const root=document.getElementById('aiCodeEditor'); if(!root)return;
+ const $=id=>document.getElementById(id), KEY='aether_mine_ai_chats_v1';
+ let chats=[],current=null,files=[];
+ function load(){try{chats=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(chats))chats=[];}catch(e){chats=[];}if(!chats.length)createChat(false);else{current=chats[0].id;}}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(chats));}catch(e){alert('Browser storage পূর্ণ। কিছু attachment সরিয়ে আবার চেষ্টা করো।');}}
+ function active(){return chats.find(c=>c.id===current);}
+ function createChat(save=true){const c={id:'chat_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:'New Chat',messages:[],createdAt:new Date().toISOString()};chats.unshift(c);current=c.id;if(save)persist();render();}
+ function render(){const c=active();$('aiCurrentTitle').textContent=c?.title||'New Chat';$('aiChatList').innerHTML='';chats.forEach(x=>{const b=document.createElement('button');b.className='ai-chat-item'+(x.id===current?' active':'');const s=document.createElement('span');s.textContent=x.title;b.appendChild(s);b.title=x.title;b.onclick=()=>{current=x.id;files=[];render();renderFiles();};$('aiChatList').appendChild(b);});const box=$('aiMessages');box.innerHTML='';if(!c||!c.messages.length){const w=document.createElement('div');w.className='ai-welcome';w.innerHTML='<div class="ai-orb">✦</div><h2>কী তৈরি করতে চাও?</h2><p>বাংলা বা ইংরেজিতে HTML, CSS, JavaScript অথবা Three.js সম্পর্কে নির্দেশ লিখো।</p><div class="ai-suggestions"><button data-prompt="একটি responsive HTML landing page তৈরি করো।">Responsive Website</button><button data-prompt="Three.js দিয়ে একটি 3D scene তৈরি করো।">Three.js 3D Scene</button><button data-prompt="আমার কোডের bug খুঁজে সংশোধনের প্রস্তাব দাও।">Debug My Code</button></div>';box.appendChild(w);box.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('aiPrompt').value=b.dataset.prompt;$('aiPrompt').focus();});}else c.messages.forEach(m=>{const d=document.createElement('div');d.className='ai-message '+m.role;d.textContent=m.text;box.appendChild(d);});box.scrollTop=box.scrollHeight;}
+ function renderFiles(){$('aiAttachmentTray').innerHTML='';files.forEach((f,i)=>{const d=document.createElement('span');d.className='ai-attachment-chip';d.textContent=f.name+' ×';d.title='Remove attachment';d.onclick=()=>{files.splice(i,1);renderFiles();};$('aiAttachmentTray').appendChild(d);});}
+ function open(){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));['gameLibrary','aetherPlay','gameRunner'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden');});root.classList.remove('hidden');render();}
+ function addMessage(role,text){const c=active();if(!c)return;c.messages.push({role,text,at:new Date().toISOString()});if(c.title==='New Chat'&&role==='user')c.title=text.slice(0,34)+(text.length>34?'…':'');persist();render();}
+ $('openAICodeEditor')?.addEventListener('click',open);
+ $('aiBackHome').onclick=()=>{root.classList.add('hidden');$('home').classList.remove('hidden');};
+ $('aiNewChat').onclick=()=>createChat();$('aiSidebarNew').onclick=()=>createChat();
+ $('aiRenameChat').onclick=()=>{const c=active();if(!c)return;const n=prompt('চ্যাটের নতুন নাম লিখুন:',c.title);if(n&&n.trim()){c.title=n.trim().slice(0,60);persist();render();}};
+ $('aiDeleteChat').onclick=()=>{const c=active();if(!c)return;if(!confirm('এই চ্যাটটি মুছে ফেলবে?'))return;chats=chats.filter(x=>x.id!==current);if(!chats.length)createChat(false);else current=chats[0].id;persist();render();};
+ $('aiFiles').onchange=e=>{for(const f of Array.from(e.target.files||[])){files.push(f);}renderFiles();e.target.value='';};
+ $('aiSend').onclick=()=>{const text=$('aiPrompt').value.trim();if(!text&&!files.length)return;if(text)addMessage('user',text);if(files.length)addMessage('user','সংযুক্ত ফাইল: '+files.map(f=>f.name+' ('+Math.round(f.size/1024)+' KB)').join(', '));$('aiPrompt').value='';files=[];renderFiles();addMessage('system','AI Model এখনো সংযুক্ত করা হয়নি। এই প্রথম ধাপে Chat UI, চ্যাট সংরক্ষণ ও নেভিগেশন তৈরি হয়েছে। বাস্তব কোড তৈরি, ছবি/ভিডিও বিশ্লেষণ, Debugging এবং AI উত্তর চালু করতে পরবর্তী ধাপে নিরাপদ AI backend ও model provider যুক্ত করতে হবে।');};
+ $('aiPrompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('aiSend').click();}});
+ load();render();
+})();
+
+</script>
+</body></html>';
  return html;
 }
 async function exportGamePwaPackage(item){
