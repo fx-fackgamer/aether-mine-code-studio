@@ -339,6 +339,31 @@ async function authRouter(request,env,url,headers) {
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
   }
+  if(path==='/auth/google-create' && method==='POST') {
+    const b=await request.json();
+    if(typeof b.credential!=='string') return json({ok:false,error:'Google Sign-In সম্পন্ন করো।'},400,headers);
+    const displayName=String(b.displayName||'').trim(), password=b.password;
+    if(!displayName||displayName.length>50) return json({ok:false,error:'Account Name ১–৫০ অক্ষরের হতে হবে।'},400,headers);
+    if(!validPassword(password)) return json({ok:false,error:'Password ১০–১২৮ অক্ষরের হতে হবে।'},400,headers);
+    if(!env.GOOGLE_CLIENT_ID) return json({ok:false,error:'Google Sign-In সার্ভার সেটিংস প্রস্তুত নয়।'},503,headers);
+    let verify; try { verify=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(b.credential)); }
+    catch(e) { return json({ok:false,error:'Google-এর সঙ্গে সংযোগ করা যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করো।'},503,headers); }
+    if(!verify.ok) return json({ok:false,error:'Google Sign-In মেয়াদোত্তীর্ণ বা অবৈধ। আবার Google Sign-In করো।'},401,headers);
+    const claims=await verify.json();
+    if(claims.aud!==env.GOOGLE_CLIENT_ID || claims.email_verified!=='true' || !validEmail(claims.email) || !claims.sub)
+      return json({ok:false,error:'Google Email যাচাই করা যায়নি। অন্য Google Account দিয়ে চেষ্টা করো।'},401,headers);
+    const email=claims.email.toLowerCase();
+    const id=crypto.randomUUID(), salt=randomToken(16), hash=await derivePassword(password,salt);
+    let username='am_'+randomToken(9).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,16);
+    while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) username='am_'+randomToken(9).slice(0,16).toLowerCase();
+    const internalEmail=`${id}@local.aethermine.invalid`;
+    await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,google_sub,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,'user','active',1,?,?,?)`).bind(id,username,internalEmail,hash,salt,displayName,claims.sub,nowIso(),nowIso()).run();
+    await env.DB.prepare('INSERT INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)').bind(id,email,nowIso()).run();
+    const user={id,username,email,display_name:displayName,avatar_url:claims.picture||null,role:'user',email_verified:1,created_at:nowIso()};
+    const session=await createSession(user,env);
+    return json({ok:true,created:true,googleVerified:true,message:'Google Email যাচাই হয়েছে। Account তৈরি ও Login সফল হয়েছে।',user:publicUser(user),...session},201,headers);
+  }
   if(path==='/auth/google' && method==='POST') {
     const b=await request.json(); if(typeof b.credential!=='string') return json({ok:false,error:'Google credential required.'},400,headers);
     if(!env.GOOGLE_CLIENT_ID) return json({ok:false,error:'Google Sign-In is not configured.'},503,headers);
@@ -346,7 +371,7 @@ async function authRouter(request,env,url,headers) {
     if(!verify.ok) return json({ok:false,error:'Google credential is invalid or expired.'},401,headers);
     const claims=await verify.json();
     if(claims.aud!==env.GOOGLE_CLIENT_ID || claims.email_verified!=='true' || !validEmail(claims.email)) return json({ok:false,error:'Google account verification failed.'},401,headers);
-    const email=claims.email.toLowerCase(); let u=await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
+    const email=claims.email.toLowerCase(); let u=await env.DB.prepare(`SELECT u.* FROM users u LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id WHERE u.email=? OR pae.email=? ORDER BY CASE WHEN u.google_sub=? THEN 0 ELSE 1 END LIMIT 1`).bind(email,email,claims.sub).first();
     if(!u) {
       let base=cleanUsername((email.split('@')[0]||'player').replace(/[^a-z0-9_]/g,'_')).slice(0,20); if(base.length<3) base='player';
       let username=base, n=1;
@@ -356,8 +381,8 @@ async function authRouter(request,env,url,headers) {
         VALUES (?,?,?,?,'user','active',1,?,?,?)`).bind(id,username,email,claims.name||username,claims.sub,nowIso(),nowIso()).run();
       u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first();
     } else {
-      if(u.status!=='active') return json({ok:false,error:'This account is not active.'},403,headers);
-      await env.DB.prepare('UPDATE users SET google_sub=COALESCE(google_sub,?),email_verified=1,updated_at=? WHERE id=?').bind(claims.sub,nowIso(),u.id).run();
+      await env.DB.prepare("UPDATE users SET google_sub=COALESCE(google_sub,?),email_verified=1,status='active',updated_at=? WHERE id=?").bind(claims.sub,nowIso(),u.id).run();
+      u=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(u.id).first();
     }
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
@@ -937,7 +962,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.4.1',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.4.2',database:!!env.DB},200,headers);
     try {
       if(url.pathname==='/ai/chat' && request.method==='POST') return await aetherAiChat(request,env,headers);
       // Publishing requires a verified account session and the D1 database.
