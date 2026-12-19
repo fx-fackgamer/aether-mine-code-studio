@@ -1,0 +1,72 @@
+AETHER MINE — FIREBASE EMAIL VERIFICATION UPDATE V1
+===================================================
+
+এই আপডেটে Multi-Account নীতি বজায় রেখে Firebase-কে শুধু Email Ownership Verification-এর জন্য ব্যবহার করা হয়েছে। Firebase Login AETHER MINE-এর মূল Login নয়।
+
+পরিবর্তিত/নতুন ফাইল
+-------------------
+1. index.html — Account creation status-এ Firebase Verification-এর বার্তা।
+2. worker/publisher-worker-v2.1.1.js — Firebase REST verification, encrypted refresh-token storage এবং Worker-side verification check।
+3. firebase-verify.html — Firebase-এর Default Verification Page-এ Email Verify করার পর Worker-এর মাধ্যমে Firebase Verified Status পরীক্ষা করে।
+4. FIREBASE-EMAIL-IDENTITY-MIGRATION.sql — Firebase UID/email mapping table।
+5. database/FIREBASE-EMAIL-IDENTITY-MIGRATION.sql — একই migration-এর database/ কপি।
+
+গুরুত্বপূর্ণ স্থাপত্য
+-------------------
+- একই Gmail-এর একাধিক AETHER MINE Account আলাদা user_id, password_hash, password_salt ও session রাখে।
+- firebase_email_identities-এ প্রতি Email-এর একটি Firebase UID থাকে; publisher_account_emails-এর একাধিক Account একই Email/UID-এর সঙ্গে যুক্ত হতে পারে।
+- Firebase refresh token AES-GCM দিয়ে encrypt করে D1-এ রাখা হয়। Encryption key শুধু Cloudflare Worker Secret-এ থাকবে।
+- Browser-এর verified:true, emailVerified:true বা অন্য কোনো দাবি গ্রহণ করা হয় না। Firebase default email action সফল হওয়ার পর Login বা firebase-verify.html-এর Check Verification বোতাম চাপলে Worker নিজে refresh token দিয়ে accounts:lookup করে Firebase emailVerified, UID এবং Email মিলিয়ে দেখে।
+- Verification Email পাঠানো ব্যর্থ হলেও Pending AETHER MINE Account মুছে ফেলা হয় না। একই Gmail ও Password দিয়ে Create Account আবার চেষ্টা করলে verification পুনরায় পাঠানোর চেষ্টা হবে।
+- Firebase Private Key / Service Account Key প্রয়োজন নেই এবং এই আপডেটে ব্যবহার করা হয়নি।
+
+Cloudflare Worker-এ প্রয়োজনীয় সেটিংস
+-----------------------------------
+Worker: aether-mine-pwa-publisher
+
+A) Variables-এ FIREBASE_API_KEY যোগ করুন:
+   Firebase Console → Project settings → General → Your apps → Web app → apiKey
+   এটি Firebase Web API Key। Worker variable হিসেবে রাখুন; GitHub source-এ বসাবেন না।
+
+B) Secrets-এ FIREBASE_TOKEN_ENCRYPTION_KEY যোগ করুন:
+   নিজের তৈরি কমপক্ষে 32 অক্ষরের, ভালো হলে 64+ অক্ষরের সম্পূর্ণ এলোমেলো Secret দিন।
+   Password manager-এর random generator ব্যবহার করা যায়।
+   এই Secret কাউকে পাঠাবেন না, ZIP/GitHub-এ রাখবেন না এবং Deploy-এর পর হারাবেন না।
+   Secret পরিবর্তন করলে আগে থেকে D1-এ encrypted Firebase refresh token আর decrypt হবে না।
+
+C) পুরোনো DB binding DB, ALLOWED_ORIGIN, APP_URL, GITHUB_TOKEN, GOOGLE_CLIENT_ID,
+   RESEND_API_KEY, EMAIL_FROM এবং অন্য Variables/Secrets অপরিবর্তিত রাখুন।
+   RESEND_API_KEY/EMAIL_FROM পুরোনো legacy email flows-এর জন্য থাকতে পারে।
+
+Firebase Console
+----------------
+- Authentication → Sign-in method-এ Email/Password Enabled থাকতে হবে।
+- Authentication → Settings → Authorized domains-এ fx-fackgamer.github.io থাকতে হবে।
+- Firebase Email/Password user list-এ একই Email আগে থেকে তৈরি থাকলে এই V1 স্বয়ংক্রিয়ভাবে সেটি গ্রহণ করবে না; duplicate Firebase identity তৈরি করা যায় না। এমন ক্ষেত্রে আগে জানাতে হবে—কোনো Account মুছবেন না।
+
+Deployment ক্রম
+---------------
+1. Cloudflare D1 → aether-mine-accounts → Console খুলুন।
+2. FIREBASE-EMAIL-IDENTITY-MIGRATION.sql-এর SQL একবার Run করুন।
+   এটি শুধু নতুন টেবিল ও index তৈরি করে; পুরোনো Account/session/data মুছে না।
+3. Worker-এ FIREBASE_API_KEY variable এবং FIREBASE_TOKEN_ENCRYPTION_KEY secret যোগ করুন।
+4. worker/publisher-worker-v2.1.1.js-এর সম্পূর্ণ কোড Worker-এ Replace করে Deploy করুন।
+5. GitHub repository-তে index.html এবং firebase-verify.html যোগ/Replace করুন।
+6. Commit/Push করে GitHub Actions সফল হওয়া পর্যন্ত অপেক্ষা করুন।
+7. Live site-এ Cache refresh করে পরীক্ষা করুন।
+
+পরীক্ষা
+------
+1. আগে Firebase-এ নেই এমন একটি নিজের নিয়ন্ত্রণাধীন Email দিয়ে AETHER MINE Account তৈরি করুন।
+2. Pending Account D1-এ থাকা অবস্থায় Firebase Verification Email পাঠানো হচ্ছে কি না দেখুন।
+3. Firebase email link খুলুন এবং Firebase-এর Default Action Page-এ Verify সম্পন্ন করুন। তারপর AETHER MINE-এ ফিরে Login করুন অথবা firebase-verify.html খুলুন।
+4. firebase-verify.html-এ একই Email লিখে Check Verification চাপুন। Worker নিজে Firebase accounts:lookup করে Verified নিশ্চিত করার পর D1 Account Active করবে। Login করলেও একই Worker-side check হবে।
+5. একই Gmail দিয়ে ভিন্ন Password-এ দ্বিতীয় Account তৈরি করুন; আলাদা Password দিয়ে আলাদা Login পরীক্ষা করুন।
+6. ভুল Password, অজানা Email, Firebase-এ Unverified Email, Google Sign-In, APK/PWA publish এবং AETHER PLAY regression পরীক্ষা করুন।
+
+পরীক্ষার সীমা
+-------------
+এখানে Worker-এর JavaScript syntax, migration SQL syntax এবং ZIP integrity পরীক্ষা করা হবে।
+Live Firebase Email delivery, Cloudflare D1/Worker deployment, GitHub Pages redirect এবং বাস্তব Login পরীক্ষা এই পরিবেশ থেকে করা যায় না। Deploy-এর পর উপরোক্ত checklist দিয়ে যাচাই করতে হবে।
+
+Health check: /health response-এ version 2.5.0 প্রত্যাশিত।

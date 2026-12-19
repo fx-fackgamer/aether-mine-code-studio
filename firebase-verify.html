@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07182b">
+<title>AETHER MINE · Firebase Verification Check</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07182b;color:#eaf4ff;font-family:system-ui,Arial,sans-serif;padding:22px}.panel{width:min(100%,480px);padding:28px;border:1px solid #244665;border-radius:18px;background:#0c2138;box-shadow:0 18px 60px #0005;text-align:center}h1{font-size:22px;margin:0 0 12px}p{line-height:1.65;color:#b9cde0}input,button{width:100%;padding:13px;border-radius:10px;font:inherit;margin-top:10px}input{border:1px solid #315574;background:#07182b;color:#fff}button{border:0;background:#1c8bd1;color:white;font-weight:700}#status{margin-top:18px;padding:12px;border-radius:10px;background:#102e4a}a{color:#7bd6ff}
+</style>
+</head>
+<body>
+<main class="panel">
+<h1>AETHER MINE Firebase Verification</h1>
+<p>Firebase-এর Email Verification Link আগে খুলে Verify সম্পন্ন করুন। এরপর নিচে একই Gmail লিখে Check চাপুন। Worker সরাসরি Firebase-এর Verified Status যাচাই করবে।</p>
+<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
+<button id="check">Check Verification</button>
+<p id="status" aria-live="polite">Verification এখনো পরীক্ষা করা হয়নি।</p>
+<p><a href="https://fx-fackgamer.github.io/aether-mine-code-studio/">AETHER MINE-এ ফিরে যান</a></p>
+</main>
+<script>
+const WORKER='https://aether-mine-pwa-publisher.fx-fackgamer.workers.dev';
+const input=document.getElementById('email'),status=document.getElementById('status'),button=document.getElementById('check');
+button.addEventListener('click',async()=>{
+  const email=input.value.trim().toLowerCase();
+  if(!email){status.textContent='Gmail/Email লিখুন।';return;}
+  button.disabled=true;status.textContent='Firebase-এর সঙ্গে যাচাই করা হচ্ছে…';
+  try{
+    const response=await fetch(WORKER+'/auth/firebase-verification-check',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email}),cache:'no-store'
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.ok)throw new Error(result.error||'Firebase Verification নিশ্চিত করা যায়নি।');
+    status.textContent='Firebase Email Verified। এই Gmail-এর Pending AETHER MINE Account সক্রিয় হয়েছে। এখন ওয়েবসাইটে গিয়ে Gmail ও AETHER MINE Password দিয়ে Login করুন।';
+  }catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;}
+});
+const queryEmail=new URLSearchParams(location.search).get('email');
+if(queryEmail)input.value=queryEmail;
+</script>
+</body>
+</html>
