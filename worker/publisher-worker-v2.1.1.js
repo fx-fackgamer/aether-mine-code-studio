@@ -156,10 +156,35 @@ function validPassword(v) { return typeof v==='string' && v.length>=10 && v.leng
 function nowIso() { return new Date().toISOString(); }
 function appUrl(env, path) { return (env.APP_URL || 'https://fx-fackgamer.github.io/aether-mine-code-studio').replace(/\/$/,'') + path; }
 async function sendEmail(env, to, subject, html) {
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new Error('Email service is not configured.');
-  const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[to],subject,html})});
-  if(!res.ok) throw new Error(`Email delivery failed (${res.status}).`);
-  return res.json();
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
+    const error = new Error('EMAIL_SERVICE_NOT_CONFIGURED'); error.code = 'EMAIL_SERVICE_NOT_CONFIGURED'; throw error;
+  }
+  let res;
+  try {
+    res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[to],subject,html})});
+  } catch (cause) {
+    const error = new Error('EMAIL_NETWORK_ERROR'); error.code = 'EMAIL_NETWORK_ERROR'; throw error;
+  }
+  const raw = await res.text();
+  let detail = {}; try { detail = raw ? JSON.parse(raw) : {}; } catch { detail = {}; }
+  if(!res.ok) {
+    const error = new Error(`EMAIL_PROVIDER_${res.status}`);
+    error.code = `EMAIL_PROVIDER_${res.status}`;
+    error.providerMessage = String(detail.message || detail.error || '').slice(0,240);
+    throw error;
+  }
+  return detail;
+}
+function emailDeliveryStatus(error) {
+  const code = String(error?.code || '');
+  if (code === 'EMAIL_NETWORK_ERROR') return {sent:false,code:'network',message:'Account তৈরি হয়েছে, কিন্তু ইন্টারনেট/Email সার্ভিসের সংযোগ না থাকায় Verification Email পাঠানো যায়নি। পরে আবার চেষ্টা করো।'};
+  if (code === 'EMAIL_SERVICE_NOT_CONFIGURED') return {sent:false,code:'not_configured',message:'Account তৈরি হয়েছে, কিন্তু Email সার্ভিস এখনো প্রস্তুত নয়। Verification Email পরে পাঠানো যাবে।'};
+  if (code === 'EMAIL_PROVIDER_403') return {sent:false,code:'sender_restricted',message:'Account তৈরি হয়েছে, কিন্তু বর্তমান Resend Sender দিয়ে অন্য Email-এ Verification পাঠানো অনুমোদিত নয়। Email Sender ঠিক হলে আবার পাঠানো যাবে।'};
+  if (code === 'EMAIL_PROVIDER_401') return {sent:false,code:'sender_auth',message:'Account তৈরি হয়েছে, কিন্তু Email সার্ভিসের অনুমতি যাচাই করা যায়নি। সার্ভার সেটিংস ঠিক হলে Verification পাঠানো যাবে।'};
+  if (code === 'EMAIL_PROVIDER_429') return {sent:false,code:'rate_limited',message:'Account তৈরি হয়েছে, কিন্তু Email সার্ভিসে সাময়িক চাপ রয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।'};
+  if (code === 'EMAIL_PROVIDER_400' || code === 'EMAIL_PROVIDER_422') return {sent:false,code:'sender_config',message:'Account তৈরি হয়েছে, কিন্তু Email পাঠানোর সেটিংসে সমস্যা রয়েছে। সেটিংস ঠিক হলে Verification পাঠানো যাবে।'};
+  if (code.startsWith('EMAIL_PROVIDER_')) return {sent:false,code:'provider_error',message:'Account তৈরি হয়েছে, কিন্তু Email সার্ভিস থেকে Verification পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করো।'};
+  return {sent:false,code:'unknown',message:'Account তৈরি হয়েছে, কিন্তু Verification Email পাঠানো যায়নি। পরে আবার চেষ্টা করো।'};
 }
 async function issueEmailToken(env,user,type) {
   const token=randomToken(32), hash=await sha256(token);
@@ -210,8 +235,10 @@ async function authRouter(request,env,url,headers) {
       if(candidate.password_hash && constantTimeEqual(candidateHash,candidate.password_hash)) {
         const publicRow={...candidate,email};
         if(!candidate.email_verified || candidate.status!=='active') {
-          await issueEmailToken(env,{id:candidate.id,email},'verify');
-          return json({ok:true,created:false,verificationRequired:true,message:'এই Account আগে থেকেই আছে। Gmail-এর Verification Link খুলে Account সক্রিয় করো।',user:publicUser(publicRow)},200,headers);
+          let delivery={sent:true};
+          try { await issueEmailToken(env,{id:candidate.id,email},'verify'); }
+          catch(error) { delivery=emailDeliveryStatus(error); }
+          return json({ok:true,created:false,verificationRequired:true,verificationEmailSent:delivery.sent,emailDeliveryCode:delivery.code||null,message:delivery.sent?'এই Account আগে থেকেই আছে। নতুন Verification Email পাঠানো হয়েছে।':delivery.message,user:publicUser(publicRow)},200,headers);
         }
         const session=await createSession(candidate,env);
         return json({ok:true,created:false,message:'এই Account আগে থেকেই আছে। Login সফল হয়েছে।',user:publicUser(publicRow),...session},200,headers);
@@ -225,9 +252,10 @@ async function authRouter(request,env,url,headers) {
       VALUES (?,?,?,?,?,?,'user','pending',0,?,?)`).bind(id,username,internalEmail,hash,salt,displayName,nowIso(),nowIso()).run();
     await env.DB.prepare('INSERT INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)').bind(id,email,nowIso()).run();
     const user={id,username,email,display_name:displayName,avatar_url:null,role:'user',email_verified:0,created_at:nowIso()};
+    let delivery={sent:true};
     try { await issueEmailToken(env,user,'verify'); }
-    catch(e) { await env.DB.prepare('DELETE FROM users WHERE id=?').bind(id).run(); throw e; }
-    return json({ok:true,created:true,verificationRequired:true,message:'Account তৈরি হয়েছে। Gmail-এ পাঠানো Verification Link খুলে Account সক্রিয় করো।',user:publicUser(user)},201,headers);
+    catch(error) { delivery=emailDeliveryStatus(error); }
+    return json({ok:true,created:true,verificationRequired:true,verificationEmailSent:delivery.sent,emailDeliveryCode:delivery.code||null,message:delivery.sent?'Account তৈরি হয়েছে। Email-এ পাঠানো Verification Link খুলে Account সক্রিয় করো।':delivery.message,user:publicUser(user)},201,headers);
   }
   if(path==='/auth/local-login' && method==='POST') {
     const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
@@ -235,7 +263,7 @@ async function authRouter(request,env,url,headers) {
     let rows;
     if(identity.includes('@')) {
       rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM publisher_account_emails pae
-        JOIN users u ON u.id=pae.user_id WHERE pae.email=? AND u.status='active'`).bind(identity).all();
+        JOIN users u ON u.id=pae.user_id WHERE pae.email=? AND u.status IN ('active','pending')`).bind(identity).all();
     } else {
       rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM users u
         LEFT JOIN publisher_account_emails pae ON pae.user_id=u.id
@@ -245,6 +273,7 @@ async function authRouter(request,env,url,headers) {
       if(!u.password_hash||!u.password_salt) continue;
       const candidate=await derivePassword(password,u.password_salt);
       if(constantTimeEqual(candidate,u.password_hash)) {
+        if(u.status!=='active' || !u.email_verified) return json({ok:false,error:'এই Account এখনো Email Verification সম্পন্ন করেনি। Verification Email পাঠানো সম্ভব হলে পুনরায় পাঠাও; Sender ঠিক না হওয়া পর্যন্ত Login করা যাবে না।'},403,headers);
         const session=await createSession(u,env), publicRow={...u,email:u.account_email||u.email};
         return json({ok:true,user:publicUser(publicRow),...session},200,headers);
       }
@@ -908,7 +937,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.4.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.4.1',database:!!env.DB},200,headers);
     try {
       if(url.pathname==='/ai/chat' && request.method==='POST') return await aetherAiChat(request,env,headers);
       // Publishing requires a verified account session and the D1 database.
