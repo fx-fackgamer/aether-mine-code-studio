@@ -1,6 +1,6 @@
 /* AETHER MINE CODE STUDIO V3 Service Worker
    Navigation requests are cached by their exact URL so game pages never overwrite index.html. */
-const CACHE_NAME = 'aether-mine-code-studio-v3-v19-ai-chat-ui';
+const CACHE_NAME = 'aether-mine-code-studio-v3-v20-account-create-google';
 const CORE_ASSETS = [
   './',
   './index.html',
