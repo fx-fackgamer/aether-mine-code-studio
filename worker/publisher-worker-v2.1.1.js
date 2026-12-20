@@ -293,7 +293,7 @@ async function issueFirebaseVerification(env, identity) {
     requestType:'VERIFY_EMAIL', idToken
   });
 }
-async function confirmFirebaseIdentityVerified(env, email) {
+async function confirmFirebaseIdentityVerified(env, email, accountId=null) {
   const identity = await env.DB.prepare('SELECT * FROM firebase_email_identities WHERE email=?').bind(email).first();
   if (!identity) return false;
   const idToken = await firebaseFreshIdToken(env, identity);
@@ -302,12 +302,13 @@ async function confirmFirebaseIdentityVerified(env, email) {
   if (!verifiedUser || verifiedUser.localId !== identity.firebase_uid ||
       String(verifiedUser.email||'').toLowerCase() !== email ||
       verifiedUser.emailVerified !== true) return false;
-  await env.DB.batch([
-    env.DB.prepare('UPDATE firebase_email_identities SET verified_at=COALESCE(verified_at,?),updated_at=? WHERE email=?')
-      .bind(nowIso(),nowIso(),email),
-    env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id IN (SELECT user_id FROM publisher_account_emails WHERE email=?)")
-      .bind(nowIso(),email)
-  ]);
+  const statements=[env.DB.prepare('UPDATE firebase_email_identities SET verified_at=COALESCE(verified_at,?),updated_at=? WHERE email=?')
+    .bind(nowIso(),nowIso(),email)];
+  if(accountId) statements.push(env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=? AND id IN (SELECT user_id FROM publisher_account_emails WHERE email=?)")
+    .bind(nowIso(),accountId,email));
+  else statements.push(env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id IN (SELECT user_id FROM publisher_account_emails WHERE email=?)")
+    .bind(nowIso(),email));
+  await env.DB.batch(statements);
   return true;
 }
 async function authRouter(request,env,url,headers) {
@@ -335,9 +336,9 @@ async function authRouter(request,env,url,headers) {
         }
         try {
           const identity=await getOrCreateFirebaseIdentity(env,email);
-          if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email)) {
-            await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id IN (SELECT user_id FROM publisher_account_emails WHERE email=?)")
-              .bind(nowIso(),email).run();
+          if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email,candidate.id)) {
+            await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?")
+              .bind(nowIso(),candidate.id).run();
             const fresh={...candidate,email,email_verified:1,status:'active'};
             const session=await createSession(fresh,env);
             return json({ok:true,created:false,verificationRequired:false,message:'Firebase-এ Email Verified। Account Login সফল।',user:publicUser(fresh),...session},200,headers);
@@ -359,8 +360,8 @@ async function authRouter(request,env,url,headers) {
     const user={id,username,email,display_name:displayName,avatar_url:null,role:'user',email_verified:0,created_at:nowIso()};
     try {
       const identity=await getOrCreateFirebaseIdentity(env,email);
-      if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email)) {
-        await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id IN (SELECT user_id FROM publisher_account_emails WHERE email=?)").bind(nowIso(),email).run();
+      if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email,id)) {
+        await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?").bind(nowIso(),id).run();
         const fresh={...user,email_verified:1,status:'active'};
         const session=await createSession(fresh,env);
         return json({ok:true,created:true,verificationRequired:false,message:'Firebase-এ Email Verified। Account তৈরি ও Login সফল।',user:publicUser(fresh),...session},201,headers);
@@ -372,12 +373,15 @@ async function authRouter(request,env,url,headers) {
     }
   }
   if(path==='/auth/firebase-verification-check' && method==='POST') {
-    const b=await request.json(), email=String(b.email||'').trim().toLowerCase();
+    const b=await request.json(), email=String(b.email||'').trim().toLowerCase(), accountId=String(b.accountId||'').trim();
     if(!validEmail(email)) return json({ok:false,error:'সঠিক Email/Gmail লিখুন।'},400,headers);
+    if(!accountId) return json({ok:false,error:'নির্দিষ্ট Account নির্বাচন করা হয়নি। AETHER MINE Show Account থেকে Check Verification ব্যবহার করুন।'},400,headers);
+    const owned=await env.DB.prepare('SELECT user_id FROM publisher_account_emails WHERE user_id=? AND email=?').bind(accountId,email).first();
+    if(!owned) return json({ok:false,error:'এই Account ID ও Gmail-এর মিল পাওয়া যায়নি।'},404,headers);
     try {
-      const verified=await confirmFirebaseIdentityVerified(env,email);
+      const verified=await confirmFirebaseIdentityVerified(env,email,accountId);
       if(!verified) return json({ok:false,verified:false,error:'Firebase এখনো এই Email Verified দেখাচ্ছে না। Firebase-এর Verification Link সম্পন্ন করে আবার চেষ্টা করুন।'},403,headers);
-      return json({ok:true,verified:true,message:'Firebase Email Verified। এই Gmail-এর Pending AETHER MINE Account সক্রিয় হয়েছে।'},200,headers);
+      return json({ok:true,verified:true,message:'Firebase Email Verified। নির্বাচিত AETHER MINE Account সক্রিয় হয়েছে।'},200,headers);
     } catch(error) {
       return json({ok:false,error:'Firebase-এর সঙ্গে Verification যাচাই করা যায়নি।',code:String(error.code||error.message||'FIREBASE_CHECK_FAILED')},503,headers);
     }
@@ -386,7 +390,14 @@ async function authRouter(request,env,url,headers) {
     const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
     if(!identity||typeof password!=='string') return json({ok:false,error:'Gmail/Email এবং Password লিখুন।'},400,headers);
     let rows;
-    if(identity.includes('@')) {
+    const accountId=String(b.accountId||'').trim();
+    if(accountId) {
+      // Account picker login is strictly bound to the selected immutable user ID.
+      // Never try another account sharing the same Gmail if this password is wrong.
+      rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM users u
+        JOIN publisher_account_emails pae ON pae.user_id=u.id
+        WHERE u.id=? AND pae.email=? AND u.status IN ('active','pending') LIMIT 1`).bind(accountId,identity).all();
+    } else if(identity.includes('@')) {
       rows=await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM publisher_account_emails pae
         JOIN users u ON u.id=pae.user_id WHERE pae.email=? AND u.status IN ('active','pending')`).bind(identity).all();
     } else {
@@ -402,7 +413,7 @@ async function authRouter(request,env,url,headers) {
           const email=u.account_email||u.email;
           try {
             const identity=await getOrCreateFirebaseIdentity(env,email);
-            const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email);
+            const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email,u.id);
             if(!verified) {
               await issueFirebaseVerification(env,identity);
               return json({ok:false,error:'এই Account এখনো Firebase Email Verification সম্পন্ন করেনি। Firebase-এর Email Link খুলে Verify করার পর আবার Login করো।'},403,headers);
@@ -462,7 +473,7 @@ async function authRouter(request,env,url,headers) {
         await env.DB.prepare('INSERT OR IGNORE INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)')
           .bind(u.id,email,nowIso()).run();
         const identity=await getOrCreateFirebaseIdentity(env,email);
-        const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email);
+        const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email,u.id);
         if(!verified) {
           await issueFirebaseVerification(env,identity);
           return json({ok:false,error:'Firebase Verification Email পাঠানো হয়েছে। Email Link খুলে Verify করার পর আবার Login করো।'},403,headers);
