@@ -12,7 +12,7 @@
 <body>
 <main class="panel">
 <h1>AETHER MINE Firebase Verification</h1>
-<p>Firebase-এর Email Verification Link আগে খুলে Verify সম্পন্ন করুন। এরপর নিচে একই Gmail লিখে Check চাপুন। Worker সরাসরি Firebase-এর Verified Status যাচাই করবে।</p>
+<p>Show Account থেকে নির্বাচিত Account-এর Check Verification চাপলে Gmail ও Account ID এখানে আসবে। Firebase-এর Email Verification Link আগে সম্পন্ন করুন। Password এখানে দিতে হবে না।</p>
 <input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
 <button id="check">Check Verification</button>
 <p id="status" aria-live="polite">Verification এখনো পরীক্ষা করা হয়নি।</p>
@@ -28,7 +28,7 @@ button.addEventListener('click',async()=>{
   try{
     const response=await fetch(WORKER+'/auth/firebase-verification-check',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email}),cache:'no-store'
+      body:JSON.stringify({email,accountId:new URLSearchParams(location.search).get('accountId')}),cache:'no-store'
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok)throw new Error(result.error||'Firebase Verification নিশ্চিত করা যায়নি।');
@@ -36,8 +36,10 @@ button.addEventListener('click',async()=>{
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
 });
-const queryEmail=new URLSearchParams(location.search).get('email');
+const query=new URLSearchParams(location.search);
+const queryEmail=query.get('email');
 if(queryEmail)input.value=queryEmail;
+if(query.has('accountId')) input.readOnly=true;
 </script>
 </body>
 </html>
