@@ -518,6 +518,30 @@ async function authRouter(request,env,url,headers) {
   if(path==='/auth/firebase-verification-check' && method==='POST') {
     return json({ok:false,error:'এই পুরোনো Firebase Verification পদ্ধতি বন্ধ। Email-এর AETHER MINE Verification Link অথবা Code ব্যবহার করুন।'},410,headers);
   }
+  if(path==='/auth/publisher-login' && method==='POST') {
+    const b=await request.json();
+    const accountName=String(b.accountName||'').trim();
+    const email=String(b.email||'').trim().toLowerCase();
+    const password=b.password;
+    if(!accountName || accountName.length>50 || !validEmail(email) || typeof password!=='string' || !password)
+      return json({ok:false,error:'Account Name, Gmail/Email ও Password সঠিকভাবে লিখুন।'},400,headers);
+    // Match all three credentials to one immutable AETHER MINE account. Never
+    // test a password against another account that happens to share this Gmail.
+    const matches=await env.DB.prepare(`SELECT u.*,pae.email AS account_email
+      FROM users u JOIN publisher_account_emails pae ON pae.user_id=u.id
+      WHERE u.display_name=? AND lower(pae.email)=? AND u.status IN ('active','pending')`)
+      .bind(accountName,email).all();
+    for(const u of (matches.results||[])) {
+      if(!u.password_hash || !u.password_salt) continue;
+      const candidate=await derivePassword(password,u.password_salt);
+      if(!constantTimeEqual(candidate,u.password_hash)) continue;
+      if(u.status!=='active' || !u.email_verified)
+        return json({ok:false,error:'এই Account-এর Email Verification এখনো সম্পন্ন হয়নি। আগে Verification সম্পন্ন করুন।'},403,headers);
+      const session=await createSession(u,env);
+      return json({ok:true,user:publicUser({...u,email:u.account_email}),...session},200,headers);
+    }
+    return json({ok:false,error:'Account Name, Gmail/Email অথবা Password সঠিক নয়। একই AETHER MINE Account-এর তথ্য দিন।'},401,headers);
+  }
   if(path==='/auth/local-login' && method==='POST') {
     const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
     if(!identity||typeof password!=='string') return json({ok:false,error:'Gmail/Email এবং Password লিখুন।'},400,headers);
