@@ -1,0 +1,55 @@
+# AETHER MINE Account Verification V1.3 (Independent Account Verification)
+
+## What changed
+- Replaces Firebase's shared per-Gmail verification dependency for local AETHER MINE accounts.
+- Each AETHER MINE account gets its own Verification ID, unique link token, and six-digit code.
+- Complete and Cancel actions affect only the selected account.
+- Cancelling a verified account sets only that account back to pending, clears its email_verified flag, and revokes only its sessions.
+- Reverify creates a new ID, link token, and code; older verification records become superseded.
+- Resend cooldown is scoped to the exact AETHER MINE account ID; another account using the same Gmail does not block it.
+- Local login now requires that exact account's D1 email_verified=1 and status='active'.
+- Google sign-in logic is otherwise not intentionally changed.
+
+## Important email-delivery limitation
+This build supports a free Google Apps Script MailApp relay as the first-choice provider. A consumer Gmail account currently has a documented Apps Script quota of 100 email recipients per day; quotas can change. This sends from the Gmail account that owns the script, not from a custom AETHER MINE domain. If the Apps Script relay is not configured, the Worker falls back to the existing Resend integration (`RESEND_API_KEY` + `EMAIL_FROM`). Resend's `onboarding@resend.dev` testing sender is not a general sender for arbitrary recipients. The application records the pending verification even if email delivery fails, and the UI reports that failure. Do not claim an email was sent unless the Worker reports `verificationEmailSent: true`.
+
+## Free Gmail mail relay setup
+1. Open https://script.google.com/ while signed in to the Gmail account that will send AETHER MINE verification emails.
+2. Create a new Apps Script project and paste `AETHER-MINE-GMAIL-MAILER-APPS-SCRIPT.js` into `Code.gs`.
+3. In Project Settings > Script Properties, add `AETHER_MAIL_SECRET` with a long random secret (do not share it or put it in GitHub).
+4. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Authorize the MailApp permission yourself.
+5. Copy the deployed `/exec` URL. In Cloudflare Worker settings add variable `GMAIL_APPS_SCRIPT_URL` with that URL and secret `GMAIL_APPS_SCRIPT_SECRET` with the exact same private value. Do not send either secret in chat.
+6. Deploy the Worker after adding the two settings. Test only with an email address you control. The relay is public-facing but rejects requests without the secret; keep the secret private and rotate it if exposed.
+
+Google official quota reference: https://developers.google.com/apps-script/guides/services/quotas (consumer Gmail accounts: 100 email recipients/day at time of writing).
+
+Current provider references:
+- Resend pricing: https://resend.com/pricing
+- Resend test sender restrictions: https://resend.com/docs/dashboard/domains/introduction (confirm current dashboard requirements)
+- Brevo free plan: https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans
+- Brevo free email domains cannot be authenticated: https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC
+
+## Required D1 migration
+Before deploying the Worker, run `ACCOUNT-VERIFICATION-V1.3-MIGRATION.sql` once in D1 database `aether-mine-accounts`. It creates only the new verification table and indexes; it does not delete or rewrite existing tables.
+
+## Deployment files
+Replace in GitHub repository root:
+- `index.html`
+- `firebase-verify.html`
+
+Replace Worker source:
+- `worker/publisher-worker-v2.1.1.js`
+Then deploy that source to Cloudflare Worker `aether-mine-pwa-publisher`.
+
+Do not replace unrelated game, APK, AETHER PLAY, or PWA files.
+Do not delete Firebase configuration or secrets in this update. Existing verified local accounts remain verified in D1. Existing pending local accounts must use the new account-specific resend flow.
+
+## Tests performed on package
+- Worker JavaScript syntax check: passed after V1.3.1 fix.
+- Inline page JavaScript syntax check: passed.
+- ZIP integrity: passed.
+- No live Cloudflare, D1, Resend, Firebase, or GitHub Pages deployment/test has been performed by this package builder.
+
+
+## V1.3.1 audit fix
+The original V1.3 cooldown query matched either account_id OR email, which could block a second AETHER MINE account sharing the same Gmail for 60 seconds. V1.3.1 checks cooldown by account_id only. No other application files were changed for this fix.

@@ -1,0 +1,51 @@
+AETHER MINE ACCOUNT SYSTEM — FREE UPDATE V1.2
+================================================
+
+এই প্যাকেজটি মূল Project ZIP-এর উপর ভিত্তি করে তৈরি। V1.1-এর Account UI ও Password Isolation core fixes এতে অন্তর্ভুক্ত।
+
+বিনামূল্যের সেটআপ
+-----------------
+- কোনো নতুন Domain কেনা বা DNS সেটআপ প্রয়োজন নেই।
+- বিদ্যমান Firebase Email/Password Email Verification-ই ব্যবহার করা হবে।
+- RESEND_API_KEY থাকা সত্ত্বেও Resend-এর verified sending domain না থাকলে Resend দিয়ে arbitrary Gmail-এ custom sender email পাঠানো যাবে—এমন নিশ্চয়তা নেই। এই প্যাকেজে Resend custom sender-কে বাধ্যতামূলক করা হয়নি।
+
+এই প্যাকেজে পরিবর্তিত ফাইল
+--------------------------
+1. index.html
+   - Create Account UI থেকে Continue with Google সরানো।
+   - Show Account-এ Gmail দেখানো।
+   - Log in, Log out, Edit, Remove, Check Verification অপশন।
+   - নির্বাচিত Account ID অনুযায়ী Login ও Edit-এর Previous Password যাচাই।
+   - Remove শুধু local Show Account list থেকে সরায়; D1 Account delete করে না।
+
+2. worker/publisher-worker-v2.1.1.js
+   - Account picker Login-এ নির্দিষ্ট accountId + Gmail + Password যাচাই।
+   - Firebase Verification Handler-এ accountId ও Gmail মিলিয়ে নির্দিষ্ট D1 Account row update।
+
+3. firebase-verify.html
+   - accountId query থাকলে Gmail read-only।
+   - Handler Check Verification নির্বাচিত Account ID পাঠায়।
+   - Handler-এ Password চাওয়া হয় না।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+Firebase Authentication-এ একই Gmail-এর জন্য একটি Firebase identity থাকে। তাই একই Gmail দিয়ে একাধিক AETHER MINE Account তৈরি করলেও Firebase-এর default verification link Gmail identity-কে verify করে; প্রতিটি AETHER MINE Account-এর জন্য আলাদা unique email link বা আলাদা Verification Out তৈরি করে না।
+
+এই বিনামূল্যের পর্যায়ে:
+- Gmail একবার Firebase-এ verified হলে Worker নির্বাচিত Account-এর Check Verification-এ সেই Firebase verification ফলাফল ব্যবহার করতে পারে।
+- Firebase identity ইতিমধ্যে verified থাকলে একই Gmail-এর নতুন Account-ও verified ফলাফল পেতে পারে। এটি per-account independent verification নয়।
+- Verification Out এবং account-specific re-verification flow এই প্যাকেজে বাস্তবায়িত নয়।
+- এগুলোকে সম্পন্ন বলে দাবি করা হচ্ছে না।
+
+পরীক্ষার অবস্থা
+---------------
+- Worker JavaScript: node --check সফল।
+- index.html-এর inline JavaScript: node --check সফল।
+- firebase-verify.html-এর inline JavaScript: node --check সফল।
+- ZIP integrity: সফল।
+- মূল ZIP-এর তুলনায় কেবল index.html, worker/publisher-worker-v2.1.1.js, firebase-verify.html পরিবর্তিত; এই নোট ফাইলটি নতুন।
+- Live Cloudflare Worker, D1, Firebase, GitHub Pages বা Email delivery পরীক্ষা/deploy করা হয়নি।
+
+Deployment সতর্কতা
+------------------
+এটি প্রস্তুত করা source package; live website বা Worker-এ deploy করা হয়নি। Deploy করার আগে বর্তমান deployed Worker ও D1-এর backup রাখবে। কোনো Secret, API Key বা Password ZIP/চ্যাটে শেয়ার করবে না।
