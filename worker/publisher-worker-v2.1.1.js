@@ -157,6 +157,31 @@ function validPassword(v) { return typeof v==='string' && v.length>=10 && v.leng
 function nowIso() { return new Date().toISOString(); }
 function appUrl(env, path) { return (env.APP_URL || 'https://fx-fackgamer.github.io/aether-mine-code-studio').replace(/\/$/,'') + path; }
 async function sendEmail(env, to, subject, html) {
+  // Optional free Gmail-based delivery relay. The URL and shared secret exist only in Worker settings.
+  if (env.GMAIL_APPS_SCRIPT_URL && env.GMAIL_APPS_SCRIPT_SECRET) {
+    let response;
+    try {
+      response = await fetch(env.GMAIL_APPS_SCRIPT_URL, {
+        method:'POST', redirect:'manual', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({secret:env.GMAIL_APPS_SCRIPT_SECRET,to,subject,html})
+      });
+      // Apps Script ContentService may redirect the POST response to a one-time content URL.
+      if ([301,302,303,307,308].includes(response.status)) {
+        const redirected = response.headers.get('Location');
+        if (!redirected) throw new Error('GMAIL_MAILER_REDIRECT_MISSING');
+        response = await fetch(redirected, {method:'GET',redirect:'follow'});
+      }
+    } catch (cause) {
+      const error = new Error('GMAIL_MAILER_NETWORK_ERROR'); error.code = 'GMAIL_MAILER_NETWORK_ERROR'; throw error;
+    }
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok || !result.ok) {
+      const error = new Error(String(result.error||`GMAIL_MAILER_HTTP_${response.status}`));
+      error.code = String(result.code||`GMAIL_MAILER_HTTP_${response.status}`);
+      throw error;
+    }
+    return {provider:'google-apps-script',...result};
+  }
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     const error = new Error('EMAIL_SERVICE_NOT_CONFIGURED'); error.code = 'EMAIL_SERVICE_NOT_CONFIGURED'; throw error;
   }
@@ -311,6 +336,79 @@ async function confirmFirebaseIdentityVerified(env, email, accountId=null) {
   await env.DB.batch(statements);
   return true;
 }
+const ACCOUNT_VERIFY_MINUTES = 30;
+function accountVerificationCode() {
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return String(value[0] % 1000000).padStart(6, '0');
+}
+async function issueAccountVerification(env, user, email) {
+  const recent = await env.DB.prepare('SELECT verification_id,created_at,expires_at FROM account_email_verifications WHERE account_id=? ORDER BY created_at DESC LIMIT 1').bind(user.id).first();
+  if (recent && Date.now() - new Date(recent.created_at).getTime() < 60000) {
+    return {sent:false,verificationId:recent.verification_id,expiresAt:recent.expires_at,emailError:'RESEND_COOLDOWN'};
+  }
+  const verificationId = `AM-${randomToken(9).toUpperCase()}`;
+  const linkToken = randomToken(32);
+  const code = accountVerificationCode();
+  const tokenHash = await sha256(linkToken);
+  const codeHash = await sha256(`${verificationId}:${code}`);
+  const expiresAt = new Date(Date.now() + ACCOUNT_VERIFY_MINUTES * 60000).toISOString();
+  const createdAt = nowIso();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE account_email_verifications SET status='superseded',updated_at=? WHERE account_id=? AND status IN ('pending','verified')")
+      .bind(createdAt, user.id),
+    env.DB.prepare(`INSERT INTO account_email_verifications
+      (verification_id,account_id,email,token_hash,code_hash,status,attempt_count,created_at,updated_at,expires_at)
+      VALUES (?,?,?,?,?,'pending',0,?,?,?)`)
+      .bind(verificationId,user.id,email,tokenHash,codeHash,createdAt,createdAt,expiresAt),
+    env.DB.prepare("UPDATE users SET email_verified=0,status='pending',updated_at=? WHERE id=?")
+      .bind(createdAt,user.id),
+    env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL')
+      .bind(createdAt,user.id)
+  ]);
+  const link = appUrl(env, `/firebase-verify.html?verificationId=${encodeURIComponent(verificationId)}#token=${encodeURIComponent(linkToken)}`);
+  const safeEmail = String(email).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const html = `<div style="font-family:Arial,sans-serif;line-height:1.65;color:#172033"><h2>AETHER MINE · Verify Email Address</h2><p>Account: <b>${String(user.display_name||user.username||'AETHER MINE Account').replace(/[&<>"']/g,'')}</b></p><p>Verification ID: <b>${verificationId}</b></p><p>Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:7px">${code}</p><p><a href="${link}" style="display:inline-block;padding:12px 18px;background:#1677c8;color:#fff;text-decoration:none;border-radius:8px">Complete or Cancel Verification</a></p><p>This link and code expire in 30 minutes. Keep them private. They apply only to this AETHER MINE Account.</p><p>Recipient: ${safeEmail}</p></div>`;
+  try {
+    await sendEmail(env,email,'AETHER MINE · Account Email Verification',html);
+    return {sent:true,verificationId,expiresAt};
+  } catch(error) {
+    return {sent:false,verificationId,expiresAt,emailError:String(error.code||error.message||'EMAIL_SEND_FAILED')};
+  }
+}
+async function loadAccountVerification(env, verificationId) {
+  if (!verificationId || typeof verificationId !== 'string' || verificationId.length > 80) return null;
+  return await env.DB.prepare('SELECT * FROM account_email_verifications WHERE verification_id=?').bind(verificationId).first();
+}
+async function authorizeVerificationRecord(env, record, body) {
+  if (!record || ['cancelled','superseded','expired'].includes(record.status)) return {ok:false,error:'এই Verification Link/Code আর কার্যকর নেই। নতুন Verification পাঠাও।',status:410};
+  if (new Date(record.expires_at).getTime() <= Date.now()) {
+    await env.DB.prepare("UPDATE account_email_verifications SET status='expired',updated_at=? WHERE verification_id=? AND status IN ('pending','verified')")
+      .bind(nowIso(),record.verification_id).run();
+    return {ok:false,error:'Verification Link/Code-এর মেয়াদ শেষ হয়েছে। নতুন Verification পাঠাও।',status:410};
+  }
+  if (Number(record.attempt_count||0) >= 10) return {ok:false,error:'অনেকবার ভুল Code দেওয়া হয়েছে। নতুন Verification পাঠাও।',status:429};
+  const token = typeof body.token === 'string' ? body.token : '';
+  const code = typeof body.code === 'string' ? body.code.replace(/\s+/g,'') : '';
+  let valid = false;
+  if (token) valid = constantTimeEqual(await sha256(token),record.token_hash);
+  if (!valid && /^\d{6}$/.test(code)) valid = constantTimeEqual(await sha256(`${record.verification_id}:${code}`),record.code_hash);
+  if (!valid) {
+    await env.DB.prepare('UPDATE account_email_verifications SET attempt_count=attempt_count+1,updated_at=? WHERE verification_id=?')
+      .bind(nowIso(),record.verification_id).run();
+    return {ok:false,error:'Verification Link অথবা Code সঠিক নয়।',status:403};
+  }
+  return {ok:true};
+}
+async function verifyAccountPassword(env, accountId, email, password) {
+  if (!accountId || !validEmail(email) || !validPassword(password)) return null;
+  const user = await env.DB.prepare(`SELECT u.*,pae.email AS account_email FROM users u
+    JOIN publisher_account_emails pae ON pae.user_id=u.id WHERE u.id=? AND pae.email=? LIMIT 1`)
+    .bind(accountId,email.toLowerCase()).first();
+  if (!user || !user.password_hash || !user.password_salt) return null;
+  const candidate = await derivePassword(password,user.password_salt);
+  return constantTimeEqual(candidate,user.password_hash) ? user : null;
+}
 async function authRouter(request,env,url,headers) {
   const path=url.pathname, method=request.method;
   if (!(path.startsWith('/auth/') || ['/profile','/permissions','/admin/stats'].includes(path))) return null;
@@ -328,63 +426,97 @@ async function authRouter(request,env,url,headers) {
       WHERE pae.email=? AND u.status IN ('active','pending')`).bind(email).all();
     for(const candidate of (matches.results||[])) {
       const candidateHash=await derivePassword(password,candidate.password_salt||'');
-      if(candidate.password_hash && constantTimeEqual(candidateHash,candidate.password_hash)) {
+      if(candidate.password_hash && candidate.display_name===displayName && constantTimeEqual(candidateHash,candidate.password_hash)) {
         const publicRow={...candidate,email};
-        if(candidate.google_sub && candidate.email_verified && candidate.status==='active') {
+        if(candidate.email_verified && candidate.status==='active') {
           const session=await createSession(publicRow,env);
-          return json({ok:true,created:false,message:'এই Account আগে থেকেই আছে। Login সফল হয়েছে।',user:publicUser(publicRow),...session},200,headers);
+          return json({ok:true,created:false,verificationRequired:false,message:'এই Account আগে থেকেই আছে। Login সফল হয়েছে।',user:publicUser(publicRow),...session},200,headers);
         }
-        try {
-          const identity=await getOrCreateFirebaseIdentity(env,email);
-          if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email,candidate.id)) {
-            await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?")
-              .bind(nowIso(),candidate.id).run();
-            const fresh={...candidate,email,email_verified:1,status:'active'};
-            const session=await createSession(fresh,env);
-            return json({ok:true,created:false,verificationRequired:false,message:'Firebase-এ Email Verified। Account Login সফল।',user:publicUser(fresh),...session},200,headers);
-          }
-          await issueFirebaseVerification(env,identity);
-          return json({ok:true,created:false,verificationRequired:true,verificationEmailSent:true,message:'এই Account আগে থেকেই আছে। Firebase Verification Email আবার পাঠানো হয়েছে।',user:publicUser(publicRow)},200,headers);
-        } catch(error) {
-          return json({ok:true,created:false,verificationRequired:true,verificationEmailSent:false,errorCode:String(error.code||error.message||'FIREBASE_ERROR'),message:'Pending Account অক্ষত আছে। Firebase Verification পাঠানো যায়নি। Firebase API Key ও Encryption Secret পরীক্ষা করে একই Gmail ও Password দিয়ে আবার চেষ্টা করো।',user:publicUser(publicRow)},200,headers);
-        }
+        const delivery=await issueAccountVerification(env,candidate,email);
+        return json({ok:true,created:false,verificationRequired:true,verificationEmailSent:delivery.sent,verificationId:delivery.verificationId,
+          message:delivery.sent?'এই Account-এর জন্য নতুন আলাদা Verification Link ও Code পাঠানো হয়েছে।':'Account Pending আছে, কিন্তু Email পাঠানো যায়নি। Sender Email সেটিংস ঠিক করে আবার চেষ্টা করো।',
+          emailError:delivery.emailError||null,user:publicUser({...publicRow,email_verified:0})},200,headers);
       }
     }
     const id=crypto.randomUUID(), salt=randomToken(16), hash=await derivePassword(password,salt);
     let username='am_'+randomToken(9).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,16);
     while(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) username='am_'+randomToken(9).slice(0,16).toLowerCase();
     const internalEmail=`${id}@local.aethermine.invalid`;
+    const createdAt=nowIso();
     await env.DB.prepare(`INSERT INTO users (id,username,email,password_hash,password_salt,display_name,role,status,email_verified,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,'user','pending',0,?,?)`).bind(id,username,internalEmail,hash,salt,displayName,nowIso(),nowIso()).run();
-    await env.DB.prepare('INSERT INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)').bind(id,email,nowIso()).run();
-    const user={id,username,email,display_name:displayName,avatar_url:null,role:'user',email_verified:0,created_at:nowIso()};
-    try {
-      const identity=await getOrCreateFirebaseIdentity(env,email);
-      if(identity.verified_at || await confirmFirebaseIdentityVerified(env,email,id)) {
-        await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?").bind(nowIso(),id).run();
-        const fresh={...user,email_verified:1,status:'active'};
-        const session=await createSession(fresh,env);
-        return json({ok:true,created:true,verificationRequired:false,message:'Firebase-এ Email Verified। Account তৈরি ও Login সফল।',user:publicUser(fresh),...session},201,headers);
+      VALUES (?,?,?,?,?,?,'user','pending',0,?,?)`).bind(id,username,internalEmail,hash,salt,displayName,createdAt,createdAt).run();
+    await env.DB.prepare('INSERT INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)').bind(id,email,createdAt).run();
+    const user={id,username,email,display_name:displayName,avatar_url:null,role:'user',email_verified:0,created_at:createdAt};
+    const delivery=await issueAccountVerification(env,user,email);
+    return json({ok:true,created:true,verificationRequired:true,verificationEmailSent:delivery.sent,verificationId:delivery.verificationId,
+      message:delivery.sent?'Account তৈরি হয়েছে। Email-এর আলাদা Verification Link অথবা Code ব্যবহার করে Account Verify করো.':'Account তৈরি ও Pending অবস্থায় সংরক্ষিত হয়েছে, কিন্তু Email পাঠানো যায়নি। Sender Email সেটিংস ঠিক করে একই Gmail ও Password দিয়ে আবার চেষ্টা করো।',
+      emailError:delivery.emailError||null,user},201,headers);
+  }
+  if(path==='/auth/verification/complete' && method==='POST') {
+    const b=await request.json(), verificationId=String(b.verificationId||'').trim();
+    const record=await loadAccountVerification(env,verificationId);
+    const auth=await authorizeVerificationRecord(env,record,b);
+    if(!auth.ok) return json({ok:false,error:auth.error},auth.status,headers);
+    if(record.status==='verified') return json({ok:true,verified:true,message:'এই Account আগে থেকেই Verified।'},200,headers);
+    const stamp=nowIso();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE account_email_verifications SET status='verified',verified_at=?,updated_at=? WHERE verification_id=? AND status='pending'").bind(stamp,stamp,verificationId),
+      env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?").bind(stamp,record.account_id)
+    ]);
+    return json({ok:true,verified:true,message:'এই AETHER MINE Account-এর Email Verification সম্পন্ন হয়েছে।'},200,headers);
+  }
+  if(path==='/auth/verification/cancel' && method==='POST') {
+    const b=await request.json();
+    let record=null;
+    const verificationId=String(b.verificationId||'').trim();
+    if(verificationId) {
+      record=await loadAccountVerification(env,verificationId);
+      if(record) {
+        const auth=await authorizeVerificationRecord(env,record,b);
+        if(!auth.ok) return json({ok:false,error:auth.error},auth.status,headers);
       }
-      await issueFirebaseVerification(env,identity);
-      return json({ok:true,created:true,verificationRequired:true,verificationEmailSent:true,message:'Account তৈরি হয়েছে। Firebase-এর Verification Email খুলে Verify করো।',user:publicUser(user)},201,headers);
-    } catch(error) {
-      return json({ok:true,created:true,verificationRequired:true,verificationEmailSent:false,errorCode:String(error.code||error.message||'FIREBASE_ERROR'),message:'Pending Account তৈরি ও সংরক্ষিত হয়েছে, কিন্তু Firebase Verification Email পাঠানো যায়নি। Firebase সেটিংস ঠিক করে একই Gmail ও Password দিয়ে আবার চেষ্টা করো।',user:publicUser(user)},201,headers);
+    } else {
+      const user=await verifyAccountPassword(env,String(b.accountId||''),String(b.email||'').trim().toLowerCase(),b.password);
+      if(!user) return json({ok:false,error:'Account ID, Gmail অথবা Password সঠিক নয়।'},401,headers);
+      record=await env.DB.prepare("SELECT * FROM account_email_verifications WHERE account_id=? AND status IN ('pending','verified') ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+      // V1.2 accounts may have a Firebase-verified flag but no account-scoped verification row yet.
+      // Allow the owner of that exact account to cancel it with its password, then reverify independently.
+      if(!record && user.email_verified && user.status==='active') {
+        const stamp=nowIso();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE users SET email_verified=0,status='pending',updated_at=? WHERE id=?").bind(stamp,user.id),
+          env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(stamp,user.id)
+        ]);
+        return json({ok:true,cancelled:true,message:'শুধু এই পুরোনো Account-এর Verification বাতিল হয়েছে। এখন Resend Verification দিয়ে আলাদা Link ও Code তৈরি করো।'},200,headers);
+      }
     }
+    if(!record) return json({ok:false,error:'এই Account-এর সক্রিয় Verification পাওয়া যায়নি।'},404,headers);
+    const stamp=nowIso();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE account_email_verifications SET status='cancelled',cancelled_at=?,updated_at=? WHERE verification_id=? AND status IN ('pending','verified')").bind(stamp,stamp,record.verification_id),
+      env.DB.prepare("UPDATE users SET email_verified=0,status='pending',updated_at=? WHERE id=?").bind(stamp,record.account_id),
+      env.DB.prepare('UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').bind(stamp,record.account_id)
+    ]);
+    return json({ok:true,cancelled:true,message:'শুধু নির্বাচিত AETHER MINE Account-এর Verification বাতিল হয়েছে। অন্য Account অপরিবর্তিত আছে।'},200,headers);
+  }
+  if(path==='/auth/verification/status' && method==='POST') {
+    const b=await request.json();
+    const user=await verifyAccountPassword(env,String(b.accountId||''),String(b.email||'').trim().toLowerCase(),b.password);
+    if(!user) return json({ok:false,error:'Account ID, Gmail অথবা Password সঠিক নয়।'},401,headers);
+    const latest=await env.DB.prepare('SELECT verification_id,status,expires_at,verified_at,cancelled_at FROM account_email_verifications WHERE account_id=? ORDER BY created_at DESC LIMIT 1').bind(user.id).first();
+    return json({ok:true,emailVerified:!!user.email_verified,accountStatus:user.status,verification:latest||null},200,headers);
+  }
+  if(path==='/auth/verification/resend' && method==='POST') {
+    const b=await request.json();
+    const user=await verifyAccountPassword(env,String(b.accountId||''),String(b.email||'').trim().toLowerCase(),b.password);
+    if(!user) return json({ok:false,error:'Account ID, Gmail অথবা Password সঠিক নয়।'},401,headers);
+    if(user.email_verified && user.status==='active') return json({ok:false,error:'এই Account ইতিমধ্যে Verified। আগে Verification বাতিল করতে হবে।'},409,headers);
+    const delivery=await issueAccountVerification(env,user,user.account_email);
+    return json({ok:true,verificationEmailSent:delivery.sent,verificationId:delivery.verificationId,emailError:delivery.emailError||null,
+      message:delivery.sent?'নতুন Verification Link ও Code পাঠানো হয়েছে।':'নতুন Verification তৈরি হয়েছে, কিন্তু Email পাঠানো যায়নি। Sender Email সেটিংস পরীক্ষা করো।'},200,headers);
   }
   if(path==='/auth/firebase-verification-check' && method==='POST') {
-    const b=await request.json(), email=String(b.email||'').trim().toLowerCase(), accountId=String(b.accountId||'').trim();
-    if(!validEmail(email)) return json({ok:false,error:'সঠিক Email/Gmail লিখুন।'},400,headers);
-    if(!accountId) return json({ok:false,error:'নির্দিষ্ট Account নির্বাচন করা হয়নি। AETHER MINE Show Account থেকে Check Verification ব্যবহার করুন।'},400,headers);
-    const owned=await env.DB.prepare('SELECT user_id FROM publisher_account_emails WHERE user_id=? AND email=?').bind(accountId,email).first();
-    if(!owned) return json({ok:false,error:'এই Account ID ও Gmail-এর মিল পাওয়া যায়নি।'},404,headers);
-    try {
-      const verified=await confirmFirebaseIdentityVerified(env,email,accountId);
-      if(!verified) return json({ok:false,verified:false,error:'Firebase এখনো এই Email Verified দেখাচ্ছে না। Firebase-এর Verification Link সম্পন্ন করে আবার চেষ্টা করুন।'},403,headers);
-      return json({ok:true,verified:true,message:'Firebase Email Verified। নির্বাচিত AETHER MINE Account সক্রিয় হয়েছে।'},200,headers);
-    } catch(error) {
-      return json({ok:false,error:'Firebase-এর সঙ্গে Verification যাচাই করা যায়নি।',code:String(error.code||error.message||'FIREBASE_CHECK_FAILED')},503,headers);
-    }
+    return json({ok:false,error:'এই পুরোনো Firebase Verification পদ্ধতি বন্ধ। Email-এর AETHER MINE Verification Link অথবা Code ব্যবহার করুন।'},410,headers);
   }
   if(path==='/auth/local-login' && method==='POST') {
     const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
@@ -409,21 +541,8 @@ async function authRouter(request,env,url,headers) {
       if(!u.password_hash||!u.password_salt) continue;
       const candidate=await derivePassword(password,u.password_salt);
       if(constantTimeEqual(candidate,u.password_hash)) {
-        if(!u.google_sub) {
-          const email=u.account_email||u.email;
-          try {
-            const identity=await getOrCreateFirebaseIdentity(env,email);
-            const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email,u.id);
-            if(!verified) {
-              await issueFirebaseVerification(env,identity);
-              return json({ok:false,error:'এই Account এখনো Firebase Email Verification সম্পন্ন করেনি। Firebase-এর Email Link খুলে Verify করার পর আবার Login করো।'},403,headers);
-            }
-            u.status='active'; u.email_verified=1;
-          } catch(error) {
-            return json({ok:false,error:'Firebase Verification এখন যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করো।'},503,headers);
-          }
-        } else if(u.status!=='active' || !u.email_verified) {
-          return json({ok:false,error:'Google Account Verification সম্পন্ন হয়নি।'},403,headers);
+        if(u.status!=='active' || !u.email_verified) {
+          return json({ok:false,error:'এই AETHER MINE Account এখনো Email Verification সম্পন্ন করেনি। Account-এর আলাদা Verification Link/Code ব্যবহার করো।'},403,headers);
         }
         const session=await createSession(u,env), publicRow={...u,email:u.account_email||u.email};
         return json({ok:true,user:publicUser(publicRow),...session},200,headers);
@@ -458,7 +577,7 @@ async function authRouter(request,env,url,headers) {
     return authRouter(forwarded,env,localUrl,headers);
   }
   if(path==='/auth/verify-email' && method==='POST') {
-    return json({ok:false,error:'পুরোনো Verification Token গ্রহণ করা হয় না। Firebase Email Link খুলে Verification সম্পন্ন করো।'},410,headers);
+    return json({ok:false,error:'পুরোনো Verification Token গ্রহণ করা হয় না। Account-এর নিজস্ব AETHER MINE Verification Link অথবা Code ব্যবহার করো।'},410,headers);
   }
   if(path==='/auth/login' && method==='POST') {
     const b=await request.json(), identity=String(b.identity||'').trim().toLowerCase(), password=b.password;
@@ -467,24 +586,8 @@ async function authRouter(request,env,url,headers) {
     if(!u || !u.password_hash || !u.password_salt) return json({ok:false,error:'Invalid login details.'},401,headers);
     const hash=await derivePassword(password,u.password_salt);
     if(!constantTimeEqual(hash,u.password_hash)) return json({ok:false,error:'Invalid login details.'},401,headers);
-    if(!u.google_sub) {
-      const email=String(u.email||'').toLowerCase();
-      try {
-        await env.DB.prepare('INSERT OR IGNORE INTO publisher_account_emails (user_id,email,created_at) VALUES (?,?,?)')
-          .bind(u.id,email,nowIso()).run();
-        const identity=await getOrCreateFirebaseIdentity(env,email);
-        const verified=identity.verified_at || await confirmFirebaseIdentityVerified(env,email,u.id);
-        if(!verified) {
-          await issueFirebaseVerification(env,identity);
-          return json({ok:false,error:'Firebase Verification Email পাঠানো হয়েছে। Email Link খুলে Verify করার পর আবার Login করো।'},403,headers);
-        }
-        await env.DB.prepare("UPDATE users SET email_verified=1,status='active',updated_at=? WHERE id=?").bind(nowIso(),u.id).run();
-        u.email_verified=1; u.status='active';
-      } catch(error) {
-        return json({ok:false,error:'Firebase Email Verification এখন যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করো।'},503,headers);
-      }
-    } else if(u.status!=='active' || !u.email_verified) {
-      return json({ok:false,error:'Google Account Verification সম্পন্ন হয়নি।'},403,headers);
+    if(u.status!=='active' || !u.email_verified) {
+      return json({ok:false,error:'এই AETHER MINE Account এখনো Email Verification সম্পন্ন করেনি। Account-এর নিজস্ব Verification Link/Code ব্যবহার করো।'},403,headers);
     }
     const session=await createSession(u,env);
     return json({ok:true,user:publicUser(u),...session},200,headers);
@@ -1112,7 +1215,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.5.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.6.0',database:!!env.DB},200,headers);
     try {
       if(url.pathname==='/ai/chat' && request.method==='POST') return await aetherAiChat(request,env,headers);
       // Publishing requires a verified account session and the D1 database.
