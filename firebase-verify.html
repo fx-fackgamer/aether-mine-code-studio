@@ -1,45 +1,31 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07182b">
-<title>AETHER MINE · Firebase Verification Check</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07182b">
+<title>AETHER MINE · Account Email Verification</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07182b;color:#eaf4ff;font-family:system-ui,Arial,sans-serif;padding:22px}.panel{width:min(100%,480px);padding:28px;border:1px solid #244665;border-radius:18px;background:#0c2138;box-shadow:0 18px 60px #0005;text-align:center}h1{font-size:22px;margin:0 0 12px}p{line-height:1.65;color:#b9cde0}input,button{width:100%;padding:13px;border-radius:10px;font:inherit;margin-top:10px}input{border:1px solid #315574;background:#07182b;color:#fff}button{border:0;background:#1c8bd1;color:white;font-weight:700}#status{margin-top:18px;padding:12px;border-radius:10px;background:#102e4a}a{color:#7bd6ff}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07182b;color:#eaf4ff;font-family:system-ui,Arial,sans-serif;padding:20px}.panel{width:min(100%,500px);padding:26px;border:1px solid #244665;border-radius:18px;background:#0c2138;box-shadow:0 18px 60px #0005}h1{font-size:23px;margin:0 0 8px;text-align:center}p{line-height:1.6;color:#b9cde0}.muted{font-size:13px;text-align:center}.id{padding:10px;background:#07182b;border-radius:9px;text-align:center;overflow-wrap:anywhere;color:#7bd6ff}input,button{width:100%;padding:13px;border-radius:10px;font:inherit;margin-top:10px}input{border:1px solid #315574;background:#07182b;color:#fff}button{border:0;background:#1677c8;color:white;font-weight:700;cursor:pointer}button.secondary{background:#29435c}button.danger{background:#a83d4b}button:disabled{opacity:.55}#status{margin-top:16px;padding:12px;border-radius:10px;background:#102e4a;white-space:pre-wrap}a{color:#7bd6ff}.hidden{display:none}.actions{display:grid;gap:8px;margin-top:8px}.section{border-top:1px solid #244665;margin-top:18px;padding-top:12px}
 </style>
-</head>
-<body>
-<main class="panel">
-<h1>AETHER MINE Firebase Verification</h1>
-<p>Show Account থেকে নির্বাচিত Account-এর Check Verification চাপলে Gmail ও Account ID এখানে আসবে। Firebase-এর Email Verification Link আগে সম্পন্ন করুন। Password এখানে দিতে হবে না।</p>
-<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
-<button id="check">Check Verification</button>
-<p id="status" aria-live="polite">Verification এখনো পরীক্ষা করা হয়নি।</p>
-<p><a href="https://fx-fackgamer.github.io/aether-mine-code-studio/">AETHER MINE-এ ফিরে যান</a></p>
-</main>
-<script>
+</head><body><main class="panel">
+<h1>Verify Email Address</h1><p class="muted">Secure your AETHER MINE Account by verifying its email address.</p>
+<section id="linkMode" class="hidden"><p>এই Link ও Code শুধু নির্দিষ্ট AETHER MINE Account-এর জন্য।</p><div class="id" id="verificationIdLabel"></div><input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit Verification Code (optional)"><div class="actions"><button id="complete">Complete Verification</button><button id="cancelLink" class="danger">Cancel Verification</button></div></section>
+<section id="manageMode" class="hidden"><p>Show Account থেকে নির্বাচিত Account-এর তথ্য দিয়ে Status পরীক্ষা, নতুন Verification পাঠানো অথবা এই Account-এর Verification বাতিল করা যাবে।</p><input id="manualVerificationId" placeholder="Verification ID (AM-...)"><input id="manualCode" inputmode="numeric" maxlength="6" placeholder="6-digit Verification Code"><div class="actions"><button id="manualComplete">Complete with ID + Code</button><button id="manualCancel" class="danger">Cancel with ID + Code</button></div><div class="section"><input id="email" type="email" autocomplete="email" placeholder="Gmail / Email"><input id="password" type="password" autocomplete="current-password" placeholder="AETHER MINE Account Password"></div><div class="actions"><button id="check">Check Verification Status</button><button id="resend" class="secondary">Resend Verification</button><button id="cancelAccount" class="danger">Cancel Verification</button></div></section>
+<p id="status" aria-live="polite">Verification প্রস্তুত হচ্ছে…</p><p class="muted"><a href="https://fx-fackgamer.github.io/aether-mine-code-studio/">AETHER MINE-এ ফিরে যান</a></p>
+</main><script>
 const WORKER='https://aether-mine-pwa-publisher.fx-fackgamer.workers.dev';
-const input=document.getElementById('email'),status=document.getElementById('status'),button=document.getElementById('check');
-button.addEventListener('click',async()=>{
-  const email=input.value.trim().toLowerCase();
-  if(!email){status.textContent='Gmail/Email লিখুন।';return;}
-  button.disabled=true;status.textContent='Firebase-এর সঙ্গে যাচাই করা হচ্ছে…';
-  try{
-    const response=await fetch(WORKER+'/auth/firebase-verification-check',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email,accountId:new URLSearchParams(location.search).get('accountId')}),cache:'no-store'
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)throw new Error(result.error||'Firebase Verification নিশ্চিত করা যায়নি।');
-    status.textContent='Firebase Email Verified। এই Gmail-এর Pending AETHER MINE Account সক্রিয় হয়েছে। এখন ওয়েবসাইটে গিয়ে Gmail ও AETHER MINE Password দিয়ে Login করুন।';
-  }catch(error){status.textContent=error.message;}
-  finally{button.disabled=false;}
-});
-const query=new URLSearchParams(location.search);
-const queryEmail=query.get('email');
-if(queryEmail)input.value=queryEmail;
-if(query.has('accountId')) input.readOnly=true;
-</script>
-</body>
-</html>
+const q=new URLSearchParams(location.search),hashParams=new URLSearchParams(location.hash.replace(/^#/,'')),verificationId=q.get('verificationId')||'',token=q.get('token')||hashParams.get('token')||'',accountId=q.get('accountId')||'';
+const $=id=>document.getElementById(id),status=$('status');
+async function call(path,body){const r=await fetch(WORKER+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Request সম্পন্ন হয়নি।');return d;}
+function busy(button,on){button.disabled=on;}
+if(verificationId){$('linkMode').classList.remove('hidden');$('verificationIdLabel').textContent='Verification ID: '+verificationId;status.textContent='তোমার Account-এর Verification Link প্রস্তুত।';
+$('complete').addEventListener('click',async()=>{busy($('complete'),true);status.textContent='Email Verification সম্পন্ন হচ্ছে…';try{const d=await call('/auth/verification/complete',{verificationId,token,code:$('code').value.trim()});status.textContent=d.message;}catch(e){status.textContent=e.message;}finally{busy($('complete'),false);}});
+$('cancelLink').addEventListener('click',async()=>{if(!confirm('এই Account-এর Email Verification বাতিল করতে চাও?'))return;busy($('cancelLink'),true);status.textContent='Verification বাতিল হচ্ছে…';try{const d=await call('/auth/verification/cancel',{verificationId,token,code:$('code').value.trim()});status.textContent=d.message;}catch(e){status.textContent=e.message;}finally{busy($('cancelLink'),false);}});
+}else{$('manageMode').classList.remove('hidden');if(q.get('email'))$('email').value=q.get('email');if(accountId)$('email').readOnly=true;status.textContent='Account Password দিয়ে Verification Status পরীক্ষা করো।';
+function credentials(){return {accountId,email:$('email').value.trim().toLowerCase(),password:$('password').value};}
+$('manualComplete').addEventListener('click',async()=>{busy($('manualComplete'),true);status.textContent='Code দিয়ে Verification সম্পন্ন হচ্ছে…';try{const d=await call('/auth/verification/complete',{verificationId:$('manualVerificationId').value.trim(),code:$('manualCode').value.trim()});status.textContent=d.message;}catch(e){status.textContent=e.message;}finally{busy($('manualComplete'),false);}});
+$('manualCancel').addEventListener('click',async()=>{if(!confirm('এই Verification ID-এর Account বাতিল করতে চাও?'))return;busy($('manualCancel'),true);status.textContent='Code দিয়ে Verification বাতিল হচ্ছে…';try{const d=await call('/auth/verification/cancel',{verificationId:$('manualVerificationId').value.trim(),code:$('manualCode').value.trim()});status.textContent=d.message;}catch(e){status.textContent=e.message;}finally{busy($('manualCancel'),false);}});
+$('check').addEventListener('click',async()=>{busy($('check'),true);status.textContent='Status পরীক্ষা হচ্ছে…';try{const d=await call('/auth/verification/status',credentials());status.textContent=d.emailVerified?'এই Account Verified।':`এই Account এখনো Verified নয়। Status: ${d.verification?.status||'No verification record'}`;}catch(e){status.textContent=e.message;}finally{busy($('check'),false);}});
+$('resend').addEventListener('click',async()=>{busy($('resend'),true);status.textContent='নতুন Verification তৈরি ও পাঠানো হচ্ছে…';try{const d=await call('/auth/verification/resend',credentials());status.textContent=d.message+(d.emailError?'\nEmail Error: '+d.emailError:'');}catch(e){status.textContent=e.message;}finally{busy($('resend'),false);}});
+$('cancelAccount').addEventListener('click',async()=>{if(!confirm('শুধু এই AETHER MINE Account-এর Verification বাতিল হবে এবং এর বর্তমান Login Session বন্ধ হবে। চালিয়ে যাবে?'))return;busy($('cancelAccount'),true);status.textContent='Verification বাতিল হচ্ছে…';try{const d=await call('/auth/verification/cancel',credentials());status.textContent=d.message;}catch(e){status.textContent=e.message;}finally{busy($('cancelAccount'),false);}});
+}
+</script></body></html>
