@@ -1952,5 +1952,33 @@ $('aiFileInput').addEventListener('change',async e=>{await aiReadFiles(e.target.
 
 
 
+
+<!-- Startup splash recovery: reveal the app after the document is ready. -->
+<script>
+(function () {
+  var dismissed = false;
+  function dismissStartupSplash() {
+    if (dismissed) return;
+    dismissed = true;
+    var splash = document.getElementById('customSplash');
+    if (splash) splash.classList.add('hide');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      window.setTimeout(dismissStartupSplash, 250);
+    }, { once: true });
+  } else {
+    window.setTimeout(dismissStartupSplash, 250);
+  }
+
+  window.addEventListener('load', function () {
+    window.setTimeout(dismissStartupSplash, 250);
+  }, { once: true });
+
+  window.setTimeout(dismissStartupSplash, 12000);
+})();
+</script>
+
 </body>
 </html>
