@@ -1,0 +1,36 @@
+AETHER MINE — LUA NOVA / PROJECT AUDIT REPORT
+তারিখ: ২২ ডিসেম্বর ২০২৬
+
+পরীক্ষিত বেসলাইন:
+- সর্বশেষ ব্যবহারকারী-প্রদত্ত project ZIP: aether-mine-code-studio-main (13).zip
+- পূর্ববর্তী startup-loading fix package: AETHER-MINE-LUA-NOVA-STARTUP-LOADING-FIX-V2.zip
+- নতুন package-এ সব মূল project file/folder রাখা হয়েছে।
+
+যে বিষয়গুলো পরীক্ষা করা হয়েছে:
+1. ZIP archive integrity: OK; archive extraction-এ কোনো CRC error পাওয়া যায়নি।
+2. Project folder structure: root project folder, .github/workflows, lua-runtime, lua-native-reference, games, apk-builder, worker, icons এবং অন্যান্য project folders উপস্থিত।
+3. index.html: 222 KB-এর বেশি; duplicate HTML id পাওয়া যায়নি।
+4. index.html-এর দুইটি inline JavaScript block Node.js syntax check-এ PASS।
+5. index.html-এর static local href/src references পরীক্ষা করে missing file পাওয়া যায়নি।
+6. GitHub Pages deploy workflow পরীক্ষা:
+   - Lua 5.4 source compile step আছে।
+   - lua54.js এবং lua54.wasm তৈরি হওয়ার পরে Pages artifact-এ অন্তর্ভুক্ত হওয়ার ব্যবস্থা আছে।
+   - AETHER PLAY catalog generation এবং Pages deployment step আছে।
+7. Lua 5.4.9 source:
+   - 34টি C source file পাওয়া গেছে; executable/test-only source বাদ দিলে browser build-এর প্রয়োজনীয় source set থাকে।
+   - 27টি header file পাওয়া গেছে।
+8. Browser bridge C source-কে host GCC দিয়ে compile করে পরীক্ষা করা হয়েছে:
+   - Lua print/math/string/table execution PASS.
+   - io, os, package, debug, dofile, loadfile অনুপস্থিত PASS.
+   - Syntax error reporting PASS.
+   - Instruction budget limit PASS.
+9. ভিডিওতে দেখা Home screen-এর “3. Account” numbering বিভ্রান্তিকর ছিল। এটিকে “Account” করা হয়েছে। এটি section numbering নয়, utility button।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+- এই পরিবেশে Emscripten (emcc) নেই; তাই GitHub Actions-এর WebAssembly build এখানে সরাসরি চালানো হয়নি।
+- Android Native/Gradle project-এর পূর্ণ Android build এবং বাস্তব ফোনে পরীক্ষা করা হয়নি।
+- ভিডিওতে LUMI খুলে কোনো project card দেখা যায়নি। ভিডিওতে NEXUS FUSION/ORBIT LUMEN editor-এ project তৈরি করে Save করার ধাপ দেখা যায় না। তাই ওই ভিডিও থেকে Save ব্যর্থ হয়েছে বলা যায় না; খালি LUMI তালিকা স্বাভাবিক empty state-ও হতে পারে।
+- GitHub Pages deployment, live Worker, APK/AAB, PWA publish, Firebase/Account backend-এ কোনো live change করা হয়নি।
+
+পরবর্তী live verification:
+GitHub-এ deploy.yml Actions run সফল হতে হবে। এরপর Pages-এ lua-runtime/lua54.js এবং lua-runtime/lua54.wasm তৈরি হয়েছে কি না, তারপর ORBIT LUMEN-এ একটি ছোট Lua script Run এবং Save → LUMI → Open পরীক্ষা করতে হবে।
