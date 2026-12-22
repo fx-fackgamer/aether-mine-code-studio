@@ -1,0 +1,16 @@
+AETHER MINE LUA NOVA — Runtime Update V1
+
+যুক্ত হয়েছে:
+- প্রদত্ত lua-5.4.9.tar.gz থেকে official Lua 5.4.9 C source/header files: lua-runtime/src/
+- Browser WebAssembly wrapper: lua-runtime/aether_lua_web.c
+- GitHub Pages deploy workflow-এ Emscripten build step: .github/workflows/deploy.yml
+- সম্পূর্ণ প্রদত্ত Android/JNI/C++/Lua Game Studio project reference: lua-native-reference/AETHER-MINE-LUA-INTERPRETER-V1.2-3-phase3-3d-model-animation/
+
+NEXUS FUSION: Run করলে HTML/CSS/JavaScript Preview খুলবে এবং LUA tab-এর কোড Lua 5.4.9 Browser Runtime-এ execute হবে।
+ORBIT LUMEN: Run করলে Lua 5.4.9 code execute হবে; print output এবং error editor-এর নিচে দেখা যাবে।
+
+Pages workflow deploy-এর আগে Lua 5.4.9 source compile করে lua-runtime/lua54.js এবং lua-runtime/lua54.wasm তৈরি করবে। এই generated binary repository-তে commit হবে না; Pages artifact-এ যাবে।
+
+Browser sandbox-এ io, os, package, debug, dofile এবং loadfile খোলা হয় না। প্রতিটি Run নতুন Lua state ব্যবহার করে; instruction budget এবং 32 KB output cap রয়েছে।
+
+সীমা: এই V1-এ Lua language execution ও print output যুক্ত হয়েছে। Android JNI game.* API, 2D Canvas renderer, 3D GLB/glTF model loader এবং animation API এখনো Browser Runtime-এর সঙ্গে যুক্ত নয়। সম্পূর্ণ Android Native/JNI project আলাদা reference folder-এ রাখা হয়েছে। 2D/3D Browser Graphics bridge পরবর্তী ধাপ।

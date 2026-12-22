@@ -259,6 +259,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 
 /* LUA NOVA editors reuse the Code Editor layout and sizing. */
+.lua-nova-output{display:none;max-height:180px;overflow:auto;margin:0;padding:9px 11px;background:#071321;color:#b9e6ff;border-top:1px solid #24445f;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.lua-nova-output.visible{display:block}.lua-nova-output.error{color:#ffb4b4}
 #luaNovaEditor{display:flex;flex-direction:column;min-height:100dvh}
 #luaNovaEditor .editor-top{flex:0 0 auto}
 #luaNovaEditor .editor-wrap{height:calc(100dvh - 205px);min-height:42vh}
@@ -438,7 +439,8 @@ button{border:0;cursor:pointer;touch-action:manipulation}
     <button class="vbtn soft" id="luaEditorBack">Back</button>
   </div>
   <div class="statusbar" id="luaNovaStatus" role="status" aria-live="polite">Ready · Local editor</div>
-  <div class="lua-nova-note" id="luaNovaRuntimeNote">কোড লিখে Save করলে Project LUMI-তে থাকবে। Lua Runtime ও Graphics Engine পরবর্তী ধাপে যুক্ত হবে।</div>
+  <div class="lua-nova-note" id="luaNovaRuntimeNote">কোড Save করলে Project LUMI-তে থাকবে। Lua 5.4.9 Browser Runtime দিয়ে Lua execution চালু আছে; Graphics Engine পরবর্তী ধাপ।</div>
+  <pre class="lua-nova-output" id="luaNovaRunOutput" aria-live="polite"></pre>
 </section>
 
 <section id="lumiScreen" class="screen hidden" aria-label="LUMI Saved Projects">
@@ -1481,7 +1483,7 @@ $('amSaveEdit').addEventListener('click',async()=>{const b=$('amSaveEdit');b.dis
 $('amCancelEdit').addEventListener('click',()=>{$('amEditModal').classList.add('hidden');amEditOldPassword='';});
 
 
-// λ LUA NOVA — editor-only first phase. Native Lua runtime/graphics are integrated in a later phase.
+// λ LUA NOVA — Lua 5.4.9 browser runtime (WebAssembly) integration.
 const LUA_NOVA_STORE='AETHER_MINE_LUA_NOVA_LUMI_V1';
 let luaNovaMode='nexus',luaNovaTab='html',luaNovaData={html:'',css:'',js:'',lua:''},luaNovaEditingId=null;
 const luaNovaRoots=['home','workspace','previewScreen','luaNovaScreen','luaNovaEditor','lumiScreen'];
@@ -1490,13 +1492,64 @@ function luaNovaRead(){if(luaNovaMode==='nexus'&&['html','css','js','lua'].inclu
 function luaNovaSetStatus(msg){$('luaNovaStatus').textContent=msg;}
 function luaNovaUpdateLines(){const value=$('luaNovaCode').value;const count=(value.match(/\n/g)||[]).length+1;$('luaNovaLineNumbers').textContent=Array.from({length:count},(_,i)=>i+1).join('\n')+'\n';$('luaNovaLineStatus').textContent=count.toLocaleString()+' lines · '+value.length.toLocaleString()+' chars';}
 function luaNovaSwitchTab(tab){luaNovaRead();luaNovaTab=tab;$('luaNovaTabs').querySelectorAll('[data-lua-tab]').forEach(b=>b.classList.toggle('active',b.dataset.luaTab===tab));$('luaNovaCode').value=luaNovaData[tab]||'';$('luaNovaCode').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';luaNovaUpdateLines();}
-function luaNovaOpenEditor(mode,item){$('luaNovaEditor').classList.remove('fullscreen-editor');luaNovaMode=mode;luaNovaEditingId=item?.id||null;luaNovaData=item?{html:item.html||'',css:item.css||'',js:item.js||'',lua:item.lua||''}:{html:'',css:'',js:'',lua:''};$('luaNovaProjectName').value=item?.name||(mode==='nexus'?'NEXUS FUSION Project':'ORBIT LUMEN Project');$('luaEditorTitle').textContent=mode==='nexus'?'NEXUS FUSION':'ORBIT LUMEN';$('luaNovaTabs').classList.toggle('hidden',mode==='orbit');if(mode==='orbit'){luaNovaTab='lua';$('luaNovaCode').value=luaNovaData.lua;$('luaNovaCode').placeholder='এখানে Lua 5.4 কোড লিখুন...';}else luaNovaSwitchTab('html');$('luaNovaRuntimeNote').textContent=mode==='nexus'?'HTML, CSS ও JavaScript একসঙ্গে Preview করা যাবে। Lua execution-এর জন্য Native Lua Runtime পরবর্তী ধাপে যুক্ত হবে।':'Lua কোড লেখা ও সংরক্ষণ করা যাবে। Run-এর জন্য Lua 5.4 Runtime পরবর্তী ধাপে যুক্ত হবে।';luaNovaUpdateLines();luaNovaSetStatus('Ready · '+(mode==='nexus'?'NEXUS FUSION':'ORBIT LUMEN'));luaNovaShow('luaNovaEditor');}
+function luaNovaOpenEditor(mode,item){$('luaNovaRunOutput').classList.remove('visible','error');$('luaNovaRunOutput').textContent='';$('luaNovaEditor').classList.remove('fullscreen-editor');luaNovaMode=mode;luaNovaEditingId=item?.id||null;luaNovaData=item?{html:item.html||'',css:item.css||'',js:item.js||'',lua:item.lua||''}:{html:'',css:'',js:'',lua:''};$('luaNovaProjectName').value=item?.name||(mode==='nexus'?'NEXUS FUSION Project':'ORBIT LUMEN Project');$('luaEditorTitle').textContent=mode==='nexus'?'NEXUS FUSION':'ORBIT LUMEN';$('luaNovaTabs').classList.toggle('hidden',mode==='orbit');if(mode==='orbit'){luaNovaTab='lua';$('luaNovaCode').value=luaNovaData.lua;$('luaNovaCode').placeholder='এখানে Lua 5.4 কোড লিখুন...';}else luaNovaSwitchTab('html');$('luaNovaRuntimeNote').textContent=mode==='nexus'?'HTML/CSS/JavaScript Preview এবং Lua 5.4.9 Browser Runtime দিয়ে Lua execution করা যাবে।':'Lua 5.4.9 Browser Runtime দিয়ে Lua কোড চালানো যাবে।';luaNovaUpdateLines();luaNovaSetStatus('Ready · '+(mode==='nexus'?'NEXUS FUSION':'ORBIT LUMEN'));luaNovaShow('luaNovaEditor');}
 function luaNovaLoadAll(){try{const data=JSON.parse(localStorage.getItem(LUA_NOVA_STORE)||'[]');return Array.isArray(data)?data.filter(x=>x&&x.id&&['nexus','orbit'].includes(x.mode)):[];}catch(e){return[];}}
 function luaNovaPersist(items){try{localStorage.setItem(LUA_NOVA_STORE,JSON.stringify(items));return true;}catch(e){luaNovaSetStatus('Storage পূর্ণ বা unavailable। কিছু পুরোনো Project সরান।');return false;}}
 function luaNovaSave(){luaNovaRead();const name=$('luaNovaProjectName').value.trim()||(luaNovaMode==='nexus'?'NEXUS FUSION Project':'ORBIT LUMEN Project');const items=luaNovaLoadAll();const id=luaNovaEditingId||('lumi_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8));const item={id,mode:luaNovaMode,name,html:luaNovaMode==='nexus'?luaNovaData.html:'',css:luaNovaMode==='nexus'?luaNovaData.css:'',js:luaNovaMode==='nexus'?luaNovaData.js:'',lua:luaNovaData.lua||'',updatedAt:new Date().toISOString()};const at=items.findIndex(x=>x.id===id);if(at>=0)items[at]=item;else items.unshift(item);if(luaNovaPersist(items)){luaNovaEditingId=id;luaNovaSetStatus('Saved to LUMI · '+name);toast('Project LUMI-তে সংরক্ষিত হয়েছে।');}}
 function luaNovaRenderLumi(){const root=$('luaLumiList'),items=luaNovaLoadAll();root.innerHTML='';if(!items.length){const empty=document.createElement('div');empty.className='lua-lumi-empty';empty.textContent='LUMI-তে এখনো কোনো Project নেই। NEXUS FUSION বা ORBIT LUMEN থেকে Save করুন।';root.appendChild(empty);return;}items.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));items.forEach(item=>{const card=document.createElement('article');card.className='lua-lumi-card';const title=document.createElement('strong');title.textContent=item.name;const meta=document.createElement('small');meta.textContent=(item.mode==='nexus'?'NEXUS FUSION':'ORBIT LUMEN')+' · '+(item.updatedAt?new Date(item.updatedAt).toLocaleString():'Saved');const actions=document.createElement('div');actions.className='lua-lumi-actions';const open=document.createElement('button');open.className='vbtn blue';open.textContent='Open';open.addEventListener('click',()=>luaNovaOpenEditor(item.mode,item));const del=document.createElement('button');del.className='vbtn red';del.textContent='Delete';del.addEventListener('click',()=>{if(!confirm('এই Project LUMI থেকে মুছে ফেলবেন?'))return;luaNovaPersist(luaNovaLoadAll().filter(x=>x.id!==item.id));luaNovaRenderLumi();});actions.append(open,del);card.append(title,meta,actions);root.appendChild(card);});}
-function luaNovaRun(){luaNovaRead();if(luaNovaMode==='orbit'){if(window.AetherLua&&typeof window.AetherLua.run==='function'){try{const result=window.AetherLua.run(luaNovaData.lua||'');luaNovaSetStatus(String(result||'Lua script executed.'));}catch(e){luaNovaSetStatus('Lua Error: '+(e.message||e));}}else luaNovaSetStatus('Lua 5.4 Native Runtime এখনো ওয়েবসাইটে যুক্ত হয়নি। এই ধাপে Editor ও LUMI Save প্রস্তুত।');return;}
-const luaText=(luaNovaData.lua||'').trim();const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+luaNovaData.css+'</style></head><body>'+luaNovaData.html+(luaNovaData.js?'<script>'+luaNovaData.js.replace(/<\/script/gi,'<\\/script')+'<\\/script>':'')+'</body></html>';const blob=new Blob([doc],{type:'text/html'});const url=URL.createObjectURL(blob);const win=window.open(url,'_blank','noopener');if(!win){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();}setTimeout(()=>URL.revokeObjectURL(url),60000);luaNovaSetStatus(luaText?'HTML/CSS/JavaScript Preview চালু হয়েছে · Lua Runtime পরবর্তী ধাপে যুক্ত হবে।':'HTML/CSS/JavaScript Preview চালু হয়েছে।');}
+let luaNovaRuntimePromise=null,luaNovaRuntimeModule=null;
+async function luaNovaGetRuntime(){
+  if(luaNovaRuntimeModule)return luaNovaRuntimeModule;
+  if(!luaNovaRuntimePromise){
+    luaNovaRuntimePromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=new URL('lua-runtime/lua54.js',document.baseURI).href;
+      script.async=true;
+      script.onload=()=>{if(typeof window.createAetherLuaRuntime!=='function'){reject(new Error('Lua WebAssembly loader পাওয়া যায়নি।'));return;}window.createAetherLuaRuntime({locateFile:(file)=>new URL('lua-runtime/'+file,document.baseURI).href}).then(resolve,reject);};
+      script.onerror=()=>reject(new Error('Lua 5.4 WebAssembly ফাইল লোড হয়নি। GitHub Pages Actions সফল হয়েছে কি না পরীক্ষা করুন।'));
+      document.head.appendChild(script);
+    });
+  }
+  luaNovaRuntimeModule=await luaNovaRuntimePromise;
+  return luaNovaRuntimeModule;
+}
+async function luaNovaExecute(source){
+  const output=$('luaNovaRunOutput');output.textContent='Lua 5.4 Runtime লোড হচ্ছে…';output.classList.add('visible');output.classList.remove('error');
+  try{
+    const module=await luaNovaGetRuntime();
+    const status=module.ccall('aether_lua_run','number',['string'],[source||'']);
+    const result=module.ccall('aether_lua_get_output','string',[],[])||'';
+    output.textContent=result||(status===0?'Lua script executed successfully. (কোনো print output নেই)':'Lua execution failed.');
+    if(status!==0)output.classList.add('error');
+    return {status,output:output.textContent};
+  }catch(error){output.textContent='Lua Runtime Error: '+(error?.message||String(error));output.classList.add('error');throw error;}
+}
+async function luaNovaRun(){
+  luaNovaRead();
+  const luaText=(luaNovaData.lua||'').trim();
+  if(luaNovaMode==='orbit'){
+    if(!luaText){luaNovaSetStatus('Lua কোড লিখে তারপর Run করুন।');return;}
+    luaNovaSetStatus('Lua 5.4 চালানো হচ্ছে…');
+    try{const result=await luaNovaExecute(luaNovaData.lua);luaNovaSetStatus(result.status===0?'Lua 5.4 · Execution successful':'Lua 5.4 · Execution error');}
+    catch(e){luaNovaSetStatus('Lua Runtime unavailable · '+(e.message||e));}
+    return;
+  }
+  /* Open the HTML preview synchronously so mobile popup blockers do not reject it. */
+  const hasWebCode=!!((luaNovaData.html||'').trim()||(luaNovaData.css||'').trim()||(luaNovaData.js||'').trim());
+  if(hasWebCode){
+    const scriptClose='</scr'+'ipt>';const safeJs=(luaNovaData.js||'').replace(/<\/script/gi,'<'+String.fromCharCode(92,47)+'script');
+    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+luaNovaData.css+'</style></head><body>'+luaNovaData.html+(safeJs?'<script>'+safeJs+scriptClose:'')+'</body></html>';
+    const blob=new Blob([doc],{type:'text/html'});const url=URL.createObjectURL(blob);const win=window.open(url,'_blank','noopener');if(!win){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();}setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+  if(luaText){
+    luaNovaSetStatus('NEXUS FUSION · Lua 5.4 চালানো হচ্ছে…');
+    try{const result=await luaNovaExecute(luaNovaData.lua);luaNovaSetStatus(result.status===0?(hasWebCode?'HTML Preview + Lua 5.4 successful':'Lua 5.4 · Execution successful'):'Lua 5.4 · Execution error');}
+    catch(e){luaNovaSetStatus('Lua Runtime unavailable · '+(e.message||e));}
+  }else{
+    $('luaNovaRunOutput').classList.remove('visible');$('luaNovaRunOutput').textContent='';
+    luaNovaSetStatus(hasWebCode?'HTML/CSS/JavaScript Preview চালু হয়েছে।':'কোনো কোড নেই।');
+  }
+}
 $('openLuaNova').addEventListener('click',()=>luaNovaShow('luaNovaScreen'));
 $('luaNovaHome').addEventListener('click',()=>luaNovaShow('home'));
 $('openNexusFusion').addEventListener('click',()=>luaNovaOpenEditor('nexus'));
