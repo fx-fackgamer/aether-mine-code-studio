@@ -24,31 +24,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Emscripten for Lua 5.4.9 WebAssembly
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 3.1.74
-
-      - name: Build Lua 5.4.9 browser runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s lua-runtime/src/lua.h
-          test -s lua-runtime/aether_lua_web.c
-          mapfile -t LUA_SOURCES < <(find lua-runtime/src -maxdepth 1 -type f -name '*.c' ! -name 'lua.c' ! -name 'luac.c' ! -name 'onelua.c' ! -name 'ltests.c' | sort)
-          test "${#LUA_SOURCES[@]}" -gt 30
-          mkdir -p lua-runtime
-          emcc lua-runtime/aether_lua_web.c "${LUA_SOURCES[@]}" \
-            -O2 -I lua-runtime/src \
-            -sWASM=1 -sMODULARIZE=1 -sEXPORT_NAME=createAetherLuaRuntime \
-            -sENVIRONMENT=web -sFILESYSTEM=0 -sALLOW_MEMORY_GROWTH=1 \
-            -sEXPORTED_FUNCTIONS='["_aether_lua_run","_aether_lua_get_output"]' \
-            -sEXPORTED_RUNTIME_METHODS='["ccall"]' \
-            -o lua-runtime/lua54.js
-          test -s lua-runtime/lua54.js
-          test -s lua-runtime/lua54.wasm
-          echo "Lua 5.4.9 WebAssembly runtime built successfully."
-
       - name: Generate AETHER PLAY game catalog
         shell: bash
         run: |
