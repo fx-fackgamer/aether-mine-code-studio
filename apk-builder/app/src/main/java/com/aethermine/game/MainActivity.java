@@ -55,6 +55,36 @@ public class MainActivity extends Activity {
     private boolean drawerOpen = false;
     private float downX, downY;
 
+    // Native Lua 5.4.9 bridge. JNI symbols remain bound to
+    // com.aethermine.lua.MainActivity exactly as supplied in the Lua Engine ZIP.
+    private final class AetherLuaBridge {
+        @JavascriptInterface public String run(String source) {
+            if (source == null) source = "";
+            if (source.length() > 200000) return "ERROR: Script too large.";
+            return com.aethermine.lua.MainActivity.runLua(source);
+        }
+        @JavascriptInterface public String nativeEngineStatus() {
+            return com.aethermine.lua.MainActivity.nativeEngineStatus();
+        }
+        @JavascriptInterface public String runGame(String source) {
+            if (source == null) source = "";
+            if (source.length() > 200000) return "@PRINT\tERROR: Game script too large.\n";
+            return com.aethermine.lua.MainActivity.runLuaGame(source);
+        }
+        @JavascriptInterface public String frame(String keys) {
+            return com.aethermine.lua.MainActivity.gameFrame(keys == null ? "" : keys);
+        }
+        @JavascriptInterface public String frameInput(String keys, float axisX, float axisY,
+                float pointerX, float pointerY, boolean pointerDown, String actions) {
+            return com.aethermine.lua.MainActivity.gameFrameInput(
+                    keys == null ? "" : keys, axisX, axisY, pointerX, pointerY,
+                    pointerDown, actions == null ? "" : actions);
+        }
+        @JavascriptInterface public void stopGame() {
+            com.aethermine.lua.MainActivity.stopLuaGame();
+        }
+    }
+
     private String readAssetText(String name) {
         try (InputStream input = getAssets().open(name);
              BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
@@ -107,6 +137,7 @@ public class MainActivity extends Activity {
         gameView.addJavascriptInterface(new Object() {
             @JavascriptInterface public void exit() { runOnUiThread(() -> confirmExit()); }
         }, "AetherApp");
+        gameView.addJavascriptInterface(new AetherLuaBridge(), "AetherLua");
         root.addView(gameView, new FrameLayout.LayoutParams(-1, -1));
 
         buildDrawer();
