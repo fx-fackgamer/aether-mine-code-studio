@@ -1,0 +1,127 @@
+name: AETHER MINE LUA NOVA Studio WebView APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'apk-builder/**'
+      - '.github/workflows/build-lua-studio-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-lua-nova-studio-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build LUA NOVA Studio with Native Lua 5.4.9
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "cmake;3.22.1" \
+            "ndk;26.1.10909125"
+
+      - name: Verify LUA NOVA WebView and Native Bridge
+        run: |
+          set -euo pipefail
+          test -s index.html
+          grep -q 'ORBIT LUMEN' index.html
+          grep -q 'luaLaunchRunner' index.html
+          grep -q 'AetherLua.runGame' index.html
+          test -s apk-builder/app/build.gradle
+          test -s apk-builder/app/src/main/AndroidManifest.xml
+          test -s apk-builder/app/src/main/java/com/aethermine/game/MainActivity.java
+          test -s apk-builder/app/src/main/java/com/aethermine/lua/MainActivity.java
+          test -s apk-builder/app/src/main/cpp/CMakeLists.txt
+          test -s apk-builder/app/src/main/cpp/native-lib.cpp
+          test -s apk-builder/app/src/main/cpp/lua/lua.h
+          grep -q 'Java_com_aethermine_lua_MainActivity_runLuaGame' apk-builder/app/src/main/cpp/native-lib.cpp
+          grep -q 'Java_com_aethermine_lua_MainActivity_gameFrameInput' apk-builder/app/src/main/cpp/native-lib.cpp
+          grep -q 'System.loadLibrary("aetherlua")' apk-builder/app/src/main/java/com/aethermine/lua/MainActivity.java
+          grep -q 'addJavascriptInterface(new AetherLuaBridge(), "AetherLua")' apk-builder/app/src/main/java/com/aethermine/game/MainActivity.java
+
+      - name: Configure LUA NOVA Studio Website in Android WebView
+        run: |
+          set -euo pipefail
+          ASSET_DIR="apk-builder/app/src/main/assets"
+          RESOURCE_DIR="apk-builder/app/src/main/res"
+          mkdir -p "$ASSET_DIR" "$RESOURCE_DIR/values"
+
+          printf '%s\n' 'https://fx-fackgamer.github.io/aether-mine-code-studio/' \
+            > "$ASSET_DIR/remote-game-url.txt"
+
+          cat > "$ASSET_DIR/game-info.json" <<'JSON'
+          {
+            "name": "AETHER MINE LUA NOVA",
+            "description": "AETHER MINE Code Studio with Native Lua 5.4.9 Android WebView runtime.",
+            "developerEmail": "",
+            "savedAt": "",
+            "publishedUrl": "https://fx-fackgamer.github.io/aether-mine-code-studio/",
+            "website": "https://fx-fackgamer.github.io/aether-mine-code-studio/"
+          }
+          JSON
+
+          cat > "$RESOURCE_DIR/values/strings.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">AETHER MINE LUA NOVA</string>
+          </resources>
+          XML
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build LUA NOVA Studio Debug APK
+        working-directory: apk-builder
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Verify APK Artifact
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp apk-builder/app/build/outputs/apk/debug/app-debug.apk dist/AETHER-MINE-LUA-NOVA-STUDIO-debug.apk
+          sha256sum dist/AETHER-MINE-LUA-NOVA-STUDIO-debug.apk
+          test -s dist/AETHER-MINE-LUA-NOVA-STUDIO-debug.apk
+
+      - name: Upload LUA NOVA Studio APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-MINE-LUA-NOVA-STUDIO-APK
+          path: dist/AETHER-MINE-LUA-NOVA-STUDIO-debug.apk
+          if-no-files-found: error
+          retention-days: 14
