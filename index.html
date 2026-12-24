@@ -699,6 +699,67 @@ int main() {
       </section>
     </div>
   </section>
+  <section id="cEditorPanel" class="hidden" aria-label="C Studio Editor">
+    <div class="cpp-ide-top">
+      <div class="cpp-ide-brand">λ C STUDIO<small>PROFESSIONAL DEVELOPMENT ENVIRONMENT</small></div>
+      <span class="cpp-language-pill">C · C11 / C17</span>
+    </div>
+    <div class="cpp-toolbar" role="toolbar" aria-label="C Editor Toolbar">
+      <button class="cpp-tool" id="cNewBtn" type="button">＋ New Project</button>
+      <button class="cpp-tool primary" id="cSaveBtn" type="button">▣ Save</button>
+      <button class="cpp-tool run" id="cCompileBtn" type="button">▶ Run &amp; Output</button>
+      <button class="cpp-tool" id="cFindBtn" type="button">⌕ Find</button>
+      <button class="cpp-tool" id="cReplaceBtn" type="button">⇄ Replace</button>
+      <button class="cpp-tool" id="cFullBtn" type="button">⛶ Editor Full</button>
+      <button class="cpp-tool" id="cProjectsBtn" type="button">▤ Projects</button>
+      <button class="cpp-tool" id="cCopyBtn" type="button">Copy</button>
+      <button class="cpp-tool" id="cCutBtn" type="button">Cut</button>
+      <button class="cpp-tool" id="cBackBtn" type="button">← Back</button>
+    </div>
+    <div class="cpp-filebar"><span id="cCurrentFile">● main.c</span><span>Monaco Editor</span></div>
+    <div class="cpp-editor-shell"><div id="cMonacoHost"></div><textarea id="cFallbackEditor" class="cpp-fallback" spellcheck="false" autocapitalize="off" autocomplete="off">#include &lt;stdio.h&gt;
+
+int main(void) {
+    printf("Hello, AETHER MINE!\\n");
+    return 0;
+}</textarea></div>
+    <div class="cpp-statusbar"><span id="cEditorStatus">Initializing Monaco Editor…</span><div class="cpp-bottom-tools"><span id="cCursorStatus">Ln 1, Col 1</span><button class="cpp-tool" id="cFontDown" type="button" aria-label="Decrease font">A−</button><button class="cpp-tool" id="cFontUp" type="button" aria-label="Increase font">A+</button></div><span>UTF-8 · C</span></div>
+  </section>
+  <section id="cRunPage" class="hidden" aria-label="C Run and Output">
+    <div class="cpp-run-top">
+      <button class="cpp-tool" id="cRunBackBtn" type="button">← Back to Editor</button>
+      <div class="cpp-ide-brand">λ AETHER MINE CRAFT<small>RUN &amp; OUTPUT</small></div>
+      <span class="cpp-run-project" id="cRunProjectName">main.c</span>
+    </div>
+    <div class="cpp-run-actions">
+      <label class="cpp-language-pill" for="cRunStandard">C Standard
+        <select id="cRunStandard" class="cpp-tool" aria-label="Select C standard">
+          <option value="c11">C11</option><option value="c17">C17</option>
+        </select>
+      </label>
+      <button class="cpp-tool run" id="cRunAgainBtn" type="button">▶ Compile &amp; Run</button>
+      <button class="cpp-tool cpp-run-stop" id="cStopBtn" type="button" disabled>■ Stop</button>
+      <button class="cpp-tool" id="cClearOutputBtn" type="button">Clear Output</button>
+    </div>
+    <div class="cpp-run-statusline" role="status" aria-live="polite">
+      <span>Execution Status: <strong id="cRunStatus">Not started</strong></span>
+      <span id="cRunMeta">Exit Code: — · Duration: —</span>
+    </div>
+    <div class="cpp-run-grid">
+      <section class="cpp-run-card output-card">
+        <div class="cpp-run-card-head"><span>PROGRAM OUTPUT</span><span id="cOutputLabel">stdout</span></div>
+        <pre class="cpp-run-card-body" id="cRunOutput"><span class="cpp-run-empty">Program output এখানে দেখাবে।</span></pre>
+      </section>
+      <section class="cpp-run-card input-card">
+        <div class="cpp-run-card-head"><span>USER INPUT · STDIN</span><span>আগে Input লিখুন</span></div>
+        <textarea class="cpp-run-input" id="cRunInput" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="উদাহরণ:&#10;Rafi&#10;5"></textarea>
+      </section>
+      <section class="cpp-run-card error-card">
+        <div class="cpp-run-card-head"><span>COMPILER / RUNTIME ERRORS</span><span id="cErrorLabel">stderr</span></div>
+        <pre class="cpp-run-card-body" id="cRunErrors"><span class="cpp-run-empty">কোনো Error পাওয়া যায়নি।</span></pre>
+      </section>
+    </div>
+  </section>
   <section id="cppProjectsPanel" class="hidden" aria-label="C++ Projects">
     <div class="cpp-ide-top"><div class="cpp-ide-brand">λ PROJECT LIBRARY<small>C++ PROJECT MANAGEMENT</small></div><button class="cpp-tool" id="cppProjectsBack" type="button">← Editor</button></div>
     <h2>Saved C++ Projects</h2><div id="cppProjectList" class="cpp-project-list"></div>
@@ -1126,7 +1187,7 @@ function updateNumbers(){
 function readTab(){if(['html','css','js'].includes(activeTab))draft[activeTab]=$('codeInput').value;else if(activeTab==='url')draft.url=$('projectUrlInput').value.trim();}
 function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const isUrl=tab==='url';$('urlEditorPanel').classList.toggle('hidden',!isUrl);$('codeInput').parentElement.classList.toggle('hidden',isUrl);$('projectUrlInput').value=draft.url||'';if(!isUrl){$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}}
 function hideLuaWorkspacePanels(){['luaNovaHub','orbitLumenPanel','lumiPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
-function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel','cEditorPanel','cRunPage'].forEach(id=>$(id)?.classList.add('hidden'));}
 function hideCraftPanel(){$('craftHome')?.classList.add('hidden');}
 function showEditor(){hideLuaWorkspacePanels();hideCraftPanel();$('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
 function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
@@ -1154,6 +1215,8 @@ function openCraftDetail(type){
 }
 function showCraftHome(){
   $('craftDetail').classList.add('hidden');
+  $('cEditorPanel')?.classList.add('hidden');
+  $('cRunPage')?.classList.add('hidden');
   $('cppEditorPanel')?.classList.add('hidden');
   $('cppProjectsPanel')?.classList.add('hidden');
   $('cppRunPage')?.classList.add('hidden');
@@ -2095,10 +2158,224 @@ $('cppClearOutputBtn').addEventListener('click', () => {
 });$('cppFallbackEditor').addEventListener('input',()=>{cppCurrentProject.code=$('cppFallbackEditor').value;});
 // Monaco loads lazily when C++ Studio opens.
 
+
+/* =========================================================
+   AETHER MINE CRAFT — C STUDIO + C11/C17 COMPILER
+   ========================================================= */
+let cEditor = null;
+let cMonacoReady = false;
+let cFontSize = 14;
+let cCurrentProject = {
+  id: 'c-default', name: 'main',
+  code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, AETHER MINE!\\n");\n    return 0;\n}'
+};
+let cCompilerWorker = null;
+let cCompileTimer = null;
+let cCompileRequestId = 0;
+let cRunSourceSnapshot = '';
+
+function cReadCode() {
+  return cEditor ? cEditor.getValue() : $('cFallbackEditor').value;
+}
+function cSetCode(code) {
+  if (cEditor) cEditor.setValue(code || '');
+  $('cFallbackEditor').value = code || '';
+}
+function cStatus(message) { $('cEditorStatus').textContent = message; }
+function cUpdateFile() { $('cCurrentFile').textContent = '● ' + (cCurrentProject.name || 'main').replace(/\.c$/i, '') + '.c'; }
+function cShowEditor() {
+  hideMainWorkspacePanels();
+  hideLuaWorkspacePanels();
+  hideCraftPanel();
+  $('craftHome').classList.add('hidden');
+  $('craftDetail').classList.add('hidden');
+  $('cEditorPanel').classList.remove('hidden');
+  if (cMonacoReady && cEditor) cEditor.layout();
+}
+function cInitMonaco() {
+  if (cMonacoReady) { if (cEditor) cEditor.layout(); return; }
+  const fallback = () => {
+    $('cMonacoHost').style.display = 'none';
+    $('cFallbackEditor').style.display = 'block';
+    cStatus('Monaco CDN unavailable · Basic editor mode');
+  };
+  const create = () => {
+    try {
+      cEditor = monaco.editor.create($('cMonacoHost'), {
+        value: cCurrentProject.code, language: 'c', theme: 'vs-dark',
+        automaticLayout: true, fontSize: cFontSize, lineNumbers: 'on',
+        minimap: { enabled: false }, scrollBeyondLastLine: false,
+        wordWrap: 'off', tabSize: 4, insertSpaces: true,
+        autoClosingBrackets: 'always', autoClosingQuotes: 'always',
+        bracketPairColorization: { enabled: true }, padding: { top: 12, bottom: 12 }
+      });
+      cMonacoReady = true;
+      $('cFallbackEditor').style.display = 'none';
+      cStatus('Monaco Editor ready · C');
+      cEditor.onDidChangeCursorPosition(e => $('cCursorStatus').textContent = 'Ln ' + e.position.lineNumber + ', Col ' + e.position.column);
+      cEditor.onDidChangeModelContent(() => { cCurrentProject.code = cReadCode(); });
+    } catch (_) { fallback(); }
+  };
+  if (window.monaco && monaco.editor) { create(); return; }
+  const loader = document.createElement('script');
+  loader.src = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.js';
+  loader.onload = () => {
+    try {
+      window.require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs' } });
+      window.require(['vs/editor/editor.main'], create);
+    } catch (_) { fallback(); }
+  };
+  loader.onerror = fallback;
+  document.head.appendChild(loader);
+}
+function openCEditor() { cShowEditor(); cInitMonaco(); }
+function cCreateProject() {
+  const name = prompt('নতুন C Project-এর নাম লিখুন:', 'My C Project');
+  if (!name || !name.trim()) return;
+  cCurrentProject = {
+    id: 'c-' + Date.now(), name: name.trim().replace(/\.c$/i, ''),
+    code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, AETHER MINE!\\n");\n    return 0;\n}'
+  };
+  cSetCode(cCurrentProject.code); cUpdateFile(); cStatus('New C project created · Not saved'); cShowEditor();
+}
+function cSaveProject() {
+  try {
+    const list = JSON.parse(localStorage.getItem('aetherCraftCProjects') || '[]');
+    const item = { ...cCurrentProject, code: cReadCode(), updatedAt: Date.now() };
+    const index = list.findIndex(p => p.id === item.id);
+    if (index >= 0) list[index] = item; else list.unshift(item);
+    localStorage.setItem('aetherCraftCProjects', JSON.stringify(list));
+    cCurrentProject = item; cUpdateFile(); cStatus('C Project saved'); toast('C Project সংরক্ষিত হয়েছে।');
+  } catch (error) { toast('Project Save হয়নি: ' + error.message); }
+}
+function cOpenRunPage() {
+  cRunSourceSnapshot = cReadCode();
+  if (!cRunSourceSnapshot.trim()) { toast('প্রথমে C Code লিখুন।'); return; }
+  if (new TextEncoder().encode(cRunSourceSnapshot).length > 100 * 1024) { toast('C source 100 KB-এর বেশি হতে পারবে না।'); return; }
+  cStopCompilerWorker();
+  hideMainWorkspacePanels(); hideCraftPanel();
+  $('craftHome').classList.add('hidden'); $('craftDetail').classList.add('hidden');
+  $('cRunPage').classList.remove('hidden');
+  $('cRunProjectName').textContent = (cCurrentProject.name || 'main').replace(/\.c$/i, '') + '.c';
+  $('cRunInput').value = '';
+  cClearRunPanels(); cRunPageStatus('Ready · C Standard নির্বাচন করুন');
+}
+function cRunPageStatus(status) { $('cRunStatus').textContent = status; }
+function cClearRunPanels() {
+  $('cRunOutput').textContent = 'Program output এখানে দেখাবে।';
+  $('cRunErrors').textContent = 'কোনো Error পাওয়া যায়নি।';
+  $('cRunMeta').textContent = 'Exit Code: — · Duration: —';
+}
+function cSetRunButtons(running) {
+  $('cRunAgainBtn').disabled = running;
+  $('cRunAgainBtn').textContent = running ? '⏳ Running...' : '▶ Compile & Run';
+  $('cStopBtn').disabled = !running;
+}
+function cStopCompilerWorker() {
+  if (cCompileTimer !== null) { clearTimeout(cCompileTimer); cCompileTimer = null; }
+  if (cCompilerWorker) { cCompilerWorker.terminate(); cCompilerWorker = null; }
+}
+function cStartWorker(requestId) {
+  try {
+    cCompilerWorker = new Worker('./c-compiler.worker.js', { type: 'module' });
+    cCompilerWorker.onmessage = event => {
+      const data = event.data || {};
+      if (data.requestId !== undefined && data.requestId !== requestId) return;
+      if (data.type === 'READY') return;
+      if (data.type === 'STATUS') {
+        cRunPageStatus(data.message || data.status);
+        if (data.status === 'running') {
+          if (cCompileTimer !== null) clearTimeout(cCompileTimer);
+          cCompileTimer = setTimeout(() => {
+            cStopCompilerWorker(); cSetRunButtons(false);
+            cRunPageStatus('Timeout · Worker stopped');
+            $('cRunErrors').textContent = 'Program ১০ সেকেন্ডের মধ্যে শেষ হয়নি। Worker বন্ধ করা হয়েছে।';
+            $('cRunMeta').textContent = 'Exit Code: unavailable · Duration: timeout';
+          }, 10000);
+        }
+        return;
+      }
+      if (data.type === 'RESULT') {
+        if (cCompileTimer !== null) { clearTimeout(cCompileTimer); cCompileTimer = null; }
+        $('cRunOutput').textContent = data.output || '(No output)';
+        $('cRunErrors').textContent = data.errors || 'কোনো Compiler / Runtime Error পাওয়া যায়নি।';
+        $('cOutputLabel').textContent = data.output ? 'stdout' : 'stdout · empty';
+        $('cErrorLabel').textContent = data.errors ? 'stderr / diagnostics' : 'stderr · empty';
+        $('cRunMeta').textContent = 'Exit Code: ' + (typeof data.exitCode === 'number' ? data.exitCode : '—') +
+          ' · Duration: ' + (typeof data.duration === 'number' ? data.duration + ' ms' : '—');
+        cRunPageStatus(data.success ? 'Completed' : (data.status || 'Failed'));
+        cSetRunButtons(false); cStopCompilerWorker();
+      }
+    };
+    cCompilerWorker.onerror = error => {
+      cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Worker error');
+      $('cRunErrors').textContent = error.message || 'C Compiler Worker চালু করতে সমস্যা হয়েছে।';
+    };
+    return true;
+  } catch (error) {
+    cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Worker initialization failed');
+    $('cRunErrors').textContent = error.message; return false;
+  }
+}
+function cRunProgram() {
+  cStopCompilerWorker();
+  if (!cRunSourceSnapshot) { cRunPageStatus('No source code'); return; }
+  const requestId = ++cCompileRequestId;
+  if (!cStartWorker(requestId)) return;
+  cSetRunButtons(true); cClearRunPanels(); cRunPageStatus('Starting C compiler...');
+  cCompileTimer = setTimeout(() => {
+    cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Compiler timeout');
+    $('cRunErrors').textContent = 'Compiler ১৮০ সেকেন্ডের মধ্যে উত্তর দেয়নি। Worker বন্ধ করা হয়েছে।';
+  }, 180000);
+  cCompilerWorker.postMessage({
+    type: 'COMPILE_AND_RUN', requestId, source: cRunSourceSnapshot,
+    standard: $('cRunStandard').value, stdin: $('cRunInput').value || ''
+  });
+}
+function cStopProgram() {
+  if (!cCompilerWorker) return;
+  cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Stopped by user');
+  $('cRunErrors').textContent = 'প্রোগ্রামটি ব্যবহারকারীর Stop নির্দেশে বন্ধ করা হয়েছে।';
+  $('cRunMeta').textContent = 'Exit Code: unavailable · Duration: stopped';
+}
+$('cNewBtn').addEventListener('click', cCreateProject);
+$('cSaveBtn').addEventListener('click', cSaveProject);
+$('cCompileBtn').addEventListener('click', cOpenRunPage);
+$('cRunBackBtn').addEventListener('click', () => { cStopCompilerWorker(); $('cRunPage').classList.add('hidden'); cShowEditor(); });
+$('cRunAgainBtn').addEventListener('click', cRunProgram);
+$('cStopBtn').addEventListener('click', cStopProgram);
+$('cClearOutputBtn').addEventListener('click', () => { cClearRunPanels(); cRunPageStatus('Output cleared'); });
+$('cFindBtn').addEventListener('click', () => {
+  if (cEditor) { cEditor.focus(); cEditor.getAction('actions.find').run(); }
+  else { const q = prompt('Find text:'); const t = $('cFallbackEditor'); const n = q ? t.value.indexOf(q) : -1; if (n >= 0) { t.focus(); t.setSelectionRange(n, n + q.length); } }
+});
+$('cReplaceBtn').addEventListener('click', () => {
+  if (cEditor) { cEditor.focus(); cEditor.getAction('editor.action.startFindReplaceAction').run(); }
+  else { toast('Replace-এর জন্য Monaco Editor চালু করুন।'); }
+});
+$('cCopyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(cReadCode()); toast('C Code Copy হয়েছে'); }
+  catch (_) { $('cFallbackEditor').focus(); $('cFallbackEditor').select(); document.execCommand('copy'); }
+});
+$('cCutBtn').addEventListener('click', async () => {
+  if (cEditor) { cEditor.focus(); cEditor.trigger('keyboard', 'editor.action.clipboardCutAction', null); }
+  else { const t = $('cFallbackEditor'); t.focus(); document.execCommand('cut'); }
+});
+$('cFontUp').addEventListener('click', () => { cFontSize = Math.min(28, cFontSize + 1); if (cEditor) cEditor.updateOptions({ fontSize: cFontSize }); else $('cFallbackEditor').style.fontSize = cFontSize + 'px'; });
+$('cFontDown').addEventListener('click', () => { cFontSize = Math.max(9, cFontSize - 1); if (cEditor) cEditor.updateOptions({ fontSize: cFontSize }); else $('cFallbackEditor').style.fontSize = cFontSize + 'px'; });
+$('cFullBtn').addEventListener('click', () => {
+  $('cEditorPanel').classList.toggle('cpp-fullscreen');
+  $('cFullBtn').textContent = $('cEditorPanel').classList.contains('cpp-fullscreen') ? '⛶ Exit Full' : '⛶ Editor Full';
+  if (cEditor) setTimeout(() => cEditor.layout(), 80);
+});
+$('cProjectsBtn').addEventListener('click', () => toast('C Project Library ধাপ ৭-এ যুক্ত হবে।'));
+$('cBackBtn').addEventListener('click', showCraftHome);
+$('cFallbackEditor').addEventListener('input', () => { cCurrentProject.code = $('cFallbackEditor').value; });
+
 // LUA NOVA / ORBIT LUMEN / LUMI
 $('openAetherCraft').addEventListener('click',openAetherCraft);
 $('craftBackHome').addEventListener('click',()=>show('home'));
-$('craftOpenC').addEventListener('click',()=>openCraftDetail('c'));
+$('craftOpenC').addEventListener('click',openCEditor);
 $('craftOpenCpp').addEventListener('click',openCppEditor);
 $('craftOpenProjects').addEventListener('click',()=>openCraftDetail('projects'));
 $('craftDetailBack').addEventListener('click',showCraftHome);
