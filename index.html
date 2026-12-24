@@ -440,6 +440,11 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 #workspace.lua-hub-mode>.appbar,#workspace.lua-lumi-mode>.appbar{display:none;}
 #workspace.lua-editor-mode>.appbar{display:flex;}
+
+
+/* AETHER MINE CRAFT — isolated home panel */
+.craft-home-panel{max-width:900px;margin:0 auto;padding:14px 10px 28px}
+.craft-home-panel .panel{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -462,10 +467,10 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <div class="home-sub">CODE STUDIO V3</div>
   <button class="home-option" id="openEditor">1. Code Editor</button>
   <button class="home-option" id="startGame">2. Start Game</button>
-  <button class="home-option" id="openLuaNova">λ LUA NOVA</button>
+  <button class="home-option" id="openAetherCraft">3. λ AETHER MINE CRAFT</button>
   <button class="home-option" id="aiCodeEditorButton">✦ AI Code Editor</button>
   <button class="home-option" id="openAetherPlay" hidden>3. AETHER PLAY</button>
-  <button class="home-option" id="openAccountPage">3. Account</button>
+  <button class="home-option" id="openAccountPage">4. Account</button>
   <button class="home-option" id="installApp" hidden>＋ Install App</button>
   <div class="home-sub" id="installHint" aria-live="polite">ওয়েবসাইটে ব্যবহার করুন · ইনস্টল করতে চাইলে Install App চাপুন</div>
 </main>
@@ -475,6 +480,15 @@ button{border:0;cursor:pointer;touch-action:manipulation}
     <div class="appmark">◆ AETHER MINE CODE STUDIO V3<small>Advanced HTML · CSS · JavaScript · Three.js</small></div>
     <button class="homebtn" id="goHome">Home</button>
   </header>
+
+  <section id="craftHome" class="hidden craft-home-panel">
+    <div class="panel">
+      <h2 class="panel-title">λ AETHER MINE CRAFT</h2>
+      <p class="hint">C · C++ Programming Studio</p>
+      <p class="hint">C STUDIO, C++ STUDIO এবং PROJECTS পরবর্তী ধাপে যুক্ত করা হবে।</p>
+      <button class="vbtn soft full" id="craftBackHome" type="button">← Home</button>
+    </div>
+  </section>
 
   <section id="projectHub">
     <div class="panel">
@@ -896,11 +910,15 @@ function updateNumbers(){
 }
 function readTab(){if(['html','css','js'].includes(activeTab))draft[activeTab]=$('codeInput').value;else if(activeTab==='url')draft.url=$('projectUrlInput').value.trim();}
 function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const isUrl=tab==='url';$('urlEditorPanel').classList.toggle('hidden',!isUrl);$('codeInput').parentElement.classList.toggle('hidden',isUrl);$('projectUrlInput').value=draft.url||'';if(!isUrl){$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}}
-function showEditor(){ $('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
-function showHub(){ $('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
-function showProjects(from){returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
+function hideLuaWorkspacePanels(){['luaNovaHub','orbitLumenPanel','lumiPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideCraftPanel(){$('craftHome')?.classList.add('hidden');}
+function showEditor(){hideLuaWorkspacePanels();hideCraftPanel();$('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
+function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
+function showProjects(from){hideLuaWorkspacePanels();hideCraftPanel();returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
 function newDraft(name=''){draft={html:'',css:'',js:'',url:''};activeTab='html';$('codeInput').value='';$('activeProjectName').value=name;$('newProjectName').value='';switchTab('html');showEditor();setStatus('New project · Ready');}
-function openWorkspace(){$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');show('workspace');showHub();}
+function openWorkspace(){$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');hideLuaWorkspacePanels();hideCraftPanel();show('workspace');showHub();}
+function openAetherCraft(){show('workspace');hideMainWorkspacePanels();hideLuaWorkspacePanels();$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');$('craftHome').classList.remove('hidden');}
 function getDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return;}const r=indexedDB.open('AETHER_MINE_CODE_STUDIO_V3',5);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('projects'))r.result.createObjectStore('projects',{keyPath:'id'});if(!r.result.objectStoreNames.contains('games'))r.result.createObjectStore('games',{keyPath:'id'});if(!r.result.objectStoreNames.contains('installedGames'))r.result.createObjectStore('installedGames',{keyPath:'id'});if(!r.result.objectStoreNames.contains('luaProjects'))r.result.createObjectStore('luaProjects',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve(db);};r.onerror=()=>reject(r.error||Error('Database error'));});}
 async function getAll(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('projects','readonly').objectStore('projects').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function saveRecord(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').add(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
@@ -917,9 +935,9 @@ function luaUpdateLineStatus(){const v=luaReadCode();const lines=v? v.split('\n'
 async function luaGetAll(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('luaProjects','readonly').objectStore('luaProjects').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error||Error('LUMI read failed'));});}
 async function luaPut(item){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('luaProjects','readwrite');tx.objectStore('luaProjects').put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('LUMI save failed'));});}
 async function luaDelete(id){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('luaProjects','readwrite');tx.objectStore('luaProjects').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('LUMI delete failed'));});}
-function luaShowHub(){ $('workspace').classList.remove('lua-editor-mode','lua-lumi-mode');$('workspace').classList.add('lua-hub-mode');$('luaNovaHub').classList.remove('hidden');$('orbitLumenPanel').classList.add('hidden');$('lumiPanel').classList.add('hidden');$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');}
-function luaShowEditor(item){$('workspace').classList.remove('lua-hub-mode','lua-lumi-mode');$('workspace').classList.add('lua-editor-mode');$('luaNovaHub').classList.add('hidden');$('lumiPanel').classList.add('hidden');$('orbitLumenPanel').classList.remove('hidden');$('orbitLumenPanel').classList.remove('lua-editor-fullscreen','fullscreen-editor');$('luaFindPanel').classList.add('hidden');luaActiveProjectId=item&&item.id||'';$('luaProjectName').value=item&&item.name||'';luaCodeEl.value=item&&item.code||'';luaUpdateLineStatus();luaStatus('ORBIT LUMEN ready · Native Lua 5.4.9');}
-function luaShowLumi(){ $('workspace').classList.remove('lua-hub-mode','lua-editor-mode');$('workspace').classList.add('lua-lumi-mode');$('luaNovaHub').classList.add('hidden');$('orbitLumenPanel').classList.add('hidden');$('lumiPanel').classList.remove('hidden');luaRenderLumi();}
+function luaShowHub(){hideMainWorkspacePanels();hideCraftPanel();$('workspace').classList.remove('lua-editor-mode','lua-lumi-mode');$('workspace').classList.add('lua-hub-mode');$('luaNovaHub').classList.remove('hidden');$('orbitLumenPanel').classList.add('hidden');$('lumiPanel').classList.add('hidden');}
+function luaShowEditor(item){hideMainWorkspacePanels();hideCraftPanel();$('workspace').classList.remove('lua-hub-mode','lua-lumi-mode');$('workspace').classList.add('lua-editor-mode');$('luaNovaHub').classList.add('hidden');$('lumiPanel').classList.add('hidden');$('orbitLumenPanel').classList.remove('hidden');$('orbitLumenPanel').classList.remove('lua-editor-fullscreen','fullscreen-editor');$('luaFindPanel').classList.add('hidden');luaActiveProjectId=item&&item.id||'';$('luaProjectName').value=item&&item.name||'';luaCodeEl.value=item&&item.code||'';luaUpdateLineStatus();luaStatus('ORBIT LUMEN ready · Native Lua 5.4.9');}
+function luaShowLumi(){hideMainWorkspacePanels();hideCraftPanel();$('workspace').classList.remove('lua-hub-mode','lua-editor-mode');$('workspace').classList.add('lua-lumi-mode');$('luaNovaHub').classList.add('hidden');$('orbitLumenPanel').classList.add('hidden');$('lumiPanel').classList.remove('hidden');luaRenderLumi();}
 async function luaRenderLumi(){const list=$('lumiProjectList');list.innerHTML='';try{const items=(await luaGetAll()).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));if(!items.length){const empty=document.createElement('div');empty.className='game-empty';empty.textContent='LUMI-তে এখনো কোনো Lua Project Save করা হয়নি। ORBIT LUMEN থেকে Save চাপুন।';list.appendChild(empty);return;}items.forEach(item=>{const card=document.createElement('div');card.className='lua-project-card';const details=document.createElement('div');details.className='details';const name=document.createElement('strong');name.textContent=item.name||'Untitled Lua Project';const meta=document.createElement('small');meta.textContent='Lua 5.4 · '+new Date(item.updatedAt||Date.now()).toLocaleString();details.append(name,meta);const actions=document.createElement('div');actions.className='lua-project-actions';const open=document.createElement('button');open.className='vbtn blue';open.textContent='Open';open.onclick=()=>{luaShowEditor(item);};const run=document.createElement('button');run.className='vbtn green';run.textContent='▶ Run';run.onclick=()=>luaLaunchRunner(item.code,item.name,'lumi');const del=document.createElement('button');del.className='vbtn red';del.textContent='Delete';del.onclick=async()=>{if(!confirm('“'+item.name+'” Project Delete করবেন?'))return;await luaDelete(item.id);toast('LUMI থেকে Project Delete হয়েছে');luaRenderLumi();};actions.append(open,run,del);card.append(details,actions);list.appendChild(card);});}catch(e){const x=document.createElement('div');x.className='game-empty';x.textContent='LUMI load হয়নি: '+e.message;list.appendChild(x);}}
 async function luaSaveProject(){const name=$('luaProjectName').value.trim(),code=luaReadCode();if(!name){toast('Project name লিখুন');$('luaProjectName').focus();return;}if(!code.trim()){toast('Lua code লিখুন');return;}try{const all=await luaGetAll();const same=all.find(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&x.id!==luaActiveProjectId);if(same&&!confirm('এই নামে Project আছে। সেটি Update করবেন?'))return;const id=same?same.id:(luaActiveProjectId||'lua_'+Date.now().toString(36));await luaPut({id,name,code,engine:'native-lua-5.4.9',updatedAt:new Date().toISOString()});luaActiveProjectId=id;luaStatus('Saved to LUMI · '+name);toast('LUMI-তে Project Save হয়েছে');}catch(e){toast('Save failed: '+e.message);}}
 function luaRuntimeDocument(code,name){const payload=JSON.stringify({code:String(code||''),name:String(name||'AETHER MINE LUA')}).replace(/<\/script/gi,'<\\/script');const injected='<script>(function(){var p='+payload+';function boot(){var c=document.getElementById("code"),n=document.getElementById("projectName"),b=document.getElementById("runBtn");if(!c||!b){setTimeout(boot,80);return;}c.value=p.code;if(n)n.value=p.name;b.click();}window.addEventListener("load",function(){setTimeout(boot,120)});setTimeout(boot,500);if(\"serviceWorker\" in navigator)navigator.serviceWorker.register(\"./sw.js\").catch(function(){});})();<\/script>';const page=LUA_NATIVE_RUNTIME.replace('</head>','<link rel="manifest" href="./manifest.webmanifest"></head>');return page.replace('</body>',injected+'</body>');}
@@ -1603,7 +1621,8 @@ $('amCancelEdit').addEventListener('click',()=>{$('amEditModal').classList.add('
 
 
 // LUA NOVA / ORBIT LUMEN / LUMI
-$('openLuaNova').addEventListener('click',()=>{openWorkspace();luaShowHub();});
+$('openAetherCraft').addEventListener('click',openAetherCraft);
+$('craftBackHome').addEventListener('click',()=>show('home'));
 $('nexusFusionOption').addEventListener('click',()=>toast('NEXUS FUSION পরে যুক্ত হবে।'));
 $('openOrbitLumen').addEventListener('click',()=>luaShowEditor(null));
 $('openLumi').addEventListener('click',luaShowLumi);
