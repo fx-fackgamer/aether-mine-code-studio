@@ -157,9 +157,11 @@ async function compileAndRun({
       String(stdin ?? "")
     );
 
-    const decoder = new TextDecoder();
+    const stdoutDecoder = new TextDecoder();
+    const stderrDecoder = new TextDecoder();
 
     function appendOutput(target, chunk) {
+      const decoder = target === "stdout" ? stdoutDecoder : stderrDecoder;
       const decoded = decoder.decode(chunk, {
         stream: true
       });
@@ -223,8 +225,8 @@ async function compileAndRun({
 
     if (activeRequestId !== requestId) return;
 
-    stdout += decoder.decode();
-    stderr += decoder.decode();
+    stdout += stdoutDecoder.decode();
+    stderr += stderrDecoder.decode();
 
     send("RESULT", {
       requestId,

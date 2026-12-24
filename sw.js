@@ -1,9 +1,10 @@
 /* AETHER MINE CODE STUDIO V3 Service Worker
    Navigation requests are cached by their exact URL so game pages never overwrite index.html. */
-const CACHE_NAME = 'aether-mine-code-studio-v3-v27-cpp-monaco-editor';
+const CACHE_NAME = 'aether-mine-code-studio-v3-v28-cpp-run-output';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './cpp-compiler.worker.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'

@@ -504,6 +504,32 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #cppProjectsPanel{width:100%;max-width:900px;margin:0 auto;padding:18px 12px;color:#edf6ff}#cppProjectsPanel h2{font-size:20px;margin:5px 0 14px}.cpp-project-list{display:grid;gap:9px}.cpp-project-card{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #31516c;border-radius:12px;background:linear-gradient(135deg,#12334f,#0b2238)}.cpp-project-card .meta{flex:1;min-width:0}.cpp-project-card strong{display:block;font-size:13px}.cpp-project-card small{display:block;color:#91adc5;margin-top:4px;font-size:10px}.cpp-project-actions{display:flex;gap:5px;flex-wrap:wrap}.cpp-empty{padding:24px;text-align:center;color:#91abc2;border:1px dashed #34516b;border-radius:12px;font-size:12px}
 #cppEditorPanel.cpp-fullscreen{position:fixed;inset:0;z-index:10000;max-width:none;height:100dvh;overflow:auto;background:#07182b;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}#cppEditorPanel.cpp-fullscreen .cpp-editor-shell{height:calc(100dvh - 230px);min-height:240px}
 @media(min-width:800px){#cppEditorPanel{padding-left:22px;padding-right:22px}.cpp-editor-shell{height:calc(100dvh - 255px);min-height:400px}.cpp-toolbar{gap:8px}.cpp-tool{padding:9px 12px}}
+
+/* CRAFT — dedicated full-size C++ Run & Output page */
+#cppRunPage{position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;min-height:100dvh;overflow:hidden;background:#07182b;color:#edf6ff;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+#cppRunPage.hidden{display:none!important}
+.cpp-run-top{display:flex;align-items:center;gap:10px;flex:none;padding:12px 0;border-bottom:1px solid #294761}
+.cpp-run-top .cpp-ide-brand{flex:1;min-width:0}
+.cpp-run-project{flex:none;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b7d7ed;font-size:11px}
+.cpp-run-actions{display:flex;gap:7px;flex-wrap:wrap;flex:none;padding:10px 0}
+.cpp-run-grid{display:grid;grid-template-columns:1fr;gap:10px;flex:1;min-height:0;overflow:auto;padding-bottom:10px}
+.cpp-run-card{display:flex;flex-direction:column;min-height:130px;max-height:34vh;border:1px solid #294761;border-radius:11px;background:#0b1d2e;overflow:hidden}
+.cpp-run-card.output-card{min-height:170px;max-height:none;flex:1}
+.cpp-run-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:9px 11px;background:#132d45;border-bottom:1px solid #294761;color:#c9e5f8;font-size:11px;font-weight:900;letter-spacing:.35px}
+.cpp-run-card-body{flex:1;min-height:0;overflow:auto;padding:11px;color:#d5e4f1;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.cpp-run-input{display:block;width:100%;height:100%;min-height:100px;resize:vertical;border:0;outline:0;padding:11px;background:#091827;color:#e7f1fa;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:4}
+.cpp-run-empty{color:#7896ad}
+.cpp-run-statusline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:9px 11px;border:1px solid #294761;border-radius:9px;background:#10263b;color:#b7cde0;font-size:11px}
+.cpp-run-statusline strong{color:#f1f7ff}
+.cpp-run-stop{border-color:#8b414b!important;background:#51232d!important;color:#ffe5e8!important}
+@media(min-width:760px){
+ #cppRunPage{padding-left:22px;padding-right:22px}
+ .cpp-run-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-rows:minmax(170px,1fr) minmax(150px,.85fr)}
+ .cpp-run-card.output-card{grid-row:1 / span 2;grid-column:1;max-height:none}
+ .cpp-run-card.input-card{grid-column:2;grid-row:1}
+ .cpp-run-card.error-card{grid-column:2;grid-row:2}
+}
+
 @media(max-width:480px){.cpp-ide-brand{font-size:14px}.cpp-toolbar{gap:5px}.cpp-tool{font-size:10px;padding:7px 8px;min-height:32px}.cpp-editor-shell{height:58dvh;min-height:280px}.cpp-filebar{font-size:10px}}
 
 </style>
@@ -623,7 +649,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
     <div class="cpp-toolbar" role="toolbar" aria-label="C++ Editor Toolbar">
       <button class="cpp-tool" id="cppNewBtn" type="button">＋ New Project</button>
       <button class="cpp-tool primary" id="cppSaveBtn" type="button">▣ Save</button>
-      <button class="cpp-tool run" id="cppCompileBtn" type="button">▶ Compile &amp; Run</button>
+      <button class="cpp-tool run" id="cppCompileBtn" type="button">▶ Run &amp; Output</button>
       <button class="cpp-tool" id="cppFindBtn" type="button">⌕ Find</button>
       <button class="cpp-tool" id="cppReplaceBtn" type="button">⇄ Replace</button>
       <button class="cpp-tool" id="cppFullBtn" type="button">⛶ Editor Full</button>
@@ -641,7 +667,37 @@ int main() {
     return 0;
 }</textarea></div>
     <div class="cpp-statusbar"><span id="cppEditorStatus">Initializing Monaco Editor…</span><div class="cpp-bottom-tools"><span id="cppCursorStatus">Ln 1, Col 1</span><button class="cpp-tool" id="cppFontDown" type="button" aria-label="Decrease font">A−</button><button class="cpp-tool" id="cppFontUp" type="button" aria-label="Increase font">A+</button></div><span>UTF-8 · C++</span></div>
-    <div class="cpp-output"><div class="cpp-output-head">BUILD &amp; OUTPUT</div><div class="cpp-output-body" id="cppOutput">C++ Editor প্রস্তুত। Compile &amp; Run চালু করতে Compiler integration প্রয়োজন।</div></div>
+  </section>
+  <section id="cppRunPage" class="hidden" aria-label="C++ Run and Output">
+    <div class="cpp-run-top">
+      <button class="cpp-tool" id="cppRunBackBtn" type="button">← Back to Editor</button>
+      <div class="cpp-ide-brand">λ AETHER MINE CRAFT<small>RUN &amp; OUTPUT</small></div>
+      <span class="cpp-run-project" id="cppRunProjectName">main.cpp</span>
+    </div>
+    <div class="cpp-run-actions">
+      <span class="cpp-language-pill">C++ · C++17</span>
+      <button class="cpp-tool run" id="cppRunAgainBtn" type="button">▶ Compile &amp; Run</button>
+      <button class="cpp-tool cpp-run-stop" id="cppStopBtn" type="button" disabled>■ Stop</button>
+      <button class="cpp-tool" id="cppClearOutputBtn" type="button">Clear Output</button>
+    </div>
+    <div class="cpp-run-statusline" role="status" aria-live="polite">
+      <span>Execution Status: <strong id="cppRunStatus">Not started</strong></span>
+      <span id="cppRunMeta">Exit Code: — · Duration: —</span>
+    </div>
+    <div class="cpp-run-grid">
+      <section class="cpp-run-card output-card">
+        <div class="cpp-run-card-head"><span>PROGRAM OUTPUT</span><span id="cppOutputLabel">stdout</span></div>
+        <pre class="cpp-run-card-body" id="cppRunOutput"><span class="cpp-run-empty">Program output এখানে দেখাবে।</span></pre>
+      </section>
+      <section class="cpp-run-card input-card">
+        <div class="cpp-run-card-head"><span>USER INPUT · STDIN</span><span>আগে Input লিখুন</span></div>
+        <textarea class="cpp-run-input" id="cppRunInput" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="উদাহরণ:&#10;Rafi&#10;5"></textarea>
+      </section>
+      <section class="cpp-run-card error-card">
+        <div class="cpp-run-card-head"><span>COMPILER / RUNTIME ERRORS</span><span id="cppErrorLabel">stderr</span></div>
+        <pre class="cpp-run-card-body" id="cppRunErrors"><span class="cpp-run-empty">কোনো Error পাওয়া যায়নি।</span></pre>
+      </section>
+    </div>
   </section>
   <section id="cppProjectsPanel" class="hidden" aria-label="C++ Projects">
     <div class="cpp-ide-top"><div class="cpp-ide-brand">λ PROJECT LIBRARY<small>C++ PROJECT MANAGEMENT</small></div><button class="cpp-tool" id="cppProjectsBack" type="button">← Editor</button></div>
@@ -1070,7 +1126,7 @@ function updateNumbers(){
 function readTab(){if(['html','css','js'].includes(activeTab))draft[activeTab]=$('codeInput').value;else if(activeTab==='url')draft.url=$('projectUrlInput').value.trim();}
 function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const isUrl=tab==='url';$('urlEditorPanel').classList.toggle('hidden',!isUrl);$('codeInput').parentElement.classList.toggle('hidden',isUrl);$('projectUrlInput').value=draft.url||'';if(!isUrl){$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}}
 function hideLuaWorkspacePanels(){['luaNovaHub','orbitLumenPanel','lumiPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
-function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppProjectsPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
 function hideCraftPanel(){$('craftHome')?.classList.add('hidden');}
 function showEditor(){hideLuaWorkspacePanels();hideCraftPanel();$('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
 function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
@@ -1100,6 +1156,7 @@ function showCraftHome(){
   $('craftDetail').classList.add('hidden');
   $('cppEditorPanel')?.classList.add('hidden');
   $('cppProjectsPanel')?.classList.add('hidden');
+  $('cppRunPage')?.classList.add('hidden');
   $('cppEditorPanel')?.classList.remove('cpp-fullscreen');
   if($('cppFullBtn'))$('cppFullBtn').textContent='⛶ Editor Full';
   $('craftHome').classList.remove('hidden');
@@ -1834,27 +1891,67 @@ $('cppNewBtn').addEventListener('click',cppCreateProject);$('cppProjectsNew').ad
 let cppCompilerWorker = null;
 let cppCompileTimer = null;
 let cppCompileRequestId = 0;
+let cppRunSourceSnapshot = '';
+
+function cppRunPageStatus(status, meta = '') {
+  $('cppRunStatus').textContent = status;
+  if (meta) $('cppRunMeta').textContent = meta;
+}
+
+function cppSetRunButtons(running) {
+  $('cppRunAgainBtn').disabled = running;
+  $('cppRunAgainBtn').textContent = running ? '⏳ Running...' : '▶ Compile & Run';
+  $('cppStopBtn').disabled = !running;
+}
+
+function cppClearRunPanels() {
+  $('cppRunOutput').textContent = 'Program output এখানে দেখাবে।';
+  $('cppRunErrors').textContent = 'কোনো Error পাওয়া যায়নি।';
+  $('cppRunMeta').textContent = 'Exit Code: — · Duration: —';
+}
+
+function cppOpenRunPage() {
+  cppRunSourceSnapshot = cppReadCode();
+  if (!cppRunSourceSnapshot || !cppRunSourceSnapshot.trim()) {
+    cppStatus('Empty source code');
+    toast('প্রথমে C++ Code লিখুন।');
+    return;
+  }
+  if (new TextEncoder().encode(cppRunSourceSnapshot).length > 100 * 1024) {
+    cppStatus('Source size limit exceeded');
+    toast('Source Code 100 KB-এর বেশি হতে পারবে না।');
+    return;
+  }
+
+  cppStopCompilerWorker();
+  hideMainWorkspacePanels();
+  hideCraftPanel();
+  $('craftDetail').classList.add('hidden');
+  $('craftHome').classList.add('hidden');
+  $('cppRunPage').classList.remove('hidden');
+  $('cppRunProjectName').textContent =
+    (cppCurrentProject.name || 'main').replace(/\.cpp$/i, '') + '.cpp';
+  cppClearRunPanels();
+  $('cppRunInput').value = '';
+  cppRunPageStatus('Ready · Input দিন');
+  cppSetRunButtons(false);
+}
+
+function cppReturnToEditor() {
+  cppStopCompilerWorker();
+  $('cppRunPage').classList.add('hidden');
+  cppShowEditor();
+}
 
 function cppStopCompilerWorker() {
   if (cppCompileTimer !== null) {
     clearTimeout(cppCompileTimer);
     cppCompileTimer = null;
   }
-
   if (cppCompilerWorker) {
     cppCompilerWorker.terminate();
     cppCompilerWorker = null;
   }
-}
-
-function cppSetCompileButton(disabled) {
-  const button = $('cppCompileBtn');
-  if (!button) return;
-
-  button.disabled = disabled;
-  button.textContent = disabled
-    ? '⏳ Compiling...'
-    : '▶ Compile & Run';
 }
 
 function cppStartWorker(requestId) {
@@ -1866,45 +1963,31 @@ function cppStartWorker(requestId) {
 
     cppCompilerWorker.onmessage = event => {
       const data = event.data || {};
+      if (data.requestId !== undefined && data.requestId !== requestId) return;
 
-      // Ignore messages from an old compile request.
-      if (
-        data.requestId !== undefined &&
-        data.requestId !== requestId
-      ) return;
-
-      if (data.type === 'READY') {
-        cppStatus('C++ Compiler Worker ready');
-        return;
-      }
+      if (data.type === 'READY') return;
 
       if (data.type === 'STATUS') {
-        if (data.status === 'loading' ||
-            data.status === 'compiling') {
-          cppStatus(data.message || data.status);
-          $('cppOutput').textContent =
-            'Clang / LLVM Compiler প্রস্তুত হচ্ছে অথবা Code Compile হচ্ছে...';
+        cppRunPageStatus(data.message || data.status);
+
+        if (data.status === 'loading' || data.status === 'compiling') {
+          $('cppRunOutput').textContent =
+            'Clang / LLVM Compiler লোড হচ্ছে অথবা Code Compile হচ্ছে...';
         }
 
         if (data.status === 'running') {
-          // Allow up to 8 seconds for program execution.
-          if (cppCompileTimer !== null) {
-            clearTimeout(cppCompileTimer);
-          }
+          if (cppCompileTimer !== null) clearTimeout(cppCompileTimer);
 
+          // A hard watchdog remains so infinite loops can be terminated.
           cppCompileTimer = setTimeout(() => {
             cppStopCompilerWorker();
-            cppSetCompileButton(false);
-            cppStatus('Execution timeout');
-            $('cppOutput').textContent =
-              'Program ৮ সেকেন্ডের মধ্যে শেষ হয়নি। নিরাপত্তার জন্য Worker বন্ধ করা হয়েছে।';
-          }, 8000);
-
-          cppStatus('Program running...');
-          $('cppOutput').textContent =
-            'Compilation successful. Program চলছে...';
+            cppSetRunButtons(false);
+            cppRunPageStatus('Timeout · Worker stopped');
+            $('cppRunErrors').textContent =
+              'Program নির্ধারিত সময়ের মধ্যে শেষ হয়নি। নিরাপত্তার জন্য Worker বন্ধ করা হয়েছে।';
+            $('cppRunMeta').textContent = 'Exit Code: unavailable · Duration: timeout';
+          }, 10000);
         }
-
         return;
       }
 
@@ -1914,120 +1997,102 @@ function cppStartWorker(requestId) {
           cppCompileTimer = null;
         }
 
-        const output = data.output || '';
-        const errors = data.errors || '';
+        $('cppRunOutput').textContent =
+          data.output || '(No output)';
 
-        let resultText = '';
-        resultText += 'Execution Status: ' +
-          (data.status || 'unknown') + '\n';
+        $('cppRunErrors').textContent =
+          data.errors || 'কোনো Compiler / Runtime Error পাওয়া যায়নি।';
 
-        if (typeof data.exitCode === 'number') {
-          resultText += 'Exit Code: ' + data.exitCode + '\n';
-        }
+        $('cppOutputLabel').textContent =
+          data.output ? 'stdout' : 'stdout · empty';
 
-        if (typeof data.duration === 'number') {
-          resultText += 'Duration: ' + data.duration + ' ms\n';
-        }
+        $('cppErrorLabel').textContent =
+          data.errors ? 'stderr / diagnostics' : 'stderr · empty';
 
-        resultText += '\n--- PROGRAM OUTPUT ---\n';
-        resultText += output || '(No output)';
+        $('cppRunMeta').textContent =
+          'Exit Code: ' +
+          (typeof data.exitCode === 'number' ? data.exitCode : '—') +
+          ' · Duration: ' +
+          (typeof data.duration === 'number' ? data.duration + ' ms' : '—');
 
-        if (errors) {
-          resultText += '\n\n--- COMPILER / RUNTIME ERRORS ---\n';
-          resultText += errors;
-        }
-
-        $('cppOutput').textContent = resultText;
-
-        cppStatus(
-          data.success
-            ? 'Compile & Run completed successfully'
-            : 'Compile / Runtime failed'
+        cppRunPageStatus(
+          data.success ? 'Completed' : (data.status || 'Failed')
         );
 
-        cppSetCompileButton(false);
+        cppSetRunButtons(false);
         cppStopCompilerWorker();
       }
     };
 
     cppCompilerWorker.onerror = error => {
       cppStopCompilerWorker();
-      cppSetCompileButton(false);
-      cppStatus('Compiler Worker error');
-
-      $('cppOutput').textContent =
-        'Compiler Worker চালু বা চলতে সমস্যা হয়েছে।\n' +
-        (error.message || 'Unknown Worker error') +
-        '\n\nপরীক্ষা করো cpp-compiler.worker.js ফাইলটি Repository Root-এ আছে কি না।';
+      cppSetRunButtons(false);
+      cppRunPageStatus('Worker error');
+      $('cppRunErrors').textContent =
+        error.message || 'Compiler Worker চালু বা চলতে সমস্যা হয়েছে।';
     };
 
     return true;
   } catch (error) {
     cppStopCompilerWorker();
-    cppSetCompileButton(false);
-    cppStatus('Worker initialization failed');
-
-    $('cppOutput').textContent =
-      'Worker Error: ' + error.message;
-
+    cppSetRunButtons(false);
+    cppRunPageStatus('Worker initialization failed');
+    $('cppRunErrors').textContent = error.message;
     return false;
   }
 }
 
-function cppCompileAndRun() {
-  if (cppCompilerWorker) {
-    cppStopCompilerWorker();
-  }
+function cppRunProgram() {
+  if (cppCompilerWorker) cppStopCompilerWorker();
 
-  const source = cppReadCode();
-
-  if (!source || !source.trim()) {
-    $('cppOutput').textContent = 'প্রথমে C++ Code লিখুন।';
-    cppStatus('Empty source code');
-    return;
-  }
-
-  if (new TextEncoder().encode(source).length > 100 * 1024) {
-    $('cppOutput').textContent =
-      'Source Code 100 KB-এর বেশি হতে পারবে না।';
-    cppStatus('Source size limit exceeded');
+  if (!cppRunSourceSnapshot) {
+    cppRunPageStatus('No source code');
+    $('cppRunErrors').textContent = 'Editor থেকে Run Page খুলে আবার চেষ্টা করুন।';
     return;
   }
 
   const requestId = ++cppCompileRequestId;
-
   if (!cppStartWorker(requestId)) return;
 
-  cppSetCompileButton(true);
-  cppStatus('Starting C++ Compiler...');
+  cppSetRunButtons(true);
+  cppClearRunPanels();
+  cppRunPageStatus('Starting compiler...');
 
-  $('cppOutput').textContent =
-    'Clang / LLVM Compiler লোড হচ্ছে...\n' +
-    'প্রথমবার Compiler Assets ডাউনলোড হতে সময় লাগতে পারে।';
-
-  // Compiler loading + compilation timeout.
   cppCompileTimer = setTimeout(() => {
     cppStopCompilerWorker();
-    cppSetCompileButton(false);
-    cppStatus('Compiler timeout');
-
-    $('cppOutput').textContent =
+    cppSetRunButtons(false);
+    cppRunPageStatus('Compiler timeout');
+    $('cppRunErrors').textContent =
       'Compiler ১৮০ সেকেন্ডের মধ্যে উত্তর দেয়নি। Worker বন্ধ করা হয়েছে।';
   }, 180000);
 
   cppCompilerWorker.postMessage({
     type: 'COMPILE_AND_RUN',
     requestId,
-    source,
+    source: cppRunSourceSnapshot,
     standard: 'c++17',
-    stdin: ''
+    stdin: $('cppRunInput').value || ''
   });
 }
 
-$('cppCompileBtn').addEventListener(
-  'click',
-  cppCompileAndRun
-);$('cppFallbackEditor').addEventListener('input',()=>{cppCurrentProject.code=$('cppFallbackEditor').value;});
+function cppStopProgram() {
+  if (!cppCompilerWorker) return;
+  cppStopCompilerWorker();
+  cppSetRunButtons(false);
+  cppRunPageStatus('Stopped by user');
+  $('cppRunErrors').textContent =
+    'প্রোগ্রামটি ব্যবহারকারীর Stop নির্দেশে বন্ধ করা হয়েছে।';
+  $('cppRunMeta').textContent = 'Exit Code: unavailable · Duration: stopped';
+}
+
+$('cppCompileBtn').addEventListener('click', cppOpenRunPage);
+$('cppRunBackBtn').addEventListener('click', cppReturnToEditor);
+$('cppRunAgainBtn').addEventListener('click', cppRunProgram);
+$('cppStopBtn').addEventListener('click', cppStopProgram);
+$('cppClearOutputBtn').addEventListener('click', () => {
+  cppClearRunPanels();
+  cppRunPageStatus('Output cleared');
+});$('cppFallbackEditor').addEventListener('input',()=>{cppCurrentProject.code=$('cppFallbackEditor').value;});
 // Monaco loads lazily when C++ Studio opens.
 
 // LUA NOVA / ORBIT LUMEN / LUMI
