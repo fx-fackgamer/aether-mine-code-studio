@@ -53,7 +53,7 @@ async function compileAndRun({ requestId, source, standard = "c11", stdin = "" }
     send("STATUS", { requestId, status: "compiling", message: `Compiling C source (${standard.toUpperCase()})...` });
     const result = await compile({
       source, fileName: "main.c",
-      flags: [`-std=${standard}`, "-O0"]
+      flags: ["-x", "c", `-std=${standard}`, "-O0"]
     });
     if (activeRequestId !== requestId) return;
 
