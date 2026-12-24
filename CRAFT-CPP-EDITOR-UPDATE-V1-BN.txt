@@ -1,0 +1,37 @@
+AETHER MINE CRAFT — C++ EDITOR UPDATE V1
+
+এই আপডেটে CRAFT-এর C++ STUDIO-তে Monaco Editor workspace ও প্রয়োজনীয় Toolbar যুক্ত করা হয়েছে।
+
+পরিবর্তিত ফাইল:
+1. index.html
+2. sw.js
+
+Repository Root-এ Replace করতে হবে:
+- index.html
+- sw.js
+
+C++ STUDIO ফিচার:
+- Monaco Editor (CDN থেকে লোড হয়)
+- C++ Syntax Highlighting
+- Line Numbers, Auto Indentation, Auto Brackets
+- Find ও Replace (Monaco built-in actions)
+- New Project, Save Project
+- Projects তালিকা, Open ও Delete
+- Copy, Cut
+- Editor Full / Exit Full
+- A− / A+ Font Size
+- Monaco CDN না এলে basic textarea fallback
+- C++ Project browser-এর localStorage-এ সংরক্ষিত হয়
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+Compile & Run Toolbar ও Output panel তৈরি হয়েছে, কিন্তু বাস্তব C++ compiler service এখনো সংযুক্ত নয়। বোতাম চাপলে এই অবস্থা জানানো হবে; এটি compile হয়েছে বলে মিথ্যা ফল দেখায় না। Compiler integration আলাদা ধাপে করতে হবে।
+
+Monaco Editor প্রথমবার চালুর সময় Internet connection প্রয়োজন, কারণ Editor CDN থেকে লোড হয়। CDN পাওয়া না গেলে basic editor fallback চালু হবে।
+
+Service Worker cache version v26 থেকে v27 করা হয়েছে, যাতে নতুন Editor update পাওয়া যায়।
+
+পরীক্ষা:
+- index.html inline JavaScript syntax: PASS
+- sw.js syntax: PASS
+- Duplicate HTML IDs: none
+- C++ Toolbar IDs: present
