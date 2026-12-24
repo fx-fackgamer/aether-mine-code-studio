@@ -1,4 +1,3 @@
-
 /* =========================================================
    λ AETHER MINE CRAFT
    C++ Compiler Worker
@@ -22,10 +21,7 @@ let compilerPromise = null;
 let activeRequestId = null;
 
 function send(type, data = {}) {
-  self.postMessage({
-    type,
-    ...data
-  });
+  self.postMessage({ type, ...data });
 }
 
 function limitText(value, max = MAX_OUTPUT_SIZE) {
@@ -44,9 +40,7 @@ async function loadCompiler() {
     ]).then(([compiler, runtime]) => {
 
       if (typeof compiler.compile !== "function") {
-        throw new Error(
-          "Clang compiler module not found."
-        );
+        throw new Error("Clang compiler module not found.");
       }
 
       if (
@@ -55,9 +49,7 @@ async function loadCompiler() {
         !runtime.OpenFile ||
         !runtime.ConsoleStdout
       ) {
-        throw new Error(
-          "WASI Runtime exports are incomplete."
-        );
+        throw new Error("WASI Runtime exports are incomplete.");
       }
 
       return {
@@ -91,31 +83,22 @@ async function compileAndRun({
   activeRequestId = requestId;
 
   try {
-
-    // Validate source
     if (
       typeof source !== "string" ||
       !source.trim()
     ) {
-      throw new Error(
-        "C++ source code is empty."
-      );
+      throw new Error("C++ source code is empty.");
     }
 
     if (
       new TextEncoder().encode(source).length >
       MAX_SOURCE_SIZE
     ) {
-      throw new Error(
-        "Source code exceeds the 100 KB limit."
-      );
+      throw new Error("Source code exceeds the 100 KB limit.");
     }
 
-    // Initial supported standard
     if (standard !== "c++17") {
-      throw new Error(
-        "Currently supported standard: C++17 only."
-      );
+      throw new Error("Currently supported standard: C++17 only.");
     }
 
     send("STATUS", {
@@ -134,19 +117,20 @@ async function compileAndRun({
 
     if (activeRequestId !== requestId) return;
 
-    // Compile source
     send("STATUS", {
       requestId,
       status: "compiling",
       message: "Compiling C++ source..."
     });
 
+    // C++17 compilation
     const result = await compile({
       source,
       fileName: "main.cpp",
       flags: [
         "-std=c++17",
-        "-O0"
+        "-O0",
+        "-fno-exceptions"
       ]
     });
 
@@ -169,7 +153,6 @@ async function compileAndRun({
       return;
     }
 
-    // Prepare WASI input
     const inputBytes = new TextEncoder().encode(
       String(stdin ?? "")
     );
@@ -188,7 +171,6 @@ async function compileAndRun({
       }
     }
 
-    // WASI file descriptors
     const fds = [
       new OpenFile(new File(inputBytes)),
 
@@ -211,15 +193,7 @@ async function compileAndRun({
       message: "Compilation successful. Running program..."
     });
 
-    /*
-       IMPORTANT FIX:
-
-       WebAssembly.instantiate(WebAssembly.Module, imports)
-       returns WebAssembly.Instance directly.
-
-       Do NOT destructure { instance } here.
-    */
-
+    // WebAssembly.instantiate returns Instance directly.
     const instance = await WebAssembly.instantiate(
       result.module,
       {
@@ -229,27 +203,18 @@ async function compileAndRun({
 
     if (activeRequestId !== requestId) return;
 
-    if (
-      !instance ||
-      !instance.exports
-    ) {
+    if (!instance || !instance.exports) {
       throw new Error(
         "WebAssembly instance initialization failed."
       );
     }
 
-    // Run program
     let exitCode = 0;
 
     try {
       exitCode = wasi.start(instance);
-
     } catch (error) {
-
-      if (
-        error &&
-        typeof error.code === "number"
-      ) {
+      if (error && typeof error.code === "number") {
         exitCode = error.code;
       } else {
         throw error;
@@ -258,9 +223,9 @@ async function compileAndRun({
 
     if (activeRequestId !== requestId) return;
 
-    // Flush remaining decoded output
     stdout += decoder.decode();
-    
+    stderr += decoder.decode();
+
     send("RESULT", {
       requestId,
       success: exitCode === 0,
@@ -281,7 +246,6 @@ async function compileAndRun({
     });
 
   } catch (error) {
-
     if (activeRequestId !== requestId) return;
 
     send("RESULT", {
@@ -311,14 +275,12 @@ self.addEventListener("message", event => {
   const data = event.data || {};
 
   if (data.type === "COMPILE_AND_RUN") {
-
     compileAndRun({
       requestId: data.requestId,
       source: data.source,
       standard: data.standard || "c++17",
       stdin: data.stdin || ""
     });
-
   }
 
   if (data.type === "CANCEL") {
@@ -327,6 +289,5 @@ self.addEventListener("message", event => {
 });
 
 send("READY", {
-  message:
-    "AETHER MINE CRAFT C++ Compiler Worker ready."
+  message: "AETHER MINE CRAFT C++ Compiler Worker ready."
 });
