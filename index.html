@@ -442,9 +442,50 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 #workspace.lua-editor-mode>.appbar{display:flex;}
 
 
-/* AETHER MINE CRAFT — isolated home panel */
-.craft-home-panel{max-width:900px;margin:0 auto;padding:14px 10px 28px}
-.craft-home-panel .panel{margin:0 0 12px}
+/* AETHER MINE CRAFT — isolated main page and workspace landing screens */
+.craft-home-panel,.craft-detail-panel{width:100%;max-width:980px;min-height:calc(100dvh - 52px);margin:0 auto;padding:0 12px 28px;color:#edf6ff}
+.craft-topbar,.craft-detail-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 2px 14px;border-bottom:1px solid #1d3c58}
+.craft-brand{font-size:clamp(17px,3vw,23px);font-weight:900;letter-spacing:.2px;color:#f3f8ff}
+.craft-subtitle{margin-top:4px;color:#9eb7cc;font-size:10px;letter-spacing:1.15px;font-weight:750}
+.craft-back-home,.craft-detail-back{flex:none;border:1px solid #315675;border-radius:10px;padding:9px 13px;background:#153653;color:#eaf5ff;font-size:12px;font-weight:800}
+.craft-welcome{margin:17px 0 22px;padding:19px 17px;border:1px solid #254c6c;border-radius:17px;background:radial-gradient(circle at 90% 0%,#1b527044,transparent 42%),linear-gradient(135deg,#123654,#0b2239);box-shadow:0 10px 26px #0002}
+.craft-eyebrow{color:#70caff;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.craft-welcome h2{margin:8px 0 5px;color:#f4f9ff;font-size:clamp(20px,4vw,27px)}
+.craft-welcome p{margin:0;color:#afc5d8;font-size:12px;line-height:1.65}
+.craft-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 11px}
+.craft-section-heading h3{margin:0;color:#eaf4ff;font-size:15px;font-weight:850}
+.craft-section-heading>span{color:#7697b2;font-size:9px;font-weight:850;letter-spacing:1px}
+.craft-studio-grid{display:grid;grid-template-columns:1fr;gap:11px}
+.craft-studio-card{display:flex;align-items:center;gap:14px;width:100%;min-height:112px;padding:17px 15px;text-align:left;border:1px solid #315b7a;border-radius:16px;color:#f2f8ff;background:linear-gradient(135deg,#153d5d,#0c2944 72%,#0a2037);box-shadow:0 8px 22px #0002;transition:transform .16s ease,border-color .16s ease,filter .16s ease}
+.craft-studio-card:focus-visible,.craft-project-entry:focus-visible{outline:2px solid #69c8ff;outline-offset:3px}
+.craft-studio-card:active,.craft-project-entry:active{transform:scale(.99)}
+.craft-cpp-card{background:linear-gradient(135deg,#17466b,#10314f 72%,#0a2037)}
+.craft-card-icon{display:grid;place-items:center;flex:none;width:53px;height:53px;border:1px solid #4c8bb1;border-radius:14px;background:#0a2039;color:#aee4ff;font-size:22px;font-weight:950;letter-spacing:-1px;box-shadow:inset 0 1px 0 #ffffff12}
+.craft-cpp-card .craft-card-icon{font-size:17px;color:#c2dcff;border-color:#628bb9}
+.craft-card-copy,.craft-project-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start}
+.craft-card-copy strong,.craft-project-copy strong{font-size:15px;font-weight:900;letter-spacing:.45px}
+.craft-card-copy small,.craft-project-copy small{margin-top:5px;color:#aac2d6;font-size:10px;line-height:1.5}
+.craft-card-copy em{margin-top:11px;color:#76d0ff;font-size:10px;font-style:normal;font-weight:850}
+.craft-card-copy em b{padding-left:5px;font-size:14px}
+.craft-project-heading{margin-top:24px}
+.craft-project-entry{display:flex;align-items:center;gap:13px;width:100%;min-height:78px;padding:13px 15px;text-align:left;border:1px solid #31516c;border-radius:14px;background:linear-gradient(135deg,#102d48,#0b2239);color:#edf6ff}
+.craft-project-icon{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:12px;background:#173d5b;color:#a9dcff;font-size:25px}
+.craft-project-arrow{margin-left:auto;color:#83cfff;font-size:22px}
+.craft-footer-note{margin:22px 0 0;text-align:center;color:#68849d;font-size:9px;letter-spacing:1px}
+.craft-detail-panel{padding-bottom:30px}
+.craft-detail-topbar{justify-content:flex-start}
+.craft-detail-brand{margin-left:auto;color:#8eabc3;font-size:10px;font-weight:850;letter-spacing:.7px}
+.craft-detail-content{max-width:620px;margin:28px auto 0;padding:25px 19px;border:1px solid #254b69;border-radius:18px;background:linear-gradient(145deg,#123653,#0a2138);box-shadow:0 12px 30px #0003}
+.craft-detail-symbol{display:grid;place-items:center;width:62px;height:62px;margin-bottom:20px;border:1px solid #4c8bb1;border-radius:16px;background:#0a2039;color:#b8e7ff;font-size:23px;font-weight:950}
+.craft-detail-content h2{margin:7px 0;color:#f2f8ff;font-size:24px}
+.craft-detail-content>p{margin:0;color:#b0c5d8;font-size:12px;line-height:1.65}
+.craft-detail-status{display:flex;align-items:flex-start;gap:9px;margin-top:22px;padding:12px;border:1px solid #31516b;border-radius:11px;background:#0a2036;color:#c0d4e5;font-size:11px;line-height:1.55}
+.craft-status-dot{width:8px;height:8px;flex:none;margin-top:4px;border-radius:50%;background:#e2ad4e;box-shadow:0 0 0 4px #e2ad4e1c}
+.craft-detail-info{display:flex;flex-direction:column;gap:5px;margin-top:12px;padding:13px;border-radius:11px;background:#173753;color:#dceeff;font-size:11px}
+.craft-detail-info span{color:#a9c2d7}
+.craft-detail-back-main{width:100%;margin-top:20px;padding:12px;border:1px solid #315675;border-radius:10px;background:#173b59;color:#eef7ff;font-size:12px;font-weight:850}
+@media(min-width:640px){.craft-home-panel,.craft-detail-panel{padding-left:20px;padding-right:20px}.craft-studio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.craft-studio-card{min-height:132px;padding:19px}.craft-welcome{padding:24px}.craft-detail-content{margin-top:40px;padding:30px}}
+@media(max-width:380px){.craft-home-panel,.craft-detail-panel{padding-left:9px;padding-right:9px}.craft-card-icon{width:46px;height:46px}.craft-studio-card{gap:10px;padding:13px}.craft-card-copy strong{font-size:13px}.craft-card-copy small{font-size:9px}}
 </style>
 </head>
 <body>
@@ -481,12 +522,75 @@ button{border:0;cursor:pointer;touch-action:manipulation}
     <button class="homebtn" id="goHome">Home</button>
   </header>
 
-  <section id="craftHome" class="hidden craft-home-panel">
-    <div class="panel">
-      <h2 class="panel-title">λ AETHER MINE CRAFT</h2>
-      <p class="hint">C · C++ Programming Studio</p>
-      <p class="hint">C STUDIO, C++ STUDIO এবং PROJECTS পরবর্তী ধাপে যুক্ত করা হবে।</p>
-      <button class="vbtn soft full" id="craftBackHome" type="button">← Home</button>
+  <section id="craftHome" class="hidden craft-home-panel" aria-label="AETHER MINE CRAFT">
+    <div class="craft-topbar">
+      <div>
+        <div class="craft-brand">λ AETHER MINE CRAFT</div>
+        <div class="craft-subtitle">C · C++ PROGRAMMING STUDIO</div>
+      </div>
+      <button class="craft-back-home" id="craftBackHome" type="button">Home</button>
+    </div>
+    <div class="craft-welcome">
+      <div class="craft-eyebrow">DEVELOPMENT ENVIRONMENT</div>
+      <h2>Welcome to CRAFT</h2>
+      <p>C এবং C++ প্রোগ্রাম তৈরি, সংরক্ষণ ও পরিচালনার জন্য একটি workspace.</p>
+    </div>
+    <div class="craft-section-heading">
+      <h3>Choose your workspace</h3>
+      <span>SELECT STUDIO</span>
+    </div>
+    <div class="craft-studio-grid">
+      <button class="craft-studio-card craft-c-card" id="craftOpenC" type="button">
+        <span class="craft-card-icon" aria-hidden="true">C</span>
+        <span class="craft-card-copy">
+          <strong>C STUDIO</strong>
+          <small>C Programming · C11 / C17</small>
+          <em>Open C workspace <b>→</b></em>
+        </span>
+      </button>
+      <button class="craft-studio-card craft-cpp-card" id="craftOpenCpp" type="button">
+        <span class="craft-card-icon" aria-hidden="true">C++</span>
+        <span class="craft-card-copy">
+          <strong>C++ STUDIO</strong>
+          <small>C++ Programming · C++17 / C++20 / C++23</small>
+          <em>Open C++ workspace <b>→</b></em>
+        </span>
+      </button>
+    </div>
+    <div class="craft-section-heading craft-project-heading">
+      <h3>Your projects</h3>
+      <span>PROJECT LIBRARY</span>
+    </div>
+    <button class="craft-project-entry" id="craftOpenProjects" type="button">
+      <span class="craft-project-icon" aria-hidden="true">▤</span>
+      <span class="craft-project-copy">
+        <strong>PROJECTS</strong>
+        <small>Saved C and C++ projects in one place</small>
+      </span>
+      <span class="craft-project-arrow" aria-hidden="true">→</span>
+    </button>
+    <p class="craft-footer-note">AETHER MINE CRAFT · C / C++ DEVELOPMENT</p>
+  </section>
+
+  <section id="craftDetail" class="hidden craft-detail-panel" aria-live="polite">
+    <div class="craft-detail-topbar">
+      <button class="craft-detail-back" id="craftDetailBack" type="button">← CRAFT HOME</button>
+      <span class="craft-detail-brand">λ AETHER MINE CRAFT</span>
+    </div>
+    <div class="craft-detail-content">
+      <div class="craft-detail-symbol" id="craftDetailSymbol">C</div>
+      <div class="craft-eyebrow" id="craftDetailEyebrow">C PROGRAMMING</div>
+      <h2 id="craftDetailTitle">C STUDIO</h2>
+      <p id="craftDetailDescription">C Programming workspace.</p>
+      <div class="craft-detail-status">
+        <span class="craft-status-dot"></span>
+        <span id="craftDetailStatus">Editor integration is the next development step.</span>
+      </div>
+      <div class="craft-detail-info" id="craftDetailInfo">
+        <strong>Planned workspace</strong>
+        <span>Code Editor · Compiler · Run &amp; Output</span>
+      </div>
+      <button class="craft-detail-back-main" id="craftDetailBackMain" type="button">← Back to CRAFT</button>
     </div>
   </section>
 
@@ -918,7 +1022,30 @@ function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').cl
 function showProjects(from){hideLuaWorkspacePanels();hideCraftPanel();returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
 function newDraft(name=''){draft={html:'',css:'',js:'',url:''};activeTab='html';$('codeInput').value='';$('activeProjectName').value=name;$('newProjectName').value='';switchTab('html');showEditor();setStatus('New project · Ready');}
 function openWorkspace(){$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');hideLuaWorkspacePanels();hideCraftPanel();show('workspace');showHub();}
-function openAetherCraft(){show('workspace');hideMainWorkspacePanels();hideLuaWorkspacePanels();$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');$('craftHome').classList.remove('hidden');}
+function openAetherCraft(){show('workspace');hideMainWorkspacePanels();hideLuaWorkspacePanels();$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');$('craftDetail').classList.add('hidden');$('craftHome').classList.remove('hidden');}
+function openCraftDetail(type){
+  const configs={
+    c:{symbol:'C',eyebrow:'C PROGRAMMING',title:'C STUDIO',description:'C ভাষায় প্রোগ্রাম লেখা ও পরিচালনার workspace.',status:'C Editor ও Compiler পরবর্তী development step-এ যুক্ত হবে।',info:'Planned standards: C11 · C17'},
+    cpp:{symbol:'C++',eyebrow:'C++ PROGRAMMING',title:'C++ STUDIO',description:'C++ ভাষায় প্রোগ্রাম লেখা ও পরিচালনার workspace.',status:'C++ Editor ও Compiler পরবর্তী development step-এ যুক্ত হবে।',info:'Planned standards: C++17 · C++20 · C++23'},
+    projects:{symbol:'▤',eyebrow:'PROJECT LIBRARY',title:'PROJECTS',description:'তোমার সংরক্ষিত C এবং C++ Project এক জায়গা থেকে পরিচালনা করার জায়গা।',status:'Project Save ও Management System পরবর্তী development step-এ যুক্ত হবে।',info:'C Projects · C++ Projects · Open · Delete · Download'}
+  };
+  const item=configs[type];if(!item)return;
+  hideMainWorkspacePanels();hideLuaWorkspacePanels();
+  $('craftHome').classList.add('hidden');
+  $('craftDetail').classList.remove('hidden');
+  $('craftDetailSymbol').textContent=item.symbol;
+  $('craftDetailEyebrow').textContent=item.eyebrow;
+  $('craftDetailTitle').textContent=item.title;
+  $('craftDetailDescription').textContent=item.description;
+  $('craftDetailStatus').textContent=item.status;
+  $('craftDetailInfo').querySelector('span').textContent=item.info;
+  $('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');
+}
+function showCraftHome(){
+  $('craftDetail').classList.add('hidden');
+  $('craftHome').classList.remove('hidden');
+}
+
 function getDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB unavailable'));return;}const r=indexedDB.open('AETHER_MINE_CODE_STUDIO_V3',5);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('projects'))r.result.createObjectStore('projects',{keyPath:'id'});if(!r.result.objectStoreNames.contains('games'))r.result.createObjectStore('games',{keyPath:'id'});if(!r.result.objectStoreNames.contains('installedGames'))r.result.createObjectStore('installedGames',{keyPath:'id'});if(!r.result.objectStoreNames.contains('luaProjects'))r.result.createObjectStore('luaProjects',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve(db);};r.onerror=()=>reject(r.error||Error('Database error'));});}
 async function getAll(){const d=db||await getDB();return new Promise((resolve,reject)=>{const r=d.transaction('projects','readonly').objectStore('projects').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
 async function saveRecord(p){const d=db||await getDB();return new Promise((resolve,reject)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').add(p);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Save failed'));});}
@@ -1623,6 +1750,11 @@ $('amCancelEdit').addEventListener('click',()=>{$('amEditModal').classList.add('
 // LUA NOVA / ORBIT LUMEN / LUMI
 $('openAetherCraft').addEventListener('click',openAetherCraft);
 $('craftBackHome').addEventListener('click',()=>show('home'));
+$('craftOpenC').addEventListener('click',()=>openCraftDetail('c'));
+$('craftOpenCpp').addEventListener('click',()=>openCraftDetail('cpp'));
+$('craftOpenProjects').addEventListener('click',()=>openCraftDetail('projects'));
+$('craftDetailBack').addEventListener('click',showCraftHome);
+$('craftDetailBackMain').addEventListener('click',showCraftHome);
 $('nexusFusionOption').addEventListener('click',()=>toast('NEXUS FUSION পরে যুক্ত হবে।'));
 $('openOrbitLumen').addEventListener('click',()=>luaShowEditor(null));
 $('openLumi').addEventListener('click',luaShowLumi);

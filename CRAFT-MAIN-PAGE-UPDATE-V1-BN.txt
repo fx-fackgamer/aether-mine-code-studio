@@ -1,0 +1,28 @@
+AETHER MINE CRAFT — MAIN PAGE UPDATE V1
+
+এই আপডেটে CRAFT-এর Main Page এবং তিনটি পৃথক landing interface যুক্ত করা হয়েছে।
+
+পরিবর্তিত ফাইল:
+1. index.html
+2. sw.js
+
+GitHub Repository-তে Replace করার Path:
+- index.html  -> Repository Root/index.html
+- sw.js       -> Repository Root/sw.js
+
+নতুন Interface:
+- C STUDIO
+- C++ STUDIO
+- PROJECTS
+
+CRAFT Main Page থেকে প্রতিটি Option খুললে আলাদা landing screen দেখাবে। C/C++ Editor, Compiler এবং Project Save/Management এই ধাপে এখনো যুক্ত হয়নি; সেগুলো পরবর্তী ধাপে তৈরি হবে।
+
+Service Worker cache version v25 থেকে v26 করা হয়েছে, যাতে নতুন Main Page deploy-এর পর পুরোনো cached shell ব্যবহার না হয়।
+
+পরীক্ষা:
+- JavaScript syntax: passed
+- Service Worker syntax: passed
+- Duplicate HTML IDs: none
+- Required CRAFT navigation IDs: present
+
+Deploy করার পর Android browser-এ Home -> AETHER MINE CRAFT -> C STUDIO / C++ STUDIO / PROJECTS -> Back navigation পরীক্ষা করুন।
