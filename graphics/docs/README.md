@@ -12,3 +12,4 @@ Read in order:
 
 These are architecture documents, not proof of a working compiler/runtime.
 9. `09-STEP-2-VALIDATION-REPORT.md`
+10. `10-STEP-3-COMPILER-IMPLEMENTATION.md`
