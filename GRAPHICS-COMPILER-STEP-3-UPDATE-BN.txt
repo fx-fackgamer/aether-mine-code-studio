@@ -1,0 +1,53 @@
+AETHER MINE GRAPHICS ENGINE — ধাপ-৩ আপডেট
+=========================================
+
+এই আপডেটে Graphics Compiler V1-এর প্রাথমিক বাস্তবায়ন যুক্ত হয়েছে।
+
+নতুন/পরিবর্তিত ফাইল:
+1. .github/workflows/graphics-wasm-build.yml
+2. graphics/compiler/build.py
+3. graphics/compiler/projects/c-smoke/...
+4. graphics/compiler/projects/cpp-smoke/...
+5. graphics/runtime/game-runtime.html
+6. graphics/runtime/game-runtime.js
+7. graphics/runtime/game-runtime.css
+8. graphics/compiler/README.md
+9. graphics/runtime/README.md
+10. graphics/README.md
+11. graphics/docs/10-STEP-3-COMPILER-IMPLEMENTATION.md
+
+GitHub-এ যুক্ত করার নিয়ম:
+1. ZIP Extract করো।
+2. ZIP-এর ভেতরের aether-mine-code-studio-main ফোল্ডারে প্রবেশ করো।
+3. এই ফোল্ডারের ভেতরের ফাইলগুলো তোমার GitHub repository root-এ একই path অনুযায়ী Upload করো।
+4. Commit করো।
+5. GitHub → Actions → AETHER MINE Graphics WASM Build খোলো।
+6. Run workflow নির্বাচন করো।
+7. c-smoke দিয়ে প্রথম Build পরীক্ষা করো।
+8. সফল হলে cpp-smoke দিয়ে দ্বিতীয় Build পরীক্ষা করো।
+9. Build artifact Download করে HTTPS/localhost server-এ পরীক্ষা করো।
+
+প্রত্যাশিত Output:
+- game.js
+- game.wasm
+- game.data (Assets থাকলে)
+- build-manifest.json
+- build.log
+- index.html
+- game-runtime.js
+- game-runtime.css
+
+Project-এ project.json ফাইলের মাধ্যমে language, standard, source files,
+include directories এবং assets directory নির্ধারণ করা হয়।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+- এটি CI-ভিত্তিক compiler pipeline; এখনো Code Editor-এর সঙ্গে সরাসরি যুক্ত নয়।
+- GitHub Actions সফলভাবে চালিয়ে C এবং C++ Build যাচাই করতে হবে।
+- ধাপ-২-এর AETHER MINE API Header-গুলো এখনো declaration-only।
+- Graphics Engine-এর সব API implementation এই ধাপের অন্তর্ভুক্ত নয়।
+- WebAssembly Build APK/AAB Native Build নয়।
+- Production ব্যবহারের আগে browser WebGL 2, sandbox এবং CSP পরীক্ষা করতে হবে।
+
+পরবর্তী ধাপ:
+Editor Build Request → নিরাপদ Remote Build Job → Progress/Cancel →
+WASM Artifact → Game Runner Integration।
