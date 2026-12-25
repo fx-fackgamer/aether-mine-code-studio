@@ -1,0 +1,28 @@
+AETHER MINE GRAPHICS ENGINE — ধাপ-৪ Foundation Update
+=====================================================
+
+এই আপডেটে C11 ও C++17 উভয়ের জন্য একই AETHER MINE C API-এর প্রথম raylib backend যুক্ত হয়েছে।
+
+নতুন/পরিবর্তিত ফাইল:
+1. graphics/engine/backend/raylib/am_raylib_backend.c (নতুন)
+2. graphics/engine/backend/raylib/README.md (নতুন)
+3. graphics/compiler/build.py (পরিবর্তিত)
+4. graphics/compiler/projects/c-smoke/src/main.c (পরিবর্তিত)
+5. graphics/compiler/projects/cpp-smoke/src/main.cpp (পরিবর্তিত)
+6. graphics/engine/README.md (পরিবর্তিত)
+7. graphics/docs/11-STEP-4-ENGINE-FOUNDATION.md (নতুন)
+
+GitHub-এ:
+1. ZIP Extract করো।
+2. ZIP-এর ভেতরের `aether-mine-code-studio-main/` ফোল্ডারের ফাইলগুলো repository root-এ একই path অনুযায়ী Upload করো।
+3. একই path-এর পুরোনো ফাইল হলে Replace করো।
+4. Commit করো।
+5. Actions → AETHER MINE Graphics WASM Build → Run workflow চালাও।
+6. C ও C++ দুই job সফল হয়েছে কিনা দেখো।
+
+গুরুত্বপূর্ণ:
+- এই ZIP শুধু পরিবর্তিত/নতুন ফাইল; সম্পূর্ণ প্রজেক্ট নয়।
+- Step 3-এর আগের workflow অপরিবর্তিত।
+- Step 4-এর এটি Foundation পর্যায়; সম্পূর্ণ 2D/3D production engine নয়।
+- Scene Save/Load এখনো AM_ERROR_UNSUPPORTED দেয়।
+- সফল CI build-এর পর browser runtime-এ 2D/3D দৃশ্য পরীক্ষা করতে হবে।
