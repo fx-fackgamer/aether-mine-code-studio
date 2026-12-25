@@ -603,18 +603,6 @@ button{border:0;cursor:pointer;touch-action:manipulation}
         </span>
       </button>
     </div>
-    <div class="craft-section-heading craft-project-heading">
-      <h3>Your projects</h3>
-      <span>PROJECT LIBRARY</span>
-    </div>
-    <button class="craft-project-entry" id="craftOpenProjects" type="button">
-      <span class="craft-project-icon" aria-hidden="true">▤</span>
-      <span class="craft-project-copy">
-        <strong>PROJECTS</strong>
-        <small>Saved C and C++ projects in one place</small>
-      </span>
-      <span class="craft-project-arrow" aria-hidden="true">→</span>
-    </button>
     <p class="craft-footer-note">AETHER MINE CRAFT · C / C++ DEVELOPMENT</p>
   </section>
 
@@ -1196,11 +1184,11 @@ function updateNumbers(){
 function readTab(){if(['html','css','js'].includes(activeTab))draft[activeTab]=$('codeInput').value;else if(activeTab==='url')draft.url=$('projectUrlInput').value.trim();}
 function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const isUrl=tab==='url';$('urlEditorPanel').classList.toggle('hidden',!isUrl);$('codeInput').parentElement.classList.toggle('hidden',isUrl);$('projectUrlInput').value=draft.url||'';if(!isUrl){$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}}
 function hideLuaWorkspacePanels(){['luaNovaHub','orbitLumenPanel','lumiPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
-function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel','cEditorPanel','cRunPage','cProjectsPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel','cEditorPanel','cRunPage','cProjectsPanel','craftHome','craftDetail'].forEach(id=>$(id)?.classList.add('hidden'));}
 function hideCraftPanel(){$('craftHome')?.classList.add('hidden');}
-function showEditor(){hideLuaWorkspacePanels();hideCraftPanel();$('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
-function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
-function showProjects(from){hideLuaWorkspacePanels();hideCraftPanel();returnFromProjects=from||'hub';$('projectHub').classList.add('hidden');$('editorPanel').classList.add('hidden');$('projectsPage').classList.remove('hidden');renderProjects();}
+function showEditor(){hideMainWorkspacePanels();hideLuaWorkspacePanels();$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
+function showHub(){hideMainWorkspacePanels();hideLuaWorkspacePanels();$('projectHub').classList.remove('hidden');}
+function showProjects(from){hideMainWorkspacePanels();hideLuaWorkspacePanels();returnFromProjects=from||'hub';$('projectsPage').classList.remove('hidden');renderProjects();}
 function newDraft(name=''){draft={html:'',css:'',js:'',url:''};activeTab='html';$('codeInput').value='';$('activeProjectName').value=name;$('newProjectName').value='';switchTab('html');showEditor();setStatus('New project · Ready');}
 function openWorkspace(){$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');hideLuaWorkspacePanels();hideCraftPanel();show('workspace');showHub();}
 function openAetherCraft(){show('workspace');hideMainWorkspacePanels();hideLuaWorkspacePanels();$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');$('craftDetail').classList.add('hidden');$('craftHome').classList.remove('hidden');}
@@ -1223,12 +1211,8 @@ function openCraftDetail(type){
   $('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');
 }
 function showCraftHome(){
-  $('craftDetail').classList.add('hidden');
-  $('cEditorPanel')?.classList.add('hidden');
-  $('cRunPage')?.classList.add('hidden');
-  $('cppEditorPanel')?.classList.add('hidden');
-  $('cppProjectsPanel')?.classList.add('hidden');
-  $('cppRunPage')?.classList.add('hidden');
+  hideMainWorkspacePanels();
+  hideLuaWorkspacePanels();
   $('cppEditorPanel')?.classList.remove('cpp-fullscreen');
   if($('cppFullBtn'))$('cppFullBtn').textContent='⛶ Editor Full';
   $('craftHome').classList.remove('hidden');
@@ -2512,7 +2496,6 @@ $('openAetherCraft').addEventListener('click',openAetherCraft);
 $('craftBackHome').addEventListener('click',()=>show('home'));
 $('craftOpenC').addEventListener('click',openCEditor);
 $('craftOpenCpp').addEventListener('click',openCppEditor);
-$('craftOpenProjects').addEventListener('click',()=>openCraftDetail('projects'));
 $('craftDetailBack').addEventListener('click',showCraftHome);
 $('craftDetailBackMain').addEventListener('click',showCraftHome);
 $('nexusFusionOption').addEventListener('click',()=>toast('NEXUS FUSION পরে যুক্ত হবে।'));
