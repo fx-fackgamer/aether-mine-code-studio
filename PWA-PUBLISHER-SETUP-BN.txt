@@ -1,86 +1,65 @@
-AETHER MINE — PWA GAME PUBLISHER (FINAL PHASE 1)
+AETHER MINE — CURRENT PUBLISHER WORKER DEPLOYMENT
 ================================================
 
-WHAT THIS PACKAGE BUILDS
-- Main site: Start Game -> Main Applied / Dashboard.
-- Main Applied: each applied game has ⋮ -> Install / Delete.
-- Game Installer: Gallery icon, Game Name, description, optional developer email.
-- Individual PWA package: index.html, manifest.webmanifest, sw.js, 192/512 icons.
-- Publisher Worker: validates uploads and commits each game to games/<slug>/
-  in the configured GitHub Pages repository.
-- Dashboard: About, published URL, open/install page, remove Dashboard record.
-- Generated game PWA has AETHER MINE loading screen, install instructions and offline cache.
+এই নির্দেশনাটি বর্তমান consolidated Worker-এর জন্য।
 
-IMPORTANT TECHNICAL LIMITS
-1. A website cannot silently install a PWA. User opens the individual HTTPS game URL
-   and accepts the browser's Install app / Add to Home screen prompt.
-2. A website cannot force-uninstall another installed PWA. Dashboard can open the game
-   page and explain how to uninstall from Android App Info / browser settings.
-3. Browsers do not provide a reliable cross-browser installed/uninstalled status for
-   arbitrary PWA URLs. Dashboard therefore reports Published / URL available, not a
-   false Installed state.
-4. Offline play works for same-origin files already cached. Remote scripts, APIs,
-   multiplayer servers and external assets may still require internet.
-5. Game performance depends on the submitted HTML/CSS/JS and device capabilities.
-6. GitHub Pages repository is public, so published game source files are public.
+CANONICAL WORKER SOURCE
+- worker/publisher-worker-v2.1.1.js
+- এই ফাইলের /health endpoint বর্তমানে version 2.6.0 দেখায়।
+- root-এর publisher-worker.js হলো পুরোনো Phase 1 Worker (version 1.1.0)।
+  এটি deploy করলে Account, APK/AAB এবং বর্তমান Publisher API পাওয়া যাবে না।
 
-FILES
-- index.html: replace the main website's root index.html with this file.
-- publisher-worker.js: paste into the new Cloudflare Worker.
-- wrangler.toml: configuration reference (the Dashboard variables below are equivalent).
-- PWA-PUBLISHER-SETUP-BN.txt: this setup guide.
-- manifest.webmanifest, sw.js, robots.txt, sitemap.xml, icons/: main site support files.
+WRANGLER CONFIGURATION
+- wrangler.toml-এর main path canonical Worker file-এ নির্দেশ করে।
+- Cloudflare Dashboard দিয়ে deploy করলে একই canonical source ব্যবহার করবে।
+- wrangler.toml-এ প্রকৃত D1 database_id নেই; তাই ID না জেনে wrangler deploy করা যাবে না।
 
-CLOUDFLARE WORKER
-Worker name: aether-mine-pwa-publisher
-1. Cloudflare -> Workers & Pages -> Create -> Worker.
-2. Set the name exactly as above. Deploy the starter Worker.
-3. Open Edit Code, replace all code with publisher-worker.js, Save and Deploy.
-4. Worker -> Settings -> Variables and Secrets -> add Variables:
-   GITHUB_OWNER = fx-fackgamer
-   GITHUB_REPO = aether-mine-code-studio
-   GITHUB_BRANCH = main
-   PAGES_BASE_URL = https://fx-fackgamer.github.io/aether-mine-code-studio
-   ALLOWED_ORIGIN = https://fx-fackgamer.github.io
-5. Add these as Secrets (not plain variables):
-   GITHUB_TOKEN = GitHub fine-grained token, repository access limited to
-                  aether-mine-code-studio, Contents Read and write, Metadata Read-only.
-   PUBLISHER_ACCESS_KEY = create a long random password/key (at least 32 characters).
-   Keep both secrets private. Never paste either into index.html, GitHub, or chat.
-6. Save and Deploy again. Check: https://<your-worker-subdomain>.workers.dev/health
-   Expected JSON includes ok:true and service AETHER MINE PWA Game Publisher.
+REQUIRED WORKER SETTINGS
+Variables:
+- GITHUB_OWNER = fx-fackgamer
+- GITHUB_REPO = aether-mine-code-studio
+- GITHUB_BRANCH = main
+- PAGES_BASE_URL = https://fx-fackgamer.github.io/aether-mine-code-studio
+- ALLOWED_ORIGIN = https://fx-fackgamer.github.io
+- FIREBASE_API_KEY = Firebase Web API key
+- GOOGLE_CLIENT_ID = Google OAuth client ID
+- APP_URL = https://fx-fackgamer.github.io/aether-mine-code-studio
 
-MAIN WEBSITE
-1. Replace root index.html in fx-fackgamer/aether-mine-code-studio with this package's index.html.
-2. Keep the current manifest.webmanifest, sw.js, robots.txt, sitemap.xml and icons.
-3. Commit and wait for GitHub Actions / Pages Deploy to succeed.
-4. Open https://fx-fackgamer.github.io/aether-mine-code-studio/
-5. Start Game -> Main Applied -> ⋮ -> Install.
-6. In Game Installer enter the Worker URL and the PUBLISHER_ACCESS_KEY secret.
-   Do NOT enter the GitHub token. Choose a gallery icon and confirm game name.
-7. Tap GENERATE PWA & PUBLISH GAME. The worker commits to games/<slug>/.
-8. Wait for the main repository's GitHub Pages deployment to finish. Then open the
-   published URL shown in Dashboard and install from the game page's Install Game button
-   or browser menu.
+Secrets:
+- GITHUB_TOKEN
+- FIREBASE_TOKEN_ENCRYPTION_KEY
+- GMAIL_APPS_SCRIPT_URL
+- GMAIL_APPS_SCRIPT_SECRET
 
-PUBLISHER API
-GET  /health   public health check
-POST /publish  requires Origin allowlist + Authorization: Bearer <PUBLISHER_ACCESS_KEY>
-The Worker never returns or exposes the GitHub token. The browser does not store the
-Publisher Access Key; it is cleared from the form after each publish attempt.
+Optional email fallback:
+- RESEND_API_KEY
+- EMAIL_FROM
 
-BACKUP / MANUAL PUBLISH
-The website also downloads a ZIP backup. If automatic publishing is unavailable,
-extract the ZIP and upload its contents to games/<slug>/ in the same GitHub Pages repo.
+Bindings:
+- D1 database binding name: DB
+- D1 database: aether-mine-accounts
+- Workers AI binding name: AI (AI Assistant ব্যবহার করলে)
 
-OLD APK WORKER
-This PWA Publisher is separate. Do not change, delete, or reuse the old APK Worker.
+কোনো Secret-এর আসল value এই ফাইলে, GitHub source code-এ বা chat-এ লিখবে না।
 
+PUBLISHING / ACCOUNT SECURITY
+- বর্তমান /publish endpoint verified AETHER MINE account session ব্যবহার করে।
+- পুরোনো PUBLISHER_ACCESS_KEY নির্দেশনা বর্তমান Worker-এর জন্য প্রযোজ্য নয়।
+- APK/AAB এবং Account API-ও একই canonical Worker থেকে পরিচালিত হয়।
+- Email verification, Account login এবং database binding ঠিকভাবে কাজ করছে কি না
+  /health এবং Account verification flow দিয়ে পরীক্ষা করতে হবে।
 
-UPDATE 1.0.6: Large-code preview diagnostics and GitHub Pages workflow visibility copy are included in this release. The actual workflow remains at .github/workflows/deploy-pages.yml.
+DEPLOYMENT CHECK
+1. Cloudflare Worker-এর source হিসেবে worker/publisher-worker-v2.1.1.js ব্যবহার করো।
+2. Worker-এর Settings-এ DB binding যুক্ত করো।
+3. AI Assistant ব্যবহার করলে AI binding যুক্ত করো।
+4. প্রয়োজনীয় Variables ও Secrets সেট করো।
+5. Save and Deploy করো।
+6. Worker URL-এর /health endpoint খুলে version 2.6.0 এবং database:true যাচাই করো।
+7. Account verification ও login পরীক্ষা করো।
+8. তারপর Website-এর Publisher flow পরীক্ষা করো।
 
-UPDATE 1.0.6 — Run Preview ও Workflow
-- Preview-তে JavaScript Runtime Error, Promise Error এবং console.error দেখানো হয়।
-- বড় কোডের জন্য editor/paste flow-এ custom character limit যোগ করা হয়নি; বাস্তব সীমা ফোনের RAM ও Browser-এর ওপর নির্ভর করে।
-- GitHub Pages workflow: .github/workflows/deploy-pages.yml
-- Android File Manager .github লুকালে WORKFLOW-SETUP-BN.txt দেখুন।
+IMPORTANT
+- GitHub Pages repository public; published game source files public হতে পারে।
+- Browser JavaScript-এ GitHub token বা Worker secret রাখা যাবে না।
+- D1 database_id এই ZIP-এ নেই; নিজের Cloudflare account থেকে প্রকৃত ID ব্যবহার করতে হবে।

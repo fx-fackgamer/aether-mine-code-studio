@@ -1,0 +1,65 @@
+AETHER MINE CODE STUDIO — ZIP AUDIT REPORT
+তারিখ: ২৫ ডিসেম্বর ২০২৬
+পরীক্ষিত ZIP: aether-mine-code-studio-main (26).zip
+
+১. ARCHIVE CHECK
+- মোট ZIP entry: 862
+- Regular files: 683
+- Directory entries: 179
+- ZIP CRC/integrity test: PASS
+- Duplicate archive paths: 0
+- Archive-এর মূল project folder ও file structure রাখা হয়েছে।
+
+২. STATIC VALIDATION
+- Root index.html inline JavaScript syntax: PASS
+- firebase-verify.html inline JavaScript syntax: PASS
+- Graphics runtime HTML/JavaScript syntax: PASS
+- Worker ও non-game JavaScript syntax: PASS
+- 8টি GitHub Actions YAML file parse: PASS
+- 21টি JSON এবং 55টি Web Manifest parse: PASS
+- 110টি PNG file integrity: PASS
+- Main app icon sizes: 192x192 এবং 512x512
+- Graphics build.py Python syntax এবং --help: PASS
+- Graphics workflow-এর Bash script blocks: PASS
+- Lua 5.4.9-এর 34টি C source file GCC syntax check: PASS
+- AETHER MINE public engine header C11 এবং C++17 syntax check: PASS
+
+৩. GRAPHICS BUILD DRIVER TEST
+- C smoke project-এর multi-file build orchestration: MOCK TEST PASS
+- C++ smoke project-এর multi-file build orchestration: MOCK TEST PASS
+- Generated build-manifest schema validation: PASS
+- Mock test প্রকৃত Emscripten/WebAssembly compilation নয়।
+
+৪. সংশোধিত ফাইল
+- .github/workflows/graphics-wasm-build.yml
+- graphics/compiler/build.py
+- graphics/runtime/game-runtime.js
+- graphics/compiler/README.md
+- graphics/docs/10-STEP-3-COMPILER-IMPLEMENTATION.md
+- GRAPHICS-COMPILER-STEP-3-UPDATE-BN.txt
+- wrangler.toml
+- README-BN.txt
+- PWA-PUBLISHER-SETUP-BN.txt
+
+৫. কী সংশোধন হয়েছে
+- Graphics Workflow এখন Emscripten SDK 7.0.5 এবং raylib 6.2 release tag ব্যবহার করে।
+- Workflow ও build.py একই project.json-driven build path ব্যবহার করে।
+- C/C++ multi-translation-unit compilation এবং optional asset preload এক build driver-এ আনা হয়েছে।
+- WebAssembly output-এর manifest ও artifact validation যুক্ত হয়েছে।
+- MODULARIZE build-এর জন্য browser runtime factory initialization সংশোধন হয়েছে।
+- wrangler.toml এখন canonical Worker source path নির্দেশ করে।
+- পুরোনো Publisher Worker deployment নির্দেশনা বর্তমান Worker version অনুযায়ী সংশোধিত হয়েছে।
+
+৬. সীমাবদ্ধতা / LIVE CONFIGURATION
+- এই execution environment-এ emcc/em++/emmake নেই; তাই প্রকৃত Emscripten build চালানো যায়নি।
+- GitHub Actions-এ C এবং C++ workflow চালিয়ে বাস্তব WASM output যাচাই করতে হবে।
+- Browser WebGL 2 runtime test করা হয়নি।
+- Android/Gradle/NDK build এখানে চালানো হয়নি।
+- wrangler.toml-এ D1 database_id ZIP-এ ছিল না; কোনো অনুমানভিত্তিক ID যোগ করা হয়নি। Cloudflare Dashboard-এ DB binding (aether-mine-accounts) যুক্ত করতে হবে অথবা নিজের প্রকৃত database_id দিয়ে Wrangler config সম্পূর্ণ করতে হবে।
+- Workers AI ব্যবহার করলে AI binding-ও Cloudflare-এ configure করতে হবে।
+- games/ ফোল্ডারের game-specific HTML/JS/assets ও পৃথক Service Worker ফাইল অপরিবর্তিত রাখা হয়েছে; এই audit-এ সেগুলোর gameplay/runtime code পরিবর্তন করা হয়নি।
+
+৭. FINAL STATUS
+- Static checks এবং mock build-driver checks সফল।
+- Real CI build ও live deployment এখনো pending।
+- এই ZIP-কে static-audited update হিসেবে বিবেচনা করতে হবে; production-validated release হিসেবে নয়।

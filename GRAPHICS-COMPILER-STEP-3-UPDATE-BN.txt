@@ -2,6 +2,7 @@ AETHER MINE GRAPHICS ENGINE — ধাপ-৩ আপডেট
 =========================================
 
 এই আপডেটে Graphics Compiler V1-এর প্রাথমিক বাস্তবায়ন যুক্ত হয়েছে।
+Build pipeline: Emscripten SDK 7.0.5 + raylib 6.2 (release tag: 6.2)।
 
 নতুন/পরিবর্তিত ফাইল:
 1. .github/workflows/graphics-wasm-build.yml

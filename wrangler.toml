@@ -1,5 +1,5 @@
 name = "aether-mine-pwa-publisher"
-main = "publisher-worker.js"
+main = "worker/publisher-worker-v2.1.1.js"
 compatibility_date = "2026-12-04"
 
 [vars]
@@ -8,3 +8,14 @@ GITHUB_REPO = "aether-mine-code-studio"
 GITHUB_BRANCH = "main"
 PAGES_BASE_URL = "https://fx-fackgamer.github.io/aether-mine-code-studio"
 ALLOWED_ORIGIN = "https://fx-fackgamer.github.io"
+
+# Required external bindings for the full Accounts / Publisher Worker.
+# These are intentionally not fabricated: bind them in the Cloudflare Dashboard,
+# or add the actual database_id / AI configuration before using `wrangler deploy`.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "aether-mine-accounts"
+# database_id = "<YOUR_REAL_D1_DATABASE_ID>"
+#
+# [ai]
+# binding = "AI"
