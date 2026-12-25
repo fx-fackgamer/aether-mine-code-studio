@@ -166,11 +166,23 @@ def main():
         fail("raylib Web static library was not found or produced")
 
     compiler = "emcc" if language == "c" else "em++"
+    # The same C ABI backend is compiled into both C and C++ projects.
+    # Project translation units remain language-specific; backend source is C.
+    engine_sources = [
+        ROOT / "graphics" / "engine" / "backend" / "raylib" / "am_raylib_backend.c"
+    ]
+    for engine_source in engine_sources:
+        if not engine_source.is_file():
+            fail(f"Required engine backend source missing: {engine_source}")
+
+    compile_units = [(source, compiler) for source in source_paths]
+    compile_units += [(source, "emcc") for source in engine_sources]
     objects = []
-    for index, source in enumerate(source_paths):
+    for index, (source, unit_compiler) in enumerate(compile_units):
         obj = object_dir / f"unit-{index}.o"
+        unit_standard = standard if source in source_paths else "c11"
         command = [
-            compiler, f"-std={standard}", f"-{args.optimization}",
+            unit_compiler, f"-std={unit_standard}", f"-{args.optimization}",
             "-Wall", "-Wextra", "-Wno-unused-parameter",
             "-I", raylib / "src",
             "-I", ROOT / "graphics" / "engine" / "include",
@@ -236,7 +248,7 @@ def main():
             "compiler": "emscripten",
             "version": subprocess.check_output(["emcc", "--version"], text=True).splitlines()[0],
             "raylibVersion": raylib_version,
-            "engineApiVersion": "1.0",
+            "engineApiVersion": "1.1-step4-foundation",
         },
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "buildFlags": [
