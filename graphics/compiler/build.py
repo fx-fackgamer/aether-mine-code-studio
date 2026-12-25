@@ -1,163 +1,264 @@
 #!/usr/bin/env python3
 """AETHER MINE Graphics Compiler V1 — CI-side Emscripten build driver."""
 from __future__ import annotations
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPILER = Path(__file__).resolve().parent
 MAX_FILES = 128
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 64 * 1024 * 1024
-ALLOWED_EXT = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
+
 
 def fail(message: str) -> None:
     print(f"[AETHER GRAPHICS ERROR] {message}", file=sys.stderr)
     raise SystemExit(2)
 
+
 def run(cmd, cwd=None):
     print("+", " ".join(map(str, cmd)), flush=True)
     subprocess.run(list(map(str, cmd)), cwd=cwd, check=True)
 
+
 def safe_project_path(project: Path, value: str, must_exist=True) -> Path:
     if not isinstance(value, str) or not value or "\\" in value:
         fail(f"Invalid project path: {value!r}")
-    p = (project / value).resolve()
+    candidate = (project / value).resolve()
     try:
-        p.relative_to(project.resolve())
+        candidate.relative_to(project.resolve())
     except ValueError:
         fail(f"Path escapes project directory: {value}")
-    if must_exist and not p.is_file() and not p.is_dir():
+    if must_exist and not candidate.exists():
         fail(f"Project path does not exist: {value}")
-    return p
+    return candidate
+
 
 def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def find_raylib_library(raylib: Path) -> Path | None:
+    candidates = [
+        raylib / "src" / "libraylib.web.a",
+        raylib / "src" / "libraylib.a",
+        raylib / "build-web" / "libraylib.a",
+    ]
+    for candidate in candidates:
+        if candidate.is_file() and candidate.stat().st_size:
+            return candidate
+    return None
+
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--project", required=True, help="Project directory containing project.json")
-    ap.add_argument("--raylib", required=True, help="raylib source directory")
-    ap.add_argument("--out", default="dist/graphics-build")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--project", required=True, help="Project directory containing project.json")
+    parser.add_argument("--raylib", required=True, help="raylib source directory")
+    parser.add_argument("--out", default="dist/graphics-build")
+    parser.add_argument("--optimization", choices=("O0", "O2", "O3"), default="O2")
+    args = parser.parse_args()
 
     project = Path(args.project).resolve()
     raylib = Path(args.raylib).resolve()
-    if not project.is_dir(): fail("Project directory not found")
+    if not project.is_dir():
+        fail("Project directory not found")
+    if not raylib.is_dir():
+        fail("raylib source directory not found")
+
     config_file = project / "project.json"
-    if not config_file.is_file(): fail("project.json is required")
-    cfg = json.loads(config_file.read_text(encoding="utf-8"))
+    if not config_file.is_file():
+        fail("project.json is required")
+    try:
+        cfg = json.loads(config_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"Invalid project.json: {exc}")
+    if not isinstance(cfg, dict):
+        fail("project.json must contain a JSON object")
 
     language = cfg.get("language")
     standard = cfg.get("standard")
     allowed = {"c": {"c11", "c17"}, "cpp": {"c++17", "c++20", "c++23"}}
     if language not in allowed or standard not in allowed[language]:
         fail("Unsupported language/standard combination")
+
     sources = cfg.get("sources")
     if not isinstance(sources, list) or not sources or len(sources) > MAX_FILES:
         fail(f"sources must contain 1..{MAX_FILES} source files")
-    source_paths = [safe_project_path(project, s) for s in sources]
+    source_paths = [safe_project_path(project, source) for source in sources]
     expected_ext = {".c"} if language == "c" else {".cc", ".cpp", ".cxx"}
-    if any(p.suffix.lower() not in expected_ext for p in source_paths):
-        fail("All translation units must match the selected language")
-    if len(set(source_paths)) != len(source_paths): fail("Duplicate source file")
-    for p in source_paths:
-        if p.stat().st_size > MAX_FILE_BYTES: fail(f"Source too large: {p.name}")
+    if any(path.suffix.lower() not in expected_ext or not path.is_file() for path in source_paths):
+        fail("All translation units must match the selected language and be files")
+    if len(set(source_paths)) != len(source_paths):
+        fail("Duplicate source file")
+    for path in source_paths:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            fail(f"Source too large: {path.name}")
 
-    include_dirs = [safe_project_path(project, d) for d in cfg.get("includeDirs", [])]
-    for d in include_dirs:
-        if not d.is_dir(): fail(f"Include path is not a directory: {d}")
-    header_paths = []
-    for d in include_dirs:
-        for h in d.rglob("*"):
-            if h.is_symlink():
+    include_config = cfg.get("includeDirs", [])
+    if not isinstance(include_config, list):
+        fail("includeDirs must be an array")
+    include_dirs = [safe_project_path(project, item) for item in include_config]
+    for directory in include_dirs:
+        if not directory.is_dir():
+            fail(f"Include path is not a directory: {directory}")
+        for item in directory.rglob("*"):
+            if item.is_symlink():
                 fail("Symlinks are not allowed in include directories")
-            if h.is_file() and h.suffix.lower() in {".h", ".hh", ".hpp", ".hxx"}:
-                header_paths.append(h)
+
+    header_paths = [
+        item for directory in include_dirs for item in directory.rglob("*")
+        if item.is_file() and item.suffix.lower() in {".h", ".hh", ".hpp", ".hxx"}
+    ]
     if len(source_paths) + len(header_paths) > MAX_FILES:
         fail(f"Sources and headers exceed the {MAX_FILES}-file limit")
-    for h in header_paths:
-        if h.stat().st_size > MAX_FILE_BYTES:
-            fail(f"Header too large: {h.name}")
+    for header in header_paths:
+        if header.stat().st_size > MAX_FILE_BYTES:
+            fail(f"Header too large: {header.name}")
+
     assets_dir = cfg.get("assetsDir", "assets")
     assets_path = safe_project_path(project, assets_dir) if assets_dir else None
     asset_files = []
     if assets_path:
-        if not assets_path.is_dir(): fail("assetsDir must be a directory")
-        for p in assets_path.rglob("*"):
-            if p.is_symlink(): fail("Symlinks are not allowed in assets")
-            if p.is_file():
-                rel = p.relative_to(assets_path).as_posix()
-                if ".." in Path(rel).parts: fail("Invalid asset path")
-                asset_files.append((p, rel))
-        if sum(p.stat().st_size for p, _ in asset_files) > MAX_ASSET_BYTES:
+        if not assets_path.is_dir():
+            fail("assetsDir must be a directory")
+        for item in assets_path.rglob("*"):
+            if item.is_symlink():
+                fail("Symlinks are not allowed in assets")
+            if item.is_file():
+                relative = item.relative_to(assets_path).as_posix()
+                if sum(part == ".." for part in Path(relative).parts):
+                    fail("Invalid asset path")
+                asset_files.append((item, relative))
+        if sum(item.stat().st_size for item, _ in asset_files) > MAX_ASSET_BYTES:
             fail("Assets exceed 64 MiB limit")
 
     out = Path(args.out).resolve()
-    if out.exists(): shutil.rmtree(out)
+    if out == project or project in out.parents or out in project.parents:
+        fail("Output directory must not overwrite the source project or one of its parent directories")
+    if out.exists():
+        shutil.rmtree(out)
     out.mkdir(parents=True)
-    objdir = out / "obj"
-    objdir.mkdir()
-    raylib_build = raylib / "build-web"
-    if not (raylib_build / "raylib" / "libraylib.a").is_file() and not (raylib_build / "libraylib.a").is_file():
-        run(["emcmake", "cmake", "-S", raylib, "-B", raylib_build,
-             "-DPLATFORM=Web", "-DBUILD_EXAMPLES=OFF", "-DBUILD_SHARED_LIBS=OFF"])
+    object_dir = out / "obj"
+    object_dir.mkdir()
+
+    raylib_library = find_raylib_library(raylib)
+    if raylib_library is None:
+        raylib_build = raylib / "build-web"
+        run([
+            "emcmake", "cmake", "-S", raylib, "-B", raylib_build,
+            "-DPLATFORM=Web", "-DBUILD_EXAMPLES=OFF", "-DBUILD_SHARED_LIBS=OFF",
+        ])
         run(["cmake", "--build", raylib_build, "--config", "Release", "-j2"])
-    lib_candidates = list(raylib_build.rglob("libraylib.a"))
-    lib = lib_candidates[0] if lib_candidates else None
-    if not lib: fail("raylib Web static library was not produced")
+        candidates = list(raylib_build.rglob("libraylib.a"))
+        raylib_library = candidates[0] if candidates else None
+    if raylib_library is None:
+        fail("raylib Web static library was not found or produced")
 
     compiler = "emcc" if language == "c" else "em++"
-    std_flag = f"-std={standard}"
     objects = []
-    for i, src in enumerate(source_paths):
-        obj = objdir / f"unit-{i}.o"
-        cmd = [compiler, std_flag, "-O2", "-Wall", "-Wextra", "-Wno-unused-parameter",
-               "-I", raylib / "src", "-I", ROOT / "graphics/engine/include"]
-        for inc in include_dirs: cmd += ["-I", inc]
-        cmd += ["-c", src, "-o", obj]
-        run(cmd, cwd=project)
+    for index, source in enumerate(source_paths):
+        obj = object_dir / f"unit-{index}.o"
+        command = [
+            compiler, f"-std={standard}", f"-{args.optimization}",
+            "-Wall", "-Wextra", "-Wno-unused-parameter",
+            "-I", raylib / "src",
+            "-I", ROOT / "graphics" / "engine" / "include",
+        ]
+        for include_dir in include_dirs:
+            command += ["-I", include_dir]
+        command += ["-c", source, "-o", obj]
+        run(command, cwd=project)
         objects.append(obj)
 
-    link = [compiler, *objects, lib, "-o", out / "game.js",
-            "-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2",
-            "-sUSE_GLFW=3", "-sASYNCIFY", "-sALLOW_MEMORY_GROWTH=1",
-            "-sFORCE_FILESYSTEM=1", "-sEXIT_RUNTIME=0",
-            "-sENVIRONMENT=web", "-sASSERTIONS=1"]
+    link = [
+        compiler, *objects, raylib_library, "-o", out / "game.js",
+        "-sWASM=1",
+        "-sMODULARIZE=1",
+        "-sEXPORT_NAME=createAetherGame",
+        "-sMIN_WEBGL_VERSION=2",
+        "-sMAX_WEBGL_VERSION=2",
+        "-sUSE_GLFW=3",
+        "-sASYNCIFY",
+        "-sALLOW_MEMORY_GROWTH=1",
+        "-sFORCE_FILESYSTEM=1",
+        "-sEXIT_RUNTIME=0",
+        "-sENVIRONMENT=web",
+        "-sASSERTIONS=1",
+        "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']",
+    ]
     if asset_files:
         link += ["--preload-file", f"{assets_path}@/assets"]
     run(link, cwd=project)
 
     artifacts = []
-    for name, role in [("game.js", "loader"), ("game.wasm", "wasm"), ("game.data", "asset-data")]:
-        p = out / name
-        if p.is_file():
-            artifacts.append({"name": name, "role": role, "sizeBytes": p.stat().st_size, "sha256": sha256(p)})
-    if not any(a["role"] == "loader" for a in artifacts) or not any(a["role"] == "wasm" for a in artifacts):
-        fail("Required game.js/game.wasm output missing")
+    for name, role in (
+        ("game.js", "loader"),
+        ("game.wasm", "wasm"),
+        ("game.data", "asset-data"),
+    ):
+        artifact = out / name
+        if artifact.is_file():
+            artifacts.append({
+                "name": name,
+                "role": role,
+                "sizeBytes": artifact.stat().st_size,
+                "sha256": sha256(artifact),
+            })
+    if not any(item["role"] == "loader" for item in artifacts):
+        fail("Required game.js output missing")
+    if not any(item["role"] == "wasm" for item in artifacts):
+        fail("Required game.wasm output missing")
 
-    asset_records = [{"path": rel, "sizeBytes": p.stat().st_size, "sha256": sha256(p)}
-                     for p, rel in asset_files]
+    asset_records = [
+        {"path": relative, "sizeBytes": item.stat().st_size, "sha256": sha256(item)}
+        for item, relative in asset_files
+    ]
+    raylib_version = os.getenv("RAYLIB_VERSION", "6.2")
     manifest = {
-        "schemaVersion": 1, "projectId": str(cfg.get("projectId") or project.name)[:128],
+        "schemaVersion": 1,
+        "projectId": str(cfg.get("projectId") or project.name)[:128],
         "buildId": os.getenv("GITHUB_RUN_ID", "local"),
-        "target": "web-wasm", "language": language, "standard": standard,
-        "toolchain": {"compiler": "emscripten", "version": subprocess.check_output(
-            ["emcc", "--version"], text=True).splitlines()[0],
-            "raylibVersion": "6.2", "engineApiVersion": "1.0"},
+        "target": "web-wasm",
+        "language": language,
+        "standard": standard,
+        "toolchain": {
+            "compiler": "emscripten",
+            "version": subprocess.check_output(["emcc", "--version"], text=True).splitlines()[0],
+            "raylibVersion": raylib_version,
+            "engineApiVersion": "1.0",
+        },
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "buildFlags": ["-O2", "-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2",
-                       "-sUSE_GLFW=3", "-sASYNCIFY", "-sALLOW_MEMORY_GROWTH=1"],
-        "artifacts": artifacts, "assets": asset_records
+        "buildFlags": [
+            f"-{args.optimization}", "-sWASM=1", "-sMIN_WEBGL_VERSION=2",
+            "-sMAX_WEBGL_VERSION=2", "-sUSE_GLFW=3", "-sASYNCIFY",
+            "-sALLOW_MEMORY_GROWTH=1", "-sMODULARIZE=1",
+        ],
+        "artifacts": artifacts,
+        "assets": asset_records,
     }
-    (out / "build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    (out / "build.log").write_text("Build completed. See CI log for compiler diagnostics.\n", encoding="utf-8")
-    print(f"[AETHER GRAPHICS] SUCCESS: {len(source_paths)} translation unit(s), {len(asset_files)} asset(s)")
+    (out / "build-manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    (out / "build.log").write_text(
+        "Build completed. See CI log for compiler diagnostics.\n", encoding="utf-8"
+    )
+    print(
+        f"[AETHER GRAPHICS] SUCCESS: {len(source_paths)} translation unit(s), "
+        f"{len(asset_files)} asset(s)"
+    )
     print(f"[AETHER GRAPHICS] Output: {out}")
+
 
 if __name__ == "__main__":
     main()

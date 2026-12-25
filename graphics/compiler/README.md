@@ -31,7 +31,7 @@ For C++ use `"language": "cpp"` and a supported standard such as `"c++17"`; ever
 
 Use **Actions → AETHER MINE Graphics WASM Build → Run workflow**, then select `c-smoke` or `cpp-smoke`. The workflow uploads the browser runtime and compiler artifacts together.
 
-The build driver expects `emcc`, `em++`, `emcmake`, CMake, Python 3, and a raylib source checkout. See `graphics/docs/10-STEP-3-COMPILER-IMPLEMENTATION.md`.
+The CI workflow installs Emscripten SDK 7.0.5, builds raylib 6.2 from its `6.2` release tag with `emmake`, then invokes the build driver. The driver can also use an existing `libraylib.web.a`; its CMake fallback requires `emcmake`, CMake, and Python 3. See `graphics/docs/10-STEP-3-COMPILER-IMPLEMENTATION.md`.
 
 ## Limits and safety
 
