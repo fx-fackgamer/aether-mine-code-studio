@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-mine.invalid/schemas/graphics-build-manifest.schema.json",
+  "title": "AETHER MINE Graphics Build Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "projectId",
+    "target",
+    "language",
+    "standard",
+    "toolchain",
+    "artifacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "buildId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "web-wasm",
+        "android-native",
+        "desktop-native"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "c",
+        "cpp"
+      ]
+    },
+    "standard": {
+      "type": "string",
+      "enum": [
+        "c11",
+        "c17",
+        "c++17",
+        "c++20",
+        "c++23"
+      ]
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compiler",
+        "version"
+      ],
+      "properties": {
+        "compiler": {
+          "type": "string",
+          "enum": [
+            "emscripten",
+            "native"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "raylibVersion": {
+          "type": "string"
+        },
+        "engineApiVersion": {
+          "type": "string"
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "sizeBytes",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]+$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "loader",
+              "wasm",
+              "asset-data",
+              "native-package",
+              "desktop-executable",
+              "metadata"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "buildFlags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 256
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sizeBytes",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    }
+  }
+}
