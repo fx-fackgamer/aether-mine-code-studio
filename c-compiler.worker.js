@@ -23,16 +23,89 @@ async function loadCompiler() {
   if (!compilerPromise) {
     compilerPromise = Promise.all([import(BROWSERCC_URL), import(WASI_URL)])
       .then(([compiler, runtime]) => {
-        if (typeof compiler.compile !== "function") throw new Error("Clang compiler module not found.");
+        if (typeof compiler.Clang !== "function" || typeof compiler.LLD !== "function" ||
+            typeof compiler.setUpSysroot !== "function")
+          throw new Error("BrowserCC Clang/LLD compiler exports are incomplete.");
         if (!runtime.WASI || !runtime.File || !runtime.OpenFile || !runtime.ConsoleStdout)
           throw new Error("WASI Runtime exports are incomplete.");
         return {
-          compile: compiler.compile, WASI: runtime.WASI, File: runtime.File,
+          Clang: compiler.Clang, LLD: compiler.LLD,
+          setUpSysroot: compiler.setUpSysroot,
+          WASI: runtime.WASI, File: runtime.File,
           OpenFile: runtime.OpenFile, ConsoleStdout: runtime.ConsoleStdout
         };
       }).catch(error => { compilerPromise = null; throw error; });
   }
   return compilerPromise;
+}
+
+async function compileCWithClang({ Clang, LLD, setUpSysroot, source, fileName, flags }) {
+  let driverStderr = "";
+  let compileStderr = "";
+  const driverPrintErr = (data) => { driverStderr += String(data) + "\n"; };
+  const compilePrintErr = (data) => { compileStderr += String(data) + "\n"; };
+
+  const clangPromise = Clang({ thisProgram: "clang", printErr: compilePrintErr });
+  const lldPromise = LLD({ thisProgram: "wasm-ld", printErr: compilePrintErr });
+
+  const sysrootResponse = await fetch(new URL("sysroot.tar", BROWSERCC_URL).href);
+  if (!sysrootResponse.ok) {
+    throw new Error(`BrowserCC sysroot download failed (${sysrootResponse.status}).`);
+  }
+  const sysroot = await sysrootResponse.arrayBuffer();
+
+  // Ask the C driver for its exact frontend and linker arguments.
+  const driver = await Clang({ thisProgram: "clang", printErr: driverPrintErr });
+  driver.FS.writeFile(fileName, source);
+  driver.FS.mkdirTree("/lib/wasm32-wasi");
+  driver.FS.mkdirTree("/include/c++/v1");
+  driver.FS.writeFile("/lib/wasm32-wasi/crt1-command.o", new Uint8Array(0));
+  driver.FS.writeFile("/lib/wasm32-wasi/crt1-reactor.o", new Uint8Array(0));
+
+  const driverExit = driver.callMain([fileName, ...flags, "-###"]);
+  if (driverExit !== 0) {
+    throw new Error(driverStderr.trim() || `Clang C driver failed with code ${driverExit}.`);
+  }
+
+  const lines = driverStderr.split("\n");
+  function readInvocation(key) {
+    const line = lines.find(value => value.includes(key));
+    if (!line) throw new Error(`Clang did not produce the expected ${key} invocation.`);
+    const quoted = line.match(/"([^"]*)"/g);
+    if (!quoted) throw new Error(`Could not parse Clang ${key} arguments.`);
+    const args = quoted.map(value => value.slice(1, -1)).slice(1);
+    const outputIndex = args.findIndex(value => value === "-o");
+    if (outputIndex < 0 || !args[outputIndex + 1])
+      throw new Error(`Clang ${key} invocation has no output file.`);
+    return { args, outputFileName: args[outputIndex + 1] };
+  }
+
+  const frontend = readInvocation("-cc1");
+  const linker = readInvocation("wasm-ld");
+  const compileDiagnostics = compileStderr;
+
+  const clang = await clangPromise;
+  clang.FS.writeFile(fileName, source);
+  setUpSysroot(clang, sysroot);
+  const compileExit = clang.callMain(frontend.args);
+  if (compileExit !== 0) {
+    return { compileOutput: compileStderr || compileDiagnostics, module: null };
+  }
+
+  const objectBytes = clang.FS.readFile(frontend.outputFileName, { encoding: "binary" });
+  const lld = await lldPromise;
+  lld.FS.writeFile(frontend.outputFileName, objectBytes);
+  setUpSysroot(lld, sysroot);
+  const linkExit = lld.callMain(linker.args);
+  if (linkExit !== 0) {
+    return { compileOutput: compileStderr || compileDiagnostics, module: null };
+  }
+
+  const wasmBytes = lld.FS.readFile(linker.outputFileName, { encoding: "binary" });
+  return {
+    compileOutput: compileDiagnostics,
+    module: await WebAssembly.compile(wasmBytes)
+  };
 }
 
 async function compileAndRun({ requestId, source, standard = "c11", stdin = "" }) {
@@ -47,13 +120,18 @@ async function compileAndRun({ requestId, source, standard = "c11", stdin = "" }
       throw new Error("Supported C standards: C11 and C17.");
 
     send("STATUS", { requestId, status: "loading", message: "Loading Clang / LLVM C compiler..." });
-    const { compile, WASI, File, OpenFile, ConsoleStdout } = await loadCompiler();
+    const { Clang, LLD, setUpSysroot, WASI, File, OpenFile, ConsoleStdout } = await loadCompiler();
     if (activeRequestId !== requestId) return;
 
     send("STATUS", { requestId, status: "compiling", message: `Compiling C source (${standard.toUpperCase()})...` });
-    const result = await compile({
-      source, fileName: "main.c",
-      flags: ["-x", "c", `-std=${standard}`, "-O0"]
+    // BrowserCC's public compile() hardcodes its driver as "clang++".
+    // Its getCompilerInvocation() also places flags after the input filename,
+    // so "-x c" arrives too late to change that input's language.
+    // Build the C invocation directly with the "clang" driver instead.
+    const result = await compileCWithClang({
+      Clang, LLD, setUpSysroot, source,
+      fileName: "main.c",
+      flags: [`-std=${standard}`, "-O0"]
     });
     if (activeRequestId !== requestId) return;
 
