@@ -2,9 +2,9 @@
 
 ## Delivered
 
-- A dedicated GitHub Actions workflow: `.github/workflows/graphics-wasm-build.yml`.
-- Pinned toolchain install command for Emscripten SDK 7.0.5.
-- raylib 6.2 Web backend build from its upstream source.
+- A dedicated GitHub Actions workflow: `.github/workflows/graphics-wasm-build.yml`, using `graphics/compiler/build.py` as the single project build driver.
+- Emscripten SDK installed by the GitHub Actions toolchain setup.
+- raylib 6.2 Web backend build from its upstream `6.2` release tag.
 - `graphics/compiler/build.py` build driver.
 - C11 and C++17 multi-translation-unit smoke projects.
 - Asset preloading into Emscripten MEMFS at `/assets`.
@@ -17,7 +17,7 @@
 3. Select **AETHER MINE Graphics WASM Build**.
 4. Choose `c-smoke` or `cpp-smoke`.
 5. Run the workflow and wait for the job.
-6. Download the `aether-mine-graphics-wasm` artifact.
+6. Download the matching `AETHER-MINE-GRAPHICS-c-smoke-WASM` or `AETHER-MINE-GRAPHICS-cpp-smoke-WASM` artifact.
 7. Serve the extracted files over HTTPS or localhost and open `index.html`.
 
 A push touching `graphics/**` also runs the default C smoke build.
@@ -37,7 +37,7 @@ Each project has a `project.json` file:
 }
 ```
 
-All source files must match the selected language. Header files are reached through include directives and configured include directories. The build driver compiles each translation unit to an object file and links all objects in one final Emscripten link step.
+All source files must match the selected language. Header files are reached through include directives and configured include directories. The GitHub Actions workflow invokes the build driver. It compiles each translation unit to an object file and links all objects in one final Emscripten link step.
 
 ## Output
 
@@ -69,4 +69,4 @@ All source files must match the selected language. Header files are reached thro
 - [ ] Browser launches the output with WebGL 2.
 - [ ] Fullscreen and runtime error display work.
 
-The code is prepared for CI validation. Until the checklist has been run on GitHub Actions and a real browser, this milestone should be described as implementation-ready, not production-validated.
+The code is prepared for CI validation. The workflow and source files pass static checks, but the Emscripten build and browser runtime still require a successful GitHub Actions run and real-browser test. This milestone is not yet production-validated.
