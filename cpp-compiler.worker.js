@@ -3,7 +3,7 @@
    C++ Compiler Worker
    Compiler: Clang / LLVM via browsercc
    Runtime: WebAssembly + WASI
-   Initial Standard: C++17
+   Supported modes: C++17 / C++20 / C++23
    ========================================================= */
 
 "use strict";
@@ -97,8 +97,16 @@ async function compileAndRun({
       throw new Error("Source code exceeds the 100 KB limit.");
     }
 
-    if (standard !== "c++17") {
-      throw new Error("Currently supported standard: C++17 only.");
+    const supportedStandards = new Set([
+      "c++17",
+      "c++20",
+      "c++23"
+    ]);
+
+    if (!supportedStandards.has(standard)) {
+      throw new Error(
+        "Unsupported C++ standard. Choose C++17, C++20, or C++23."
+      );
     }
 
     send("STATUS", {
@@ -123,12 +131,12 @@ async function compileAndRun({
       message: "Compiling C++ source..."
     });
 
-    // C++17 compilation
+    // Compile using the exact standard selected in the C++ Studio UI.
     const result = await compile({
       source,
       fileName: "main.cpp",
       flags: [
-        "-std=c++17",
+        `-std=${standard}`,
         "-O0",
         "-fno-exceptions"
       ]
@@ -291,5 +299,5 @@ self.addEventListener("message", event => {
 });
 
 send("READY", {
-  message: "AETHER MINE CRAFT C++ Compiler Worker ready."
+  message: "AETHER MINE CRAFT C++ Compiler Worker ready (C++17/C++20/C++23 modes)."
 });

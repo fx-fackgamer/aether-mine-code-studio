@@ -1,0 +1,88 @@
+AETHER MINE CRAFT — C++20 / C++23 STANDARD UPDATE V1
+
+উদ্দেশ্য:
+C++ STUDIO-তে C++17-এর পাশাপাশি C++20 এবং C++23 নির্বাচন করে Compile & Run করার ব্যবস্থা যোগ করা হয়েছে।
+
+পরিবর্তিত ফাইল:
+1. index.html
+2. cpp-compiler.worker.js
+3. sw.js
+
+GitHub Repository-তে Replace করার সঠিক Path:
+- index.html              -> Repository Root/index.html
+- cpp-compiler.worker.js  -> Repository Root/cpp-compiler.worker.js
+- sw.js                   -> Repository Root/sw.js
+
+পরিবর্তন:
+- C++ Editor Toolbar-এ Language Standard selector যোগ হয়েছে।
+- উপলব্ধ নির্বাচন: C++17, C++20, C++23।
+- নির্বাচিত Standard Compile Worker-এ পাঠানো হয়।
+- Worker নির্বাচিত Standard অনুযায়ী -std=c++17 / -std=c++20 / -std=c++23 ব্যবহার করে।
+- Run & Output Page-এ নির্বাচিত Standard দেখায়।
+- Project Save করলে Standard-ও Project-এর সঙ্গে সংরক্ষিত হয়।
+- পুরোনো Project-এ Standard না থাকলে C++17 default হবে।
+- Service Worker cache v34 থেকে v35 করা হয়েছে।
+
+গুরুত্বপূর্ণ:
+এই আপডেট Compiler-কে C++20/C++23 mode-এ compile করার নির্দেশ দেয়। কিন্তু কোনো Standard-কে সম্পূর্ণ সমর্থিত ঘোষণা করা হচ্ছে না। BrowserCC/Clang build-এর বাস্তব feature support, WASI runtime এবং standard library-এর সীমাবদ্ধতা আলাদা করে পরীক্ষা করতে হবে।
+C++20/C++23 test program Compile ও Run সফল না হওয়া পর্যন্ত ওই Standard-কে verified বলা যাবে না।
+
+Deploy করার পর পরীক্ষা:
+1. Home -> AETHER MINE CRAFT -> C++ STUDIO খুলুন।
+2. Standard selector থেকে C++20 নির্বাচন করুন।
+3. নিচের C++20 test code Compile & Run করুন।
+4. একইভাবে C++23 নির্বাচন করে C++23 test code চালান।
+5. পুরোনো C++17 test-ও চালিয়ে নিশ্চিত করুন আগের support অক্ষত আছে।
+
+C++20 Test:
+#include <iostream>
+#include <concepts>
+#include <ranges>
+#include <vector>
+
+template <typename T>
+concept Integer = std::integral<T>;
+
+template <Integer T>
+T add(T a, T b) { return a + b; }
+
+int main() {
+    std::vector<int> values{1, 2, 3, 4};
+    auto even = values | std::views::filter(
+        [](int n) { return n % 2 == 0; }
+    );
+
+    std::cout << "C++20: " << add(20, 22) << "\\n";
+    std::cout << "Even:";
+    for (int n : even) std::cout << " " << n;
+    std::cout << "\\n";
+}
+
+Expected output:
+C++20: 42
+Even: 2 4
+
+C++23 Test:
+#include <iostream>
+
+constexpr int classify(int value) {
+    if consteval {
+        return value + 1;
+    } else {
+        return value + 2;
+    }
+}
+
+static_assert(classify(40) == 41);
+
+int main() {
+    std::cout << "C++23: " << classify(40) << "\\n";
+}
+
+Expected output:
+C++23: 42
+
+এই Test-টি C++23-এর if consteval core-language feature যাচাই করে; অতিরিক্ত C++23 standard-library feature-এর ওপর নির্ভর করে না।
+
+পরীক্ষার সীমা:
+এই প্যাকেজ তৈরির সময় Node.js দিয়ে index.html-এর inline JavaScript এবং cpp-compiler.worker.js-এর syntax check করা হয়েছে। Live browser-based Clang compilation, GitHub Pages deployment এবং Android device execution এখানে চালানো হয়নি।

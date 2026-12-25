@@ -493,7 +493,7 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 .cpp-ide-brand{font-size:16px;font-weight:950;letter-spacing:.4px;color:#f4f8ff}.cpp-ide-brand small{display:block;margin-top:3px;color:#8eabc5;font-size:9px;letter-spacing:1px}
 .cpp-language-pill{border:1px solid #3a6689;border-radius:999px;padding:6px 10px;background:#102d48;color:#bfe4ff;font-size:10px;font-weight:850;white-space:nowrap}
 .cpp-toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;align-items:center}
-.cpp-tool{border:1px solid #315573;border-radius:8px;padding:8px 10px;background:linear-gradient(180deg,#173b59,#102b43);color:#e8f4ff;font-size:11px;font-weight:800;min-height:34px}
+.cpp-tool{border:1px solid #315573;border-radius:8px;padding:8px 10px;background:linear-gradient(180deg,#173b59,#102b43);color:#e8f4ff;font-size:11px;font-weight:800;min-height:34px}.cpp-standard-label{font-size:10px;font-weight:800;color:#a9c9df;white-space:nowrap}.cpp-standard-select{border:1px solid #4380a8;border-radius:8px;padding:8px 28px 8px 10px;background:#102d48;color:#e8f4ff;font-size:11px;font-weight:850;min-height:34px;max-width:145px}
 .cpp-tool.primary{border-color:#3286ba;background:linear-gradient(135deg,#0879bd,#15518b)}.cpp-tool.run{border-color:#267d65;background:linear-gradient(135deg,#147b61,#105440)}.cpp-tool:active{transform:scale(.98)}
 .cpp-filebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;background:#101e2e;border:1px solid #263d54;border-bottom:0;border-radius:11px 11px 0 0;color:#b9d2e8;font-size:11px}
 .cpp-editor-shell{height:min(62dvh,680px);min-height:300px;border:1px solid #263d54;border-radius:0 0 11px 11px;overflow:hidden;background:#101820;position:relative}
@@ -632,11 +632,17 @@ button{border:0;cursor:pointer;touch-action:manipulation}
   <section id="cppEditorPanel" class="hidden" aria-label="C++ Studio Editor">
     <div class="cpp-ide-top">
       <div class="cpp-ide-brand">λ C++ STUDIO<small>PROFESSIONAL DEVELOPMENT ENVIRONMENT</small></div>
-      <span class="cpp-language-pill">C++ · C++17</span>
+      <span class="cpp-language-pill" id="cppEditorLanguagePill">C++ · C++17</span>
     </div>
     <div class="cpp-toolbar" role="toolbar" aria-label="C++ Editor Toolbar">
       <button class="cpp-tool" id="cppNewBtn" type="button">＋ New Project</button>
       <button class="cpp-tool primary" id="cppSaveBtn" type="button">▣ Save</button>
+      <label class="cpp-standard-label" for="cppStandardSelect">Standard</label>
+      <select class="cpp-standard-select" id="cppStandardSelect" aria-label="C++ Language Standard">
+        <option value="c++17" selected>C++17</option>
+        <option value="c++20">C++20</option>
+        <option value="c++23">C++23</option>
+      </select>
       <button class="cpp-tool run" id="cppCompileBtn" type="button">▶ Run &amp; Output</button>
       <button class="cpp-tool" id="cppFindBtn" type="button">⌕ Find</button>
       <button class="cpp-tool" id="cppReplaceBtn" type="button">⇄ Replace</button>
@@ -663,7 +669,7 @@ int main() {
       <span class="cpp-run-project" id="cppRunProjectName">main.cpp</span>
     </div>
     <div class="cpp-run-actions">
-      <span class="cpp-language-pill">C++ · C++17</span>
+      <span class="cpp-language-pill" id="cppRunLanguagePill">C++ · C++17</span>
       <button class="cpp-tool run" id="cppRunAgainBtn" type="button">▶ Compile &amp; Run</button>
       <button class="cpp-tool cpp-run-stop" id="cppStopBtn" type="button" disabled>■ Stop</button>
       <button class="cpp-tool" id="cppClearOutputBtn" type="button">Clear Output</button>
@@ -1921,7 +1927,7 @@ $('amCancelEdit').addEventListener('click',()=>{$('amEditModal').classList.add('
 
 
 // C++ STUDIO — Monaco Editor and local project workspace
-let cppEditor=null,cppCurrentProject={id:'cpp-default',name:'main',code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',updatedAt:Date.now()},cppFontSize=13,cppMonacoReady=false;
+let cppEditor=null,cppCurrentProject={id:'cpp-default',name:'main',code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',standard:'c++17',updatedAt:Date.now()},cppFontSize=13,cppMonacoReady=false;
 const CPP_STORE_KEY='aether_mine_craft_cpp_projects_v1';
 function cppReadCode(){return cppEditor?cppEditor.getValue():$('cppFallbackEditor').value;}
 function cppSetCode(code){if(cppEditor)cppEditor.setValue(code||'');$('cppFallbackEditor').value=code||'';}
@@ -1929,17 +1935,20 @@ function cppStatus(msg){$('cppEditorStatus').textContent=msg;}
 function cppLoadProjects(){try{return JSON.parse(localStorage.getItem(CPP_STORE_KEY)||'[]');}catch(_){return[];}}
 function cppSaveProjects(list){localStorage.setItem(CPP_STORE_KEY,JSON.stringify(list));}
 function cppUpdateFile(){ $('cppCurrentFile').textContent='● '+(cppCurrentProject.name||'main').replace(/\.cpp$/i,'')+'.cpp'; }
-function cppCreateProject(){const name=prompt('নতুন C++ Project-এর নাম লিখুন:','My C++ Project');if(!name||!name.trim())return;const clean=name.trim().replace(/\.cpp$/i,'');const projects=cppLoadProjects();if(projects.some(p=>p.name.toLowerCase()===clean.toLowerCase())){toast('এই নামে Project আগে থেকেই আছে।');return;}cppCurrentProject={id:'cpp-'+Date.now(),name:clean,code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',updatedAt:Date.now()};cppSetCode(cppCurrentProject.code);cppUpdateFile();cppStatus('New project created · Not saved');$('cppOutput').textContent='নতুন Project তৈরি হয়েছে। Save চাপলে Project সংরক্ষিত হবে।';cppShowEditor();}
+function cppSelectedStandard(){return ['c++17','c++20','c++23'].includes($('cppStandardSelect').value)?$('cppStandardSelect').value:'c++17';}
+function cppSetStandard(standard){const allowed=['c++17','c++20','c++23'];const value=allowed.includes(standard)?standard:'c++17';$('cppStandardSelect').value=value;cppCurrentProject.standard=value;$('cppEditorLanguagePill').textContent='C++ · '+value.toUpperCase().replace('C++','C++');$('cppRunLanguagePill').textContent='C++ · '+value.toUpperCase().replace('C++','C++');}
+
+function cppCreateProject(){const name=prompt('নতুন C++ Project-এর নাম লিখুন:','My C++ Project');if(!name||!name.trim())return;const clean=name.trim().replace(/\.cpp$/i,'');const projects=cppLoadProjects();if(projects.some(p=>p.name.toLowerCase()===clean.toLowerCase())){toast('এই নামে Project আগে থেকেই আছে।');return;}cppCurrentProject={id:'cpp-'+Date.now(),name:clean,code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',standard:'c++17',updatedAt:Date.now()};cppSetStandard('c++17');cppSetCode(cppCurrentProject.code);cppUpdateFile();cppStatus('New project created · Not saved');$('cppOutput').textContent='নতুন Project তৈরি হয়েছে। Save চাপলে Project সংরক্ষিত হবে।';cppShowEditor();}
 function cppSaveProject(){const code=cppReadCode();const projects=cppLoadProjects();const idx=projects.findIndex(p=>p.id===cppCurrentProject.id);const item={...cppCurrentProject,code,updatedAt:Date.now()};if(idx>=0)projects[idx]=item;else projects.unshift(item);cppSaveProjects(projects);cppCurrentProject=item;cppUpdateFile();cppStatus('Saved successfully · '+new Date(item.updatedAt).toLocaleString());toast('C++ Project সংরক্ষিত হয়েছে।');}
 function cppDownloadProject(project){try{const item=project||cppCurrentProject;const source=project?String(project.code||''):cppReadCode();const base=String(item.name||'main').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'main';const blob=new Blob([source],{type:'text/x-c++src;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=base+'.cpp';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('C++ Source Download শুরু হয়েছে।');}catch(error){toast('Download করা যায়নি: '+(error.message||'Unknown error'));}}
 function cppShowProjects(){hideMainWorkspacePanels();hideCraftPanel();$('craftDetail').classList.add('hidden');$('craftHome').classList.add('hidden');$('cppProjectsPanel').classList.remove('hidden');cppRenderProjects();}
-function cppRenderProjects(){const host=$('cppProjectList');const projects=cppLoadProjects();if(!projects.length){host.innerHTML='<div class="cpp-empty">এখনো কোনো C++ Project Save করা হয়নি।<br>New C++ Project তৈরি করে Save করুন।</div>';return;}host.innerHTML='';projects.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(p=>{const card=document.createElement('div');card.className='cpp-project-card';const meta=document.createElement('div');meta.className='meta';const title=document.createElement('strong');title.textContent=p.name+'.cpp';const date=document.createElement('small');date.textContent='Last saved: '+new Date(p.updatedAt||Date.now()).toLocaleString();meta.append(title,date);const actions=document.createElement('div');actions.className='cpp-project-actions';const open=document.createElement('button');open.className='cpp-tool primary';open.textContent='Open';open.onclick=()=>{cppCurrentProject={...p};cppSetCode(p.code);cppUpdateFile();cppShowEditor();cppStatus('Project opened');};const download=document.createElement('button');download.className='cpp-tool';download.textContent='Download';download.onclick=()=>cppDownloadProject(p);const del=document.createElement('button');del.className='cpp-tool';del.textContent='Delete';del.onclick=()=>{if(!confirm('এই Project Delete করতে চাও?'))return;cppSaveProjects(cppLoadProjects().filter(x=>x.id!==p.id));cppRenderProjects();};actions.append(open,download,del);card.append(meta,actions);host.append(card);});}
+function cppRenderProjects(){const host=$('cppProjectList');const projects=cppLoadProjects();if(!projects.length){host.innerHTML='<div class="cpp-empty">এখনো কোনো C++ Project Save করা হয়নি।<br>New C++ Project তৈরি করে Save করুন।</div>';return;}host.innerHTML='';projects.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(p=>{const card=document.createElement('div');card.className='cpp-project-card';const meta=document.createElement('div');meta.className='meta';const title=document.createElement('strong');title.textContent=p.name+'.cpp';const date=document.createElement('small');date.textContent='Last saved: '+new Date(p.updatedAt||Date.now()).toLocaleString();meta.append(title,date);const actions=document.createElement('div');actions.className='cpp-project-actions';const open=document.createElement('button');open.className='cpp-tool primary';open.textContent='Open';open.onclick=()=>{cppCurrentProject={...p,standard:p.standard||'c++17'};cppSetStandard(cppCurrentProject.standard);cppSetCode(p.code);cppUpdateFile();cppShowEditor();cppStatus('Project opened');};const download=document.createElement('button');download.className='cpp-tool';download.textContent='Download';download.onclick=()=>cppDownloadProject(p);const del=document.createElement('button');del.className='cpp-tool';del.textContent='Delete';del.onclick=()=>{if(!confirm('এই Project Delete করতে চাও?'))return;cppSaveProjects(cppLoadProjects().filter(x=>x.id!==p.id));cppRenderProjects();};actions.append(open,download,del);card.append(meta,actions);host.append(card);});}
 function openCppEditor(){cppShowEditor();cppInitMonaco();}
 function cppShowEditor(){hideMainWorkspacePanels();hideCraftPanel();$('craftHome').classList.add('hidden');$('craftDetail').classList.add('hidden');$('cppEditorPanel').classList.remove('hidden');$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');if(cppMonacoReady&&cppEditor)cppEditor.layout();}
 function cppInitMonaco(){if(cppMonacoReady)return;const fallback=()=>{ $('cppMonacoHost').style.display='none';$('cppFallbackEditor').style.display='block';cppStatus('Monaco CDN unavailable · Basic editor mode');};const loader=document.createElement('script');loader.src='https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.js';loader.onload=()=>{try{window.require.config({paths:{vs:'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs'}});window.require(['vs/editor/editor.main'],()=>{cppEditor=monaco.editor.create($('cppMonacoHost'),{value:cppCurrentProject.code,language:'cpp',theme:'vs-dark',automaticLayout:true,fontSize:cppFontSize,lineNumbers:'on',minimap:{enabled:false},scrollBeyondLastLine:false,wordWrap:'off',tabSize:4,insertSpaces:true,autoClosingBrackets:'always',autoClosingQuotes:'always',formatOnPaste:true,formatOnType:true,bracketPairColorization:{enabled:true},padding:{top:12,bottom:12},smoothScrolling:true});cppMonacoReady=true;$('cppFallbackEditor').style.display='none';cppStatus('Monaco Editor ready · C++');cppEditor.onDidChangeCursorPosition(e=>$('cppCursorStatus').textContent='Ln '+e.position.lineNumber+', Col '+e.position.column);cppEditor.onDidChangeModelContent(()=>{if(cppCurrentProject.id==='cpp-default')cppCurrentProject.code=cppReadCode();});});}catch(e){fallback();}};loader.onerror=fallback;document.head.appendChild(loader);}
 function cppRunFind(replace){if(cppEditor){cppEditor.focus();cppEditor.getAction(replace?'editor.action.startFindReplaceAction':'actions.find').run();}else{const q=prompt('Find text:');if(!q)return;const t=$('cppFallbackEditor');const i=t.value.indexOf(q);if(i>=0){t.focus();t.setSelectionRange(i,i+q.length);}else toast('Text পাওয়া যায়নি।');}}
 function cppCopyCut(cut){const text=cppEditor?cppEditor.getModel().getValueInRange(cppEditor.getSelection()):$('cppFallbackEditor').value;const copy=text||cppReadCode();if(navigator.clipboard?.writeText){navigator.clipboard.writeText(copy).then(()=>{if(cut&&cppEditor)cppEditor.executeEdits('cut',[{range:cppEditor.getSelection(),text:''}]);else if(cut)$('cppFallbackEditor').setRangeText('', $('cppFallbackEditor').selectionStart,$('cppFallbackEditor').selectionEnd,'start');toast(cut?'Cut completed':'Code copied');}).catch(()=>toast('Clipboard permission পাওয়া যায়নি।'));}else toast('এই Browser-এ Clipboard API পাওয়া যায়নি।');}
-$('cppNewBtn').addEventListener('click',cppCreateProject);$('cppProjectsNew').addEventListener('click',cppCreateProject);$('cppSaveBtn').addEventListener('click',cppSaveProject);$('cppProjectsBtn').addEventListener('click',cppShowProjects);$('cppProjectsBack').addEventListener('click',cppShowEditor);$('cppBackBtn').addEventListener('click',showCraftHome);$('cppFindBtn').addEventListener('click',()=>cppRunFind(false));$('cppReplaceBtn').addEventListener('click',()=>cppRunFind(true));$('cppCopyBtn').addEventListener('click',()=>cppCopyCut(false));$('cppCutBtn').addEventListener('click',()=>cppCopyCut(true));$('cppFontUp').addEventListener('click',()=>{cppFontSize=Math.min(28,cppFontSize+1);if(cppEditor)cppEditor.updateOptions({fontSize:cppFontSize});else $('cppFallbackEditor').style.fontSize=cppFontSize+'px';});$('cppFontDown').addEventListener('click',()=>{cppFontSize=Math.max(9,cppFontSize-1);if(cppEditor)cppEditor.updateOptions({fontSize:cppFontSize});else $('cppFallbackEditor').style.fontSize=cppFontSize+'px';});$('cppFullBtn').addEventListener('click',()=>{const panel=$('cppEditorPanel');panel.classList.toggle('cpp-fullscreen');$('cppFullBtn').textContent=panel.classList.contains('cpp-fullscreen')?'⛶ Exit Full':'⛶ Editor Full';if(cppEditor)setTimeout(()=>cppEditor.layout(),80);});/* =========================================================
+$('cppStandardSelect').addEventListener('change',()=>{cppSetStandard(cppSelectedStandard());cppStatus('Language standard: '+cppSelectedStandard());});cppSetStandard(cppCurrentProject.standard||'c++17');$('cppNewBtn').addEventListener('click',cppCreateProject);$('cppProjectsNew').addEventListener('click',cppCreateProject);$('cppSaveBtn').addEventListener('click',cppSaveProject);$('cppProjectsBtn').addEventListener('click',cppShowProjects);$('cppProjectsBack').addEventListener('click',cppShowEditor);$('cppBackBtn').addEventListener('click',showCraftHome);$('cppFindBtn').addEventListener('click',()=>cppRunFind(false));$('cppReplaceBtn').addEventListener('click',()=>cppRunFind(true));$('cppCopyBtn').addEventListener('click',()=>cppCopyCut(false));$('cppCutBtn').addEventListener('click',()=>cppCopyCut(true));$('cppFontUp').addEventListener('click',()=>{cppFontSize=Math.min(28,cppFontSize+1);if(cppEditor)cppEditor.updateOptions({fontSize:cppFontSize});else $('cppFallbackEditor').style.fontSize=cppFontSize+'px';});$('cppFontDown').addEventListener('click',()=>{cppFontSize=Math.max(9,cppFontSize-1);if(cppEditor)cppEditor.updateOptions({fontSize:cppFontSize});else $('cppFallbackEditor').style.fontSize=cppFontSize+'px';});$('cppFullBtn').addEventListener('click',()=>{const panel=$('cppEditorPanel');panel.classList.toggle('cpp-fullscreen');$('cppFullBtn').textContent=panel.classList.contains('cpp-fullscreen')?'⛶ Exit Full':'⛶ Editor Full';if(cppEditor)setTimeout(()=>cppEditor.layout(),80);});/* =========================================================
    AETHER MINE CRAFT
    C++ COMPILER INTEGRATION
    Clang / LLVM + WebAssembly
@@ -1949,6 +1958,7 @@ let cppCompilerWorker = null;
 let cppCompileTimer = null;
 let cppCompileRequestId = 0;
 let cppRunSourceSnapshot = '';
+let cppRunStandardSnapshot = 'c++17';
 
 function cppRunPageStatus(status, meta = '') {
   $('cppRunStatus').textContent = status;
@@ -1969,6 +1979,8 @@ function cppClearRunPanels() {
 
 function cppOpenRunPage() {
   cppRunSourceSnapshot = cppReadCode();
+  cppRunStandardSnapshot = cppSelectedStandard();
+  cppSetStandard(cppRunStandardSnapshot);
   if (!cppRunSourceSnapshot || !cppRunSourceSnapshot.trim()) {
     cppStatus('Empty source code');
     toast('প্রথমে C++ Code লিখুন।');
@@ -2127,7 +2139,7 @@ function cppRunProgram() {
     type: 'COMPILE_AND_RUN',
     requestId,
     source: cppRunSourceSnapshot,
-    standard: 'c++17',
+    standard: cppRunStandardSnapshot,
     stdin: $('cppRunInput').value || ''
   });
 }
