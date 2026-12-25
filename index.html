@@ -760,6 +760,15 @@ int main(void) {
       </section>
     </div>
   </section>
+  <section id="cProjectsPanel" class="hidden" aria-label="C Projects">
+    <div class="cpp-ide-top">
+      <div class="cpp-ide-brand">λ PROJECT LIBRARY<small>C STUDIO · PROJECT MANAGEMENT</small></div>
+      <button class="cpp-tool" id="cProjectsBack" type="button">← Back to Editor</button>
+    </div>
+    <h2 style="font-size:20px;margin:5px 0 14px;color:#edf6ff">Saved C Projects</h2>
+    <div id="cProjectList" class="cpp-project-list"></div>
+    <button class="cpp-tool primary" id="cProjectsNew" type="button" style="margin-top:14px">＋ New C Project</button>
+  </section>
   <section id="cppProjectsPanel" class="hidden" aria-label="C++ Projects">
     <div class="cpp-ide-top"><div class="cpp-ide-brand">λ PROJECT LIBRARY<small>C++ PROJECT MANAGEMENT</small></div><button class="cpp-tool" id="cppProjectsBack" type="button">← Editor</button></div>
     <h2>Saved C++ Projects</h2><div id="cppProjectList" class="cpp-project-list"></div>
@@ -1187,7 +1196,7 @@ function updateNumbers(){
 function readTab(){if(['html','css','js'].includes(activeTab))draft[activeTab]=$('codeInput').value;else if(activeTab==='url')draft.url=$('projectUrlInput').value.trim();}
 function switchTab(tab){readTab();activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const isUrl=tab==='url';$('urlEditorPanel').classList.toggle('hidden',!isUrl);$('codeInput').parentElement.classList.toggle('hidden',isUrl);$('projectUrlInput').value=draft.url||'';if(!isUrl){$('codeInput').value=draft[tab]||'';$('codeInput').placeholder='এখানে '+(tab==='js'?'JavaScript':tab.toUpperCase())+' কোড লিখুন...';updateNumbers();}}
 function hideLuaWorkspacePanels(){['luaNovaHub','orbitLumenPanel','lumiPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
-function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel','cEditorPanel','cRunPage'].forEach(id=>$(id)?.classList.add('hidden'));}
+function hideMainWorkspacePanels(){['projectHub','editorPanel','projectsPage','cppEditorPanel','cppRunPage','cppProjectsPanel','cEditorPanel','cRunPage','cProjectsPanel'].forEach(id=>$(id)?.classList.add('hidden'));}
 function hideCraftPanel(){$('craftHome')?.classList.add('hidden');}
 function showEditor(){hideLuaWorkspacePanels();hideCraftPanel();$('projectHub').classList.add('hidden');$('projectsPage').classList.add('hidden');$('editorPanel').classList.remove('hidden');$('editorPanel').classList.remove('fullscreen-editor');requestAnimationFrame(updateNumbers);}
 function showHub(){hideLuaWorkspacePanels();hideCraftPanel();$('editorPanel').classList.add('hidden');$('projectsPage').classList.add('hidden');$('projectHub').classList.remove('hidden');}
@@ -1938,8 +1947,9 @@ function cppSaveProjects(list){localStorage.setItem(CPP_STORE_KEY,JSON.stringify
 function cppUpdateFile(){ $('cppCurrentFile').textContent='● '+(cppCurrentProject.name||'main').replace(/\.cpp$/i,'')+'.cpp'; }
 function cppCreateProject(){const name=prompt('নতুন C++ Project-এর নাম লিখুন:','My C++ Project');if(!name||!name.trim())return;const clean=name.trim().replace(/\.cpp$/i,'');const projects=cppLoadProjects();if(projects.some(p=>p.name.toLowerCase()===clean.toLowerCase())){toast('এই নামে Project আগে থেকেই আছে।');return;}cppCurrentProject={id:'cpp-'+Date.now(),name:clean,code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',updatedAt:Date.now()};cppSetCode(cppCurrentProject.code);cppUpdateFile();cppStatus('New project created · Not saved');$('cppOutput').textContent='নতুন Project তৈরি হয়েছে। Save চাপলে Project সংরক্ষিত হবে।';cppShowEditor();}
 function cppSaveProject(){const code=cppReadCode();const projects=cppLoadProjects();const idx=projects.findIndex(p=>p.id===cppCurrentProject.id);const item={...cppCurrentProject,code,updatedAt:Date.now()};if(idx>=0)projects[idx]=item;else projects.unshift(item);cppSaveProjects(projects);cppCurrentProject=item;cppUpdateFile();cppStatus('Saved successfully · '+new Date(item.updatedAt).toLocaleString());toast('C++ Project সংরক্ষিত হয়েছে।');}
+function cppDownloadProject(project){try{const item=project||cppCurrentProject;const source=project?String(project.code||''):cppReadCode();const base=String(item.name||'main').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'main';const blob=new Blob([source],{type:'text/x-c++src;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=base+'.cpp';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('C++ Source Download শুরু হয়েছে।');}catch(error){toast('Download করা যায়নি: '+(error.message||'Unknown error'));}}
 function cppShowProjects(){hideMainWorkspacePanels();hideCraftPanel();$('craftDetail').classList.add('hidden');$('craftHome').classList.add('hidden');$('cppProjectsPanel').classList.remove('hidden');cppRenderProjects();}
-function cppRenderProjects(){const host=$('cppProjectList');const projects=cppLoadProjects();if(!projects.length){host.innerHTML='<div class="cpp-empty">এখনো কোনো C++ Project Save করা হয়নি।<br>New C++ Project তৈরি করে Save করুন।</div>';return;}host.innerHTML='';projects.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(p=>{const card=document.createElement('div');card.className='cpp-project-card';const meta=document.createElement('div');meta.className='meta';const title=document.createElement('strong');title.textContent=p.name+'.cpp';const date=document.createElement('small');date.textContent='Last saved: '+new Date(p.updatedAt||Date.now()).toLocaleString();meta.append(title,date);const actions=document.createElement('div');actions.className='cpp-project-actions';const open=document.createElement('button');open.className='cpp-tool primary';open.textContent='Open';open.onclick=()=>{cppCurrentProject={...p};cppSetCode(p.code);cppUpdateFile();cppShowEditor();cppStatus('Project opened');};const del=document.createElement('button');del.className='cpp-tool';del.textContent='Delete';del.onclick=()=>{if(!confirm('এই Project Delete করতে চাও?'))return;cppSaveProjects(cppLoadProjects().filter(x=>x.id!==p.id));cppRenderProjects();};actions.append(open,del);card.append(meta,actions);host.append(card);});}
+function cppRenderProjects(){const host=$('cppProjectList');const projects=cppLoadProjects();if(!projects.length){host.innerHTML='<div class="cpp-empty">এখনো কোনো C++ Project Save করা হয়নি।<br>New C++ Project তৈরি করে Save করুন।</div>';return;}host.innerHTML='';projects.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(p=>{const card=document.createElement('div');card.className='cpp-project-card';const meta=document.createElement('div');meta.className='meta';const title=document.createElement('strong');title.textContent=p.name+'.cpp';const date=document.createElement('small');date.textContent='Last saved: '+new Date(p.updatedAt||Date.now()).toLocaleString();meta.append(title,date);const actions=document.createElement('div');actions.className='cpp-project-actions';const open=document.createElement('button');open.className='cpp-tool primary';open.textContent='Open';open.onclick=()=>{cppCurrentProject={...p};cppSetCode(p.code);cppUpdateFile();cppShowEditor();cppStatus('Project opened');};const download=document.createElement('button');download.className='cpp-tool';download.textContent='Download';download.onclick=()=>cppDownloadProject(p);const del=document.createElement('button');del.className='cpp-tool';del.textContent='Delete';del.onclick=()=>{if(!confirm('এই Project Delete করতে চাও?'))return;cppSaveProjects(cppLoadProjects().filter(x=>x.id!==p.id));cppRenderProjects();};actions.append(open,download,del);card.append(meta,actions);host.append(card);});}
 function openCppEditor(){cppShowEditor();cppInitMonaco();}
 function cppShowEditor(){hideMainWorkspacePanels();hideCraftPanel();$('craftHome').classList.add('hidden');$('craftDetail').classList.add('hidden');$('cppEditorPanel').classList.remove('hidden');$('workspace').classList.remove('lua-hub-mode','lua-editor-mode','lua-lumi-mode');if(cppMonacoReady&&cppEditor)cppEditor.layout();}
 function cppInitMonaco(){if(cppMonacoReady)return;const fallback=()=>{ $('cppMonacoHost').style.display='none';$('cppFallbackEditor').style.display='block';cppStatus('Monaco CDN unavailable · Basic editor mode');};const loader=document.createElement('script');loader.src='https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.js';loader.onload=()=>{try{window.require.config({paths:{vs:'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs'}});window.require(['vs/editor/editor.main'],()=>{cppEditor=monaco.editor.create($('cppMonacoHost'),{value:cppCurrentProject.code,language:'cpp',theme:'vs-dark',automaticLayout:true,fontSize:cppFontSize,lineNumbers:'on',minimap:{enabled:false},scrollBeyondLastLine:false,wordWrap:'off',tabSize:4,insertSpaces:true,autoClosingBrackets:'always',autoClosingQuotes:'always',formatOnPaste:true,formatOnType:true,bracketPairColorization:{enabled:true},padding:{top:12,bottom:12},smoothScrolling:true});cppMonacoReady=true;$('cppFallbackEditor').style.display='none';cppStatus('Monaco Editor ready · C++');cppEditor.onDidChangeCursorPosition(e=>$('cppCursorStatus').textContent='Ln '+e.position.lineNumber+', Col '+e.position.column);cppEditor.onDidChangeModelContent(()=>{if(cppCurrentProject.id==='cpp-default')cppCurrentProject.code=cppReadCode();});});}catch(e){fallback();}};loader.onerror=fallback;document.head.appendChild(loader);}
@@ -2229,24 +2239,147 @@ function cInitMonaco() {
   document.head.appendChild(loader);
 }
 function openCEditor() { cShowEditor(); cInitMonaco(); }
+const C_STORE_KEY = 'aetherCraftCProjects';
+function cLoadProjects() {
+  try {
+    const value = JSON.parse(localStorage.getItem(C_STORE_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch (_) { return []; }
+}
+function cWriteProjects(list) {
+  localStorage.setItem(C_STORE_KEY, JSON.stringify(list));
+}
 function cCreateProject() {
   const name = prompt('নতুন C Project-এর নাম লিখুন:', 'My C Project');
   if (!name || !name.trim()) return;
+  const clean = name.trim().replace(/\.c$/i, '');
+  if (cLoadProjects().some(p => String(p.name || '').toLowerCase() === clean.toLowerCase())) {
+    toast('এই নামে C Project আগে থেকেই আছে। অন্য নাম দিন।');
+    return;
+  }
   cCurrentProject = {
-    id: 'c-' + Date.now(), name: name.trim().replace(/\.c$/i, ''),
-    code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, AETHER MINE!\\n");\n    return 0;\n}'
+    id: 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    name: clean,
+    code: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, AETHER MINE!\\n");\n    return 0;\n}',
+    updatedAt: Date.now()
   };
-  cSetCode(cCurrentProject.code); cUpdateFile(); cStatus('New C project created · Not saved'); cShowEditor();
+  cSetCode(cCurrentProject.code);
+  cUpdateFile();
+  cStatus('New C project created · Not saved');
+  toast('নতুন C Project তৈরি হয়েছে। Save চাপুন।');
+  cShowEditor();
 }
 function cSaveProject() {
   try {
-    const list = JSON.parse(localStorage.getItem('aetherCraftCProjects') || '[]');
-    const item = { ...cCurrentProject, code: cReadCode(), updatedAt: Date.now() };
+    const list = cLoadProjects();
+    const item = {
+      ...cCurrentProject,
+      name: String(cCurrentProject.name || 'main').trim().replace(/\.c$/i, '') || 'main',
+      code: cReadCode(),
+      updatedAt: Date.now()
+    };
     const index = list.findIndex(p => p.id === item.id);
+    const duplicate = list.find(p => p.id !== item.id &&
+      String(p.name || '').toLowerCase() === item.name.toLowerCase());
+    if (duplicate) {
+      toast('এই নামে অন্য Project আছে। New Project থেকে আলাদা নাম দিন।');
+      return;
+    }
     if (index >= 0) list[index] = item; else list.unshift(item);
-    localStorage.setItem('aetherCraftCProjects', JSON.stringify(list));
-    cCurrentProject = item; cUpdateFile(); cStatus('C Project saved'); toast('C Project সংরক্ষিত হয়েছে।');
-  } catch (error) { toast('Project Save হয়নি: ' + error.message); }
+    cWriteProjects(list);
+    cCurrentProject = item;
+    cUpdateFile();
+    cStatus('Saved successfully · ' + new Date(item.updatedAt).toLocaleString());
+    toast('C Project সংরক্ষিত হয়েছে।');
+  } catch (error) {
+    toast('Project Save হয়নি: ' + (error && error.message ? error.message : 'Storage error'));
+  }
+}
+function cShowProjects() {
+  hideMainWorkspacePanels();
+  hideLuaWorkspacePanels();
+  hideCraftPanel();
+  $('craftHome').classList.add('hidden');
+  $('craftDetail').classList.add('hidden');
+  $('cProjectsPanel').classList.remove('hidden');
+  cRenderProjects();
+}
+function cRenderProjects() {
+  const host = $('cProjectList');
+  host.textContent = '';
+  const projects = cLoadProjects().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (!projects.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cpp-empty';
+    empty.textContent = 'এখনো কোনো C Project Save করা হয়নি। C Studio-তে ফিরে New Project তৈরি করে Save করুন।';
+    host.appendChild(empty);
+    return;
+  }
+  projects.forEach(project => {
+    const card = document.createElement('div');
+    card.className = 'cpp-project-card';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const title = document.createElement('strong');
+    title.textContent = (project.name || 'Untitled') + '.c';
+    const date = document.createElement('small');
+    date.textContent = 'Last saved: ' + new Date(project.updatedAt || Date.now()).toLocaleString();
+    meta.append(title, date);
+    const actions = document.createElement('div');
+    actions.className = 'cpp-project-actions';
+    const open = document.createElement('button');
+    open.className = 'cpp-tool primary';
+    open.type = 'button';
+    open.textContent = 'Load';
+    open.addEventListener('click', () => {
+      cCurrentProject = { ...project };
+      cSetCode(project.code || '');
+      cUpdateFile();
+      cStatus('Project loaded · ' + project.name);
+      cShowEditor();
+      toast('C Project Load হয়েছে।');
+    });
+    const download = document.createElement('button');
+    download.className = 'cpp-tool';
+    download.type = 'button';
+    download.textContent = 'Download';
+    download.addEventListener('click', () => cDownloadProject(project));
+    const del = document.createElement('button');
+    del.className = 'cpp-tool';
+    del.type = 'button';
+    del.textContent = 'Delete';
+    del.addEventListener('click', () => {
+      if (!confirm('“' + (project.name || 'Untitled') + '” C Project Delete করবেন?')) return;
+      try {
+        cWriteProjects(cLoadProjects().filter(item => item.id !== project.id));
+        cRenderProjects();
+        toast('C Project Delete হয়েছে।');
+      } catch (error) {
+        toast('Delete করা যায়নি: ' + (error.message || 'Storage error'));
+      }
+    });
+    actions.append(open, download, del);
+    card.append(meta, actions);
+    host.appendChild(card);
+  });
+}
+function cDownloadProject(project = cCurrentProject) {
+  try {
+    const code = project === cCurrentProject ? cReadCode() : String(project.code || '');
+    const filename = (String(project.name || 'main').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'main') + '.c';
+    const blob = new Blob([code], { type: 'text/x-csrc;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('C Source Download শুরু হয়েছে।');
+  } catch (error) {
+    toast('Download করা যায়নি: ' + (error.message || 'Unknown error'));
+  }
 }
 function cOpenRunPage() {
   cRunSourceSnapshot = cReadCode();
@@ -2368,7 +2501,9 @@ $('cFullBtn').addEventListener('click', () => {
   $('cFullBtn').textContent = $('cEditorPanel').classList.contains('cpp-fullscreen') ? '⛶ Exit Full' : '⛶ Editor Full';
   if (cEditor) setTimeout(() => cEditor.layout(), 80);
 });
-$('cProjectsBtn').addEventListener('click', () => toast('C Project Library ধাপ ৭-এ যুক্ত হবে।'));
+$('cProjectsBtn').addEventListener('click', cShowProjects);
+$('cProjectsBack').addEventListener('click', cShowEditor);
+$('cProjectsNew').addEventListener('click', cCreateProject);
 $('cBackBtn').addEventListener('click', showCraftHome);
 $('cFallbackEditor').addEventListener('input', () => { cCurrentProject.code = $('cFallbackEditor').value; });
 
