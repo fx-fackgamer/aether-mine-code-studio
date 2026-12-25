@@ -1,0 +1,39 @@
+AETHER MINE GRAPHICS ENGINE — ধাপ-২ আপডেট নির্দেশনা
+=====================================================
+
+এই আপডেটে Graphics Architecture-এর নথি ও প্রাথমিক Public API Contract যুক্ত হয়েছে।
+
+নতুন প্রধান Folder:
+graphics/
+
+গুরুত্বপূর্ণ ফাইল:
+graphics/docs/README.md
+graphics/docs/01-GRAPHICS-ARCHITECTURE-SPECIFICATION.md
+graphics/docs/02-FOLDER-AND-FILE-STRUCTURE.md
+graphics/docs/03-ENGINE-MODULE-DESIGN.md
+graphics/docs/04-GRAPHICS-API-CONTRACT.md
+graphics/docs/05-COMPILER-AND-RUNTIME-DESIGN.md
+graphics/docs/06-DEPENDENCY-VERSION-LICENSE-REVIEW.md
+graphics/docs/07-SECURITY-AND-PERFORMANCE-DESIGN.md
+graphics/docs/08-CRAFT-INTEGRATION-AND-ACCEPTANCE.md
+
+Public API Contract Headers:
+graphics/engine/include/aether_mine.h
+graphics/engine/include/am_types.h
+graphics/engine/include/am_core.h
+graphics/engine/include/am_2d.h
+graphics/engine/include/am_3d.h
+graphics/engine/include/am_input.h
+graphics/engine/include/am_asset.h
+graphics/engine/include/am_audio.h
+graphics/engine/include/am_object.h
+graphics/engine/include/am_scene.h
+
+ধাপ-২-এ কোনো Existing Console Compiler, Account, PWA, Publisher বা APK Builder পরিবর্তন করা হয়নি।
+
+গুরুত্বপূর্ণ:
+এই Headers এখন API Contract Declaration মাত্র। Function implementation নেই।
+Emscripten Install, raylib Build, WASM Compile এবং Browser Runtime Test এই ধাপের অংশ নয়।
+এগুলো পরবর্তী Implementation Steps-এ করা হবে।
+
+GitHub-এ আপডেট করার সময় ZIP-এর ভিতরের মূল Repository Folder-এর ফাইলগুলো একই Repository Path-এ যোগ করবে।
