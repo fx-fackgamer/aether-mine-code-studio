@@ -1,0 +1,253 @@
+
+name: AETHER MINE Graphics WASM Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Graphics project to build"
+        required: true
+        type: choice
+        options:
+          - c-smoke
+          - cpp-smoke
+      optimization:
+        description: "Build optimization"
+        required: true
+        default: "O2"
+        type: choice
+        options:
+          - O0
+          - O2
+          - O3
+
+  push:
+    paths:
+      - "graphics/**"
+      - ".github/workflows/graphics-wasm-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-graphics-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graphics-wasm-build:
+    name: Graphics WASM - ${{ matrix.project }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - c-smoke
+          - cpp-smoke
+
+    env:
+      PROJECT_NAME: ${{ matrix.project }}
+      BUILD_DIR: build/${{ matrix.project }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: "latest"
+          actions-cache-folder: "emsdk-cache"
+
+      - name: Verify Emscripten
+        shell: bash
+        run: |
+          emcc --version
+          em++ --version
+          node --version
+
+      - name: Select Project Settings
+        shell: bash
+        run: |
+          if [ "$PROJECT_NAME" = "c-smoke" ]; then
+            echo "COMPILER=emcc" >> "$GITHUB_ENV"
+            echo "SOURCE_EXT=c" >> "$GITHUB_ENV"
+          elif [ "$PROJECT_NAME" = "cpp-smoke" ]; then
+            echo "COMPILER=em++" >> "$GITHUB_ENV"
+            echo "SOURCE_EXT=cpp" >> "$GITHUB_ENV"
+          else
+            echo "Unsupported project"
+            exit 1
+          fi
+
+      - name: Validate Project
+        shell: bash
+        run: |
+          PROJECT_DIR="graphics/compiler/projects/$PROJECT_NAME"
+
+          test -f "$PROJECT_DIR/project.json"
+          test -d "$PROJECT_DIR/src"
+          test -d "$PROJECT_DIR/include"
+
+          find "$PROJECT_DIR/src" \
+            -type f \
+            \( -name "*.c" -o -name "*.cpp" \)
+
+      - name: Prepare Build Directory
+        run: |
+          mkdir -p "$BUILD_DIR"
+
+      - name: Compile Graphics Project
+        shell: bash
+        run: |
+          PROJECT_DIR="graphics/compiler/projects/$PROJECT_NAME"
+
+          mapfile -t SOURCES < <(
+            find "$PROJECT_DIR/src" \
+              -type f \
+              \( -name "*.c" -o -name "*.cpp" \) \
+              | sort
+          )
+
+          if [ "${#SOURCES[@]}" -eq 0 ]; then
+            echo "No source files found"
+            exit 1
+          fi
+
+          COMPILER_FLAGS=(
+            "-I$PROJECT_DIR/include"
+            "-Igraphics/engine/include"
+            "-std=c11"
+            "-Wall"
+            "-Wextra"
+          )
+
+          if [ "$PROJECT_NAME" = "cpp-smoke" ]; then
+            COMPILER_FLAGS=(
+              "-I$PROJECT_DIR/include"
+              "-Igraphics/engine/include"
+              "-std=c++17"
+              "-Wall"
+              "-Wextra"
+            )
+          fi
+
+          OPT_LEVEL="${{ github.event.inputs.optimization || 'O2' }}"
+
+          case "$OPT_LEVEL" in
+            O0|O2|O3)
+              COMPILER_FLAGS+=("-$OPT_LEVEL")
+              ;;
+            *)
+              echo "Invalid optimization"
+              exit 1
+              ;;
+          esac
+
+          "$COMPILER" \
+            "${COMPILER_FLAGS[@]}" \
+            "${SOURCES[@]}" \
+            -o "$BUILD_DIR/game.js" \
+            -s WASM=1 \
+            -s MODULARIZE=1 \
+            -s EXPORT_NAME=createAetherGame \
+            -s ALLOW_MEMORY_GROWTH=1 \
+            -s EXIT_RUNTIME=0 \
+            -s ENVIRONMENT=web,worker \
+            -s FILESYSTEM=1 \
+            -s EXPORTED_RUNTIME_METHODS=ccall,cwrap \
+            -s NO_EXIT_RUNTIME=1
+
+      - name: Copy Runtime Files
+        shell: bash
+        run: |
+          cp graphics/runtime/game-runtime.html \
+            "$BUILD_DIR/index.html"
+
+          cp graphics/runtime/game-runtime.js \
+            "$BUILD_DIR/game-runtime.js"
+
+          cp graphics/runtime/game-runtime.css \
+            "$BUILD_DIR/game-runtime.css"
+
+      - name: Link Game Assets
+        shell: bash
+        run: |
+          PROJECT_DIR="graphics/compiler/projects/$PROJECT_NAME"
+
+          if [ -d "$PROJECT_DIR/assets" ]; then
+            if find "$PROJECT_DIR/assets" -type f \
+              ! -name "README.md" | grep -q .; then
+
+              mkdir -p "$BUILD_DIR/assets"
+
+              cp -R "$PROJECT_DIR/assets/." \
+                "$BUILD_DIR/assets/"
+
+              echo "Assets copied successfully."
+            fi
+          fi
+
+      - name: Generate Build Manifest
+        shell: bash
+        run: |
+          cat > "$BUILD_DIR/build-manifest.json" <<EOF
+          {
+            "engine": "AETHER MINE GRAPHICS ENGINE",
+            "version": "1.0.0",
+            "compiler": "$COMPILER",
+            "project": "$PROJECT_NAME",
+            "target": "WebAssembly",
+            "optimization": "${{ github.event.inputs.optimization || 'O2' }}",
+            "output": [
+              "game.js",
+              "game.wasm",
+              "index.html",
+              "game-runtime.js",
+              "game-runtime.css"
+            ]
+          }
+          EOF
+
+      - name: Verify WASM Output
+        shell: bash
+        run: |
+          test -f "$BUILD_DIR/game.js"
+          test -f "$BUILD_DIR/game.wasm"
+          test -s "$BUILD_DIR/game.wasm"
+
+          file "$BUILD_DIR/game.wasm"
+
+          echo "Graphics WASM build successful!"
+
+      - name: Package Build Log
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$BUILD_DIR"
+
+          {
+            echo "AETHER MINE Graphics Compiler"
+            echo "Project: $PROJECT_NAME"
+            echo "Status: ${{ job.status }}"
+            echo "Date: $(date -u)"
+            emcc --version || true
+          } > "$BUILD_DIR/build.log"
+
+      - name: Upload WASM Build Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-MINE-GRAPHICS-${{ matrix.project }}-WASM
+          path: build/${{ matrix.project }}/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-MINE-GRAPHICS-${{ matrix.project }}-LOG
+          path: build/${{ matrix.project }}/build.log
+          if-no-files-found: warn
+          retention-days: 7
