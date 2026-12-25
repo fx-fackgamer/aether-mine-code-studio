@@ -1,5 +1,47 @@
-# Graphics Compiler
+# AETHER MINE Graphics Compiler — V1
 
-Reserved for the dedicated C and C++ Graphics build pipeline. Do not modify or reuse the existing root-level Console Compiler workers.
+The dedicated WebAssembly build pipeline is separate from the existing console C/C++ compiler workers.
 
-Planned: C/C++ graphics workers, build orchestrator, target configuration and build-manifest schema. Actual Emscripten toolchain execution is not implemented in Architecture Step 2.
+## Pipeline
+
+1. Select a project folder containing `project.json`.
+2. Validate language, standard, source files, include directories and assets.
+3. Build raylib 6.2 for the Emscripten Web target.
+4. Compile each C/C++ translation unit independently.
+5. Link all object files with raylib and Emscripten.
+6. Preload the optional `assets/` directory into `/assets`.
+7. Emit `game.js`, `game.wasm`, optional `game.data`, `build-manifest.json`, and `build.log`.
+
+## Project manifest
+
+```json
+{
+  "projectId": "my-graphics-game",
+  "language": "c",
+  "standard": "c11",
+  "sources": ["src/main.c", "src/player.c"],
+  "includeDirs": ["include"],
+  "assetsDir": "assets"
+}
+```
+
+For C++ use `"language": "cpp"` and a supported standard such as `"c++17"`; every translation unit must be `.cc`, `.cpp`, or `.cxx`. C and C++ translation units cannot be mixed in this first milestone.
+
+## Run in CI
+
+Use **Actions → AETHER MINE Graphics WASM Build → Run workflow**, then select `c-smoke` or `cpp-smoke`. The workflow uploads the browser runtime and compiler artifacts together.
+
+The build driver expects `emcc`, `em++`, `emcmake`, CMake, Python 3, and a raylib source checkout. See `graphics/docs/10-STEP-3-COMPILER-IMPLEMENTATION.md`.
+
+## Limits and safety
+
+- Maximum 128 translation units.
+- Maximum 2 MiB per source/header input checked by the driver.
+- Maximum 64 MiB total assets.
+- Project paths must remain inside the project directory; symlink assets are rejected.
+- CI is the trusted compilation environment. The browser Worker must not attempt to execute native `emcc` binaries.
+- Build artifacts are Web targets only; they are not APK/AAB or native desktop binaries.
+
+## Status
+
+Compiler orchestration, CI workflow, C/C++ multi-file smoke projects, asset preloading and browser runtime shell are implemented. A successful Emscripten CI run and browser WebGL 2 test are still required before calling the toolchain production-validated.
