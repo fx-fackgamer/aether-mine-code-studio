@@ -1,5 +1,15 @@
-# Browser Game Runtime
+# AETHER MINE Graphics Browser Runtime
 
-Reserved for the isolated browser game host. Planned files are `game-runtime.html`, `game-runtime.js`, `game-runtime.css`, and optional `runtime-worker.js`.
+`game-runtime.html` is the isolated browser entry page for a WebAssembly build.
 
-No runtime implementation is included yet. Runtime must isolate user game code from editor/account privileges and load only validated build artifacts.
+Required files in the same deployment directory:
+- `index.html` (copy of `game-runtime.html`)
+- `game-runtime.css`
+- `game-runtime.js`
+- `game.js`
+- `game.wasm`
+- `game.data` when assets were preloaded
+
+The runtime checks WebAssembly and WebGL 2 support, creates a canvas, loads Emscripten output and provides a fullscreen control. Serve over HTTPS or localhost; do not run from `file://`.
+
+This runtime is a separate game page and must not be embedded into the privileged editor DOM. Production integration should use a sandboxed iframe and a restrictive Content Security Policy. This first runtime shell is not yet an account/editor integration.
