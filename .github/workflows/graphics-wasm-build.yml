@@ -1,4 +1,3 @@
-
 name: AETHER MINE Graphics WASM Build
 
 on:
@@ -41,7 +40,7 @@ jobs:
     env:
       PROJECT_NAME: ${{ matrix.project }}
       BUILD_DIR: build/${{ matrix.project }}
-      RAYLIB_VERSION: "6.2.0"
+      RAYLIB_VERSION: "6.2"
 
     steps:
       - name: Checkout Repository
@@ -50,277 +49,104 @@ jobs:
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
-          version: latest
+          version: 7.0.5
           actions-cache-folder: emsdk-cache
-
-      # ==========================================
-      # TOOLCHAIN VERIFICATION
-      # ==========================================
 
       - name: Verify Toolchain
         shell: bash
         run: |
-          set -e
-
+          set -euo pipefail
           echo "Checking Emscripten C..."
           emcc --version
-
           echo "Checking Emscripten C++..."
           em++ --version
-
           echo "Checking Node.js..."
           node --version
-
           echo "Checking Make..."
           make --version
-
-          echo "Checking Emscripten Make..."
+          echo "Checking Emscripten Make wrapper..."
           command -v emmake
-          emmake make --version
-
           echo "ALL TOOLCHAIN CHECKS PASSED"
 
-      # ==========================================
-      # RAYLIB 6.2.0
-      # ==========================================
-
       - name: Download raylib
+        shell: bash
         run: |
-          git clone \
-            --depth 1 \
-            --branch "$RAYLIB_VERSION" \
-            https://github.com/raysan5/raylib.git \
-            raylib
+          set -euo pipefail
+          git clone --depth 1 --branch "$RAYLIB_VERSION" \
+            https://github.com/raysan5/raylib.git raylib
+          test -f raylib/src/Makefile
+          test -f raylib/src/raylib.h
 
       - name: Build raylib WebAssembly Library
         shell: bash
         run: |
-          set -e
-
-          cd raylib/src
-
-          emmake make \
+          set -euo pipefail
+          emmake make -C raylib/src \
             PLATFORM=PLATFORM_WEB \
             RAYLIB_LIBTYPE=STATIC \
+            RAYLIB_BUILD_MODE=RELEASE \
             -B
-
-          test -s libraylib.web.a
-
-          echo "raylib WebAssembly build successful."
-
-      - name: Verify raylib
-        run: |
-          test -f raylib/src/raylib.h
           test -s raylib/src/libraylib.web.a
+          echo "raylib WebAssembly library built."
 
-          echo "raylib 6.2.0 verified."
-
-      # ==========================================
-      # PROJECT VALIDATION
-      # ==========================================
-
-      - name: Validate Graphics Project
+      - name: Build C or C++ Graphics Project
         shell: bash
+        env:
+          BUILD_OPTIMIZATION: ${{ github.event.inputs.optimization || 'O2' }}
         run: |
-          set -e
-
+          set -euo pipefail
           PROJECT_DIR="graphics/compiler/projects/$PROJECT_NAME"
-
-          test -f "$PROJECT_DIR/project.json"
-          test -d "$PROJECT_DIR/src"
-          test -d "$PROJECT_DIR/include"
-
-          if [ "$PROJECT_NAME" = "c-smoke" ]; then
-            find "$PROJECT_DIR/src" -type f -name "*.c" | grep -q .
-          else
-            find "$PROJECT_DIR/src" -type f -name "*.cpp" | grep -q .
-          fi
-
-      - name: Prepare Build Directory
-        run: |
           mkdir -p "$BUILD_DIR"
 
-      # ==========================================
-      # C / C++ GRAPHICS COMPILATION
-      # ==========================================
+          python3 graphics/compiler/build.py \
+            --project "$PROJECT_DIR" \
+            --raylib "$GITHUB_WORKSPACE/raylib" \
+            --out "$GITHUB_WORKSPACE/$BUILD_DIR" \
+            --optimization "$BUILD_OPTIMIZATION"
 
-      - name: Compile Graphics Project
+      - name: Copy Graphics Runtime
         shell: bash
         run: |
           set -euo pipefail
-
-          PROJECT_DIR="graphics/compiler/projects/$PROJECT_NAME"
-          RAYLIB_DIR="$GITHUB_WORKSPACE/raylib"
-
-          if [ "$PROJECT_NAME" = "c-smoke" ]; then
-            COMPILER="emcc"
-            STANDARD="-std=c11"
-            SOURCE_PATTERN="*.c"
-          else
-            COMPILER="em++"
-            STANDARD="-std=c++17"
-            SOURCE_PATTERN="*.cpp"
-          fi
-
-          mapfile -t SOURCES < <(
-            find "$PROJECT_DIR/src" \
-              -type f \
-              -name "$SOURCE_PATTERN" \
-              | sort
-          )
-
-          if [ "${#SOURCES[@]}" -eq 0 ]; then
-            echo "No source files found."
-            exit 1
-          fi
-
-          OPT_LEVEL="${{ github.event.inputs.optimization || 'O2' }}"
-
-          case "$OPT_LEVEL" in
-            O0|O2|O3) ;;
-            *)
-              echo "Invalid optimization."
-              exit 1
-              ;;
-          esac
-
-          FLAGS=(
-            "$STANDARD"
-            "-$OPT_LEVEL"
-            "-Wall"
-            "-Wextra"
-            "-DPLATFORM_WEB"
-
-            "-I$PROJECT_DIR/include"
-            "-Igraphics/engine/include"
-            "-I$RAYLIB_DIR/src"
-
-            -sWASM=1
-            -sMODULARIZE=1
-            -sEXPORT_NAME=createAetherGame
-            -sALLOW_MEMORY_GROWTH=1
-            -sEXIT_RUNTIME=0
-            -sENVIRONMENT=web
-            -sUSE_GLFW=3
-            -sMIN_WEBGL_VERSION=2
-            -sMAX_WEBGL_VERSION=2
-            -sASSERTIONS=1
-            -sFILESYSTEM=1
-            "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']"
-          )
-
-          ASSET_DIR="$PROJECT_DIR/assets"
-
-          if [ -d "$ASSET_DIR" ] && \
-             find "$ASSET_DIR" -type f \
-             ! -name "README.md" | grep -q .; then
-
-            FLAGS+=(
-              --preload-file
-              "$ASSET_DIR@/assets"
-            )
-          fi
-
-          "$COMPILER" \
-            "${SOURCES[@]}" \
-            "$RAYLIB_DIR/src/libraylib.web.a" \
-            "${FLAGS[@]}" \
-            -o "$BUILD_DIR/game.js"
-
-          echo "Graphics compilation completed."
-
-      # ==========================================
-      # RUNTIME FILES
-      # ==========================================
-
-      - name: Copy Graphics Runtime
-        run: |
-          set -e
-
-          cp graphics/runtime/game-runtime.html \
-            "$BUILD_DIR/index.html"
-
-          cp graphics/runtime/game-runtime.js \
-            "$BUILD_DIR/game-runtime.js"
-
-          cp graphics/runtime/game-runtime.css \
-            "$BUILD_DIR/game-runtime.css"
-
-      # ==========================================
-      # BUILD MANIFEST
-      # ==========================================
-
-      - name: Generate Build Manifest
-        env:
-          BUILD_PROJECT: ${{ matrix.project }}
-          BUILD_OPTIMIZATION: ${{ github.event.inputs.optimization || 'O2' }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-
-          project = os.environ["BUILD_PROJECT"]
-
-          manifest = {
-              "engine": "AETHER MINE GRAPHICS ENGINE",
-              "version": "1.0.0",
-              "raylib_version": os.environ["RAYLIB_VERSION"],
-              "project": project,
-              "compiler": "Emscripten",
-              "language": "C11" if project == "c-smoke" else "C++17",
-              "target": "WebAssembly",
-              "optimization": os.environ["BUILD_OPTIMIZATION"],
-              "graphics": ["2D", "3D"],
-              "backend": "raylib",
-              "outputs": [
-                  "game.js",
-                  "game.wasm",
-                  "index.html",
-                  "game-runtime.js",
-                  "game-runtime.css"
-              ]
-          }
-
-          path = os.path.join(
-              os.environ["BUILD_DIR"],
-              "build-manifest.json"
-          )
-
-          with open(path, "w") as f:
-              json.dump(manifest, f, indent=2)
-          PY
-
-      # ==========================================
-      # WASM VERIFICATION
-      # ==========================================
+          cp graphics/runtime/game-runtime.html "$BUILD_DIR/index.html"
+          cp graphics/runtime/game-runtime.js "$BUILD_DIR/game-runtime.js"
+          cp graphics/runtime/game-runtime.css "$BUILD_DIR/game-runtime.css"
 
       - name: Verify WASM Output
         shell: bash
         run: |
-          set -e
-
+          set -euo pipefail
           test -s "$BUILD_DIR/game.js"
           test -s "$BUILD_DIR/game.wasm"
           test -s "$BUILD_DIR/index.html"
+          test -s "$BUILD_DIR/game-runtime.js"
+          test -s "$BUILD_DIR/game-runtime.css"
           test -s "$BUILD_DIR/build-manifest.json"
+          python3 - "$BUILD_DIR/build-manifest.json" "$BUILD_DIR" <<'PY'
+          import json
+          import pathlib
+          import sys
 
+          manifest_path = pathlib.Path(sys.argv[1])
+          output_dir = pathlib.Path(sys.argv[2])
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          for artifact in manifest.get("artifacts", []):
+              path = output_dir / artifact["name"]
+              if not path.is_file() or path.stat().st_size != artifact["sizeBytes"]:
+                  raise SystemExit(f"Artifact verification failed: {artifact['name']}")
+          if any(item["role"] == "asset-data" for item in manifest.get("artifacts", [])):
+              if not (output_dir / "game.data").is_file():
+                  raise SystemExit("game.data is listed but missing")
+          print("Build manifest and generated artifacts verified.")
+          PY
           file "$BUILD_DIR/game.wasm"
-
-          echo "================================"
-          echo "AETHER MINE GRAPHICS BUILD OK"
-          echo "Project: $PROJECT_NAME"
-          echo "raylib: $RAYLIB_VERSION"
-          echo "================================"
-
-      # ==========================================
-      # BUILD LOG
-      # ==========================================
+          echo "AETHER MINE GRAPHICS BUILD OK: $PROJECT_NAME"
 
       - name: Generate Build Log
         if: always()
+        shell: bash
         run: |
           mkdir -p "$BUILD_DIR"
-
           {
             echo "AETHER MINE GRAPHICS ENGINE"
             echo "Project: $PROJECT_NAME"
@@ -329,10 +155,6 @@ jobs:
             echo "Date: $(date -u)"
             emcc --version || true
           } > "$BUILD_DIR/build.log"
-
-      # ==========================================
-      # ARTIFACTS
-      # ==========================================
 
       - name: Upload Graphics WASM
         if: success()
