@@ -85,7 +85,7 @@ AMVector2 amGetTouchPosition(void){return g_initialized?av2(GetTouchPosition(0))
 AMResult amCreateCamera3D(const AMCamera3D*c,AMHandle*out){ if(!c||!out)return AM_ERROR_INVALID_ARGUMENT; AMHandle h=alloc_handle(H_CAMERA3D); if(!h)return AM_ERROR_OUT_OF_MEMORY; g_handles[h].v.c3=(Camera3D){rv3(c->position),rv3(c->target),rv3(c->up),c->field_of_view_degrees>0?c->field_of_view_degrees:45,CAMERA_PERSPECTIVE}; *out=h; return AM_SUCCESS; }
 AMResult amSetActiveCamera3D(AMHandle h){if(!slot(h,H_CAMERA3D))return AM_ERROR_INVALID_HANDLE;g_camera3d=h;return AM_SUCCESS;}
 AMResult amUpdateCamera3D(AMHandle h,const AMCamera3D*c){HSlot*s=slot(h,H_CAMERA3D);if(!s||!c)return AM_ERROR_INVALID_ARGUMENT;s->v.c3=(Camera3D){rv3(c->position),rv3(c->target),rv3(c->up),c->field_of_view_degrees>0?c->field_of_view_degrees:45,CAMERA_PERSPECTIVE};return AM_SUCCESS;}
-void amBeginMode3D(AMHandle h){HSlot*s=slot(h,H_CAMERA3D);if(g_drawing&&s)BeginMode3D(s->v.c3);}
+void amBeginMode3D(AMHandle h){if(!h)h=g_camera3d;HSlot*s=slot(h,H_CAMERA3D);if(g_drawing&&s)BeginMode3D(s->v.c3);}
 void amEndMode3D(void){if(g_drawing)EndMode3D();}
 void amDrawCube(AMVector3 p,float w,float h,float l,AMColor c){if(g_drawing)DrawCube(rv3(p),w,h,l,rc(c));}
 void amDrawSphere(AMVector3 p,float r,AMColor c){if(g_drawing)DrawSphere(rv3(p),r,rc(c));}
@@ -101,8 +101,8 @@ AMResult amSetScale3D(AMHandle h,AMVector3 p){return amSetObjectScale(h,p);}
 AMResult amLoadAsset(const char*p,AMAssetType t,AMHandle*out){if(!p||!out)return AM_ERROR_INVALID_ARGUMENT;AMHandle h=0;
  if(t==AM_ASSET_TEXTURE){if(require_window()!=AM_SUCCESS)return AM_ERROR_NOT_INITIALIZED;Texture2D v=LoadTexture(p);if(!v.id)return AM_ERROR_RESOURCE_NOT_FOUND;h=alloc_handle(H_TEXTURE);if(!h){UnloadTexture(v);return AM_ERROR_OUT_OF_MEMORY;}g_handles[h].v.texture=v;}
  else if(t==AM_ASSET_MODEL){return amLoadModel(p,out);}
- else if(t==AM_ASSET_SOUND){if(!g_audio){AMResult r=amInitAudio();if(r!=AM_SUCCESS)return r;}Sound v=LoadSound(p);if(!IsSoundReady(v))return AM_ERROR_RESOURCE_NOT_FOUND;h=alloc_handle(H_SOUND);if(!h){UnloadSound(v);return AM_ERROR_OUT_OF_MEMORY;}g_handles[h].v.sound=v;}
- else if(t==AM_ASSET_MUSIC){if(!g_audio){AMResult r=amInitAudio();if(r!=AM_SUCCESS)return r;}Music v=LoadMusicStream(p);if(!IsMusicReady(v))return AM_ERROR_RESOURCE_NOT_FOUND;h=alloc_handle(H_MUSIC);if(!h){UnloadMusicStream(v);return AM_ERROR_OUT_OF_MEMORY;}g_handles[h].v.music=v;}
+ else if(t==AM_ASSET_SOUND){if(!g_audio){AMResult r=amInitAudio();if(r!=AM_SUCCESS)return r;}Sound v=LoadSound(p);if(!IsSoundValid(v))return AM_ERROR_RESOURCE_NOT_FOUND;h=alloc_handle(H_SOUND);if(!h){UnloadSound(v);return AM_ERROR_OUT_OF_MEMORY;}g_handles[h].v.sound=v;}
+ else if(t==AM_ASSET_MUSIC){if(!g_audio){AMResult r=amInitAudio();if(r!=AM_SUCCESS)return r;}Music v=LoadMusicStream(p);if(!IsMusicValid(v))return AM_ERROR_RESOURCE_NOT_FOUND;h=alloc_handle(H_MUSIC);if(!h){UnloadMusicStream(v);return AM_ERROR_OUT_OF_MEMORY;}g_handles[h].v.music=v;}
  else return AM_ERROR_UNSUPPORTED;*out=h;return AM_SUCCESS;}
 AMResult amUnloadAsset(AMHandle h){if(!h||h>=AM_MAX_HANDLES||!g_handles[h].used)return AM_ERROR_INVALID_HANDLE;HSlot*s=&g_handles[h];switch(s->type){case H_TEXTURE:UnloadTexture(s->v.texture);break;case H_MODEL:UnloadModel(s->v.model);break;case H_SOUND:UnloadSound(s->v.sound);break;case H_MUSIC:UnloadMusicStream(s->v.music);break;default:return AM_ERROR_INVALID_HANDLE;}free_slot(h);return AM_SUCCESS;}
 AMResult amValidateAsset(const char*p,AMAssetType t){if(!p||!*p)return AM_ERROR_INVALID_ARGUMENT;return FileExists(p)?AM_SUCCESS:AM_ERROR_RESOURCE_NOT_FOUND;}
