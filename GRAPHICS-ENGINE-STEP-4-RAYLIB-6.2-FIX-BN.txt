@@ -1,0 +1,27 @@
+AETHER MINE GRAPHICS ENGINE — RAYLIB 6.2 BUILD FIX
+================================================
+
+সমস্যা:
+C ও C++ উভয় Workflow-এ am_raylib_backend.c কম্পাইল করার সময়
+IsSoundReady() এবং IsMusicReady() undeclared function error দিচ্ছিল।
+raylib 6.2 API-তে এই নামগুলোর পরিবর্তে IsSoundValid() এবং
+IsMusicValid() ব্যবহার করতে হবে।
+
+যে ফাইলটি Replace করবে:
+ graphics/engine/backend/raylib/am_raylib_backend.c
+
+ধাপ:
+1. ZIP Extract করো।
+2. ZIP-এর ভিতরের aether-mine-code-studio-main/ ফোল্ডারে যাও।
+3. দেখানো path অনুযায়ী ফাইলটি GitHub repository-তে Replace করো।
+4. Commit Changes করো।
+5. Actions থেকে AETHER MINE Graphics WASM Build চালাও।
+6. c-smoke এবং cpp-smoke — দুই Job-এর ফলাফল দেখো।
+
+অতিরিক্ত সংশোধন:
+- Active 3D Camera সেট করা থাকলে amBeginMode3D(0) সেটি ব্যবহার করবে।
+- g_camera3d unused warning দূর করা হয়েছে।
+
+গুরুত্বপূর্ণ:
+এই ZIP-এ শুধু সংশোধিত Backend ফাইল আছে। এটি সম্পূর্ণ Project নয়।
+এটি CI-তে পুনরায় চালানোর আগে থেকে Build সফল হয়েছে—এমন দাবি করা হচ্ছে না।
