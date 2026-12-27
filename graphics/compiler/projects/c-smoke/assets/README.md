@@ -1,3 +1,9 @@
-Place project images, audio, fonts, and other runtime files here.
-The compiler preloads this directory into the Emscripten virtual filesystem at /assets.
-Use paths such as /assets/player.png in C/C++ code.
+# Project assets
+
+Assets in this folder are preloaded by the Emscripten build into `/assets/`.
+The smoke project includes:
+- `checker.png` — texture loading and drawing test.
+- `short-tone.wav` — sound loading/playback test (triggered by pressing Space).
+
+Use project-relative paths such as `assets/checker.png` in the AETHER MINE API.
+For browser audio, start playback only after a user gesture.
