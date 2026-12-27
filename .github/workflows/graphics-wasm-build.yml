@@ -118,11 +118,13 @@ jobs:
           set -euo pipefail
           test -s "$BUILD_DIR/game.js"
           test -s "$BUILD_DIR/game.wasm"
+          test -s "$BUILD_DIR/game.data"
           test -s "$BUILD_DIR/index.html"
           test -s "$BUILD_DIR/game-runtime.js"
           test -s "$BUILD_DIR/game-runtime.css"
           test -s "$BUILD_DIR/build-manifest.json"
           python3 - "$BUILD_DIR/build-manifest.json" "$BUILD_DIR" <<'PY'
+          import hashlib
           import json
           import pathlib
           import sys
@@ -134,12 +136,28 @@ jobs:
               path = output_dir / artifact["name"]
               if not path.is_file() or path.stat().st_size != artifact["sizeBytes"]:
                   raise SystemExit(f"Artifact verification failed: {artifact['name']}")
-          if any(item["role"] == "asset-data" for item in manifest.get("artifacts", [])):
-              if not (output_dir / "game.data").is_file():
-                  raise SystemExit("game.data is listed but missing")
-          print("Build manifest and generated artifacts verified.")
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if digest != artifact["sha256"]:
+                  raise SystemExit(f"Artifact SHA-256 mismatch: {artifact['name']}")
+          if manifest.get("toolchain", {}).get("engineApiVersion") != "1.2-step5-runtime":
+              raise SystemExit("Unexpected AETHER MINE Engine API version")
+          if not manifest.get("assets"):
+              raise SystemExit("Smoke project has no linked assets")
+          data_file = output_dir / "game.data"
+          if not data_file.is_file() or data_file.stat().st_size == 0:
+              raise SystemExit("Preloaded asset package game.data is missing or empty")
+          print(f"Manifest, WASM artifacts and {len(manifest['assets'])} linked assets verified.")
+          PY
+          python3 - "$BUILD_DIR/game.wasm" <<'PY'
+          import pathlib, sys
+          wasm = pathlib.Path(sys.argv[1]).read_bytes()
+          if wasm[:4] != b"\x00asm":
+              raise SystemExit("Invalid WebAssembly magic header")
+          print("WebAssembly binary header verified.")
           PY
           file "$BUILD_DIR/game.wasm"
+          node --check "$BUILD_DIR/game.js"
+          node --check "$BUILD_DIR/game-runtime.js"
           echo "AETHER MINE GRAPHICS BUILD OK: $PROJECT_NAME"
 
       - name: Generate Build Log
