@@ -1,27 +1,19 @@
-# AETHER MINE raylib Backend — Step 4 Foundation
+# raylib backend
 
-This directory contains the first C implementation of the public AETHER MINE API on raylib.
+This backend implements the public `aether_mine.h` C ABI for both C11 and
+C++17 programs. It is compiled as C by `graphics/compiler/build.py`.
 
-- The public API is declared in `graphics/engine/include/`.
-- `am_raylib_backend.c` implements the shared C ABI.
-- The compiler driver compiles this C backend for both C11 and C++17 projects.
-- C++ projects call the same API through the `extern "C"` declarations.
+The backend covers window/frame control, Camera2D/Camera3D, 2D primitives,
+texture drawing, keyboard/mouse/touch input, 3D primitives/model drawing,
+project-relative assets, sound/music operations, objects, and scene
+serialization/rendering.
 
-Implemented foundation:
-- Window lifecycle, frame timing and drawing lifecycle.
-- 2D primitive drawing and Camera2D handles.
-- Keyboard, mouse and touch input queries.
-- Camera3D and basic 3D primitives/model loading.
-- Texture/model/sound/music loading and resource release.
-- Basic object records and scene membership records.
+Browser builds expose `amRuntimePause()` and `amRuntimeResume()` through
+Emscripten. The browser runtime uses these exports for its Pause/Resume
+controls. Audio should be initialized from a user gesture. Call
+`amUpdateMusic(handle)` every frame while a streaming music resource is active.
 
-Not yet production-complete:
-- Scene file serialization/loading and scene rendering.
-- Font resource implementation and texture drawing API.
-- Object transform rendering/parent-child hierarchy.
-- Animated model/mesh/material systems and texture filtering.
-- Streaming music update integration and audio lifecycle edge cases.
-- Backend abstraction beyond raylib; native Android/Desktop targets.
-- Automated browser interaction tests and device compatibility tests.
-
-The API returns `AM_ERROR_UNSUPPORTED` for scene file load/save until the serialization format is implemented. This is intentional; callers must check `AMResult`.
+Current constraints: generic scene objects render as cubes; object rotation is
+stored but not yet applied by generic scene rendering. Texture assignment to
+scene objects/materials, animation, fonts, and native platform backends are not
+implemented in this milestone.
