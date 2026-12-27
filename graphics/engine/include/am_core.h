@@ -19,6 +19,11 @@ float amGetFrameTime(void);
 void amBeginDrawing(void);
 void amEndDrawing(void);
 AMResult amClearBackground(AMColor color);
+void amRuntimePause(void);
+void amRuntimeResume(void);
+/* Browser runner controls; no-op on non-Emscripten builds. */
+void amRuntimePause(void);
+void amRuntimeResume(void);
 
 #ifdef __cplusplus
 }

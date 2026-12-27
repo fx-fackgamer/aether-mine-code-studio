@@ -3,7 +3,7 @@
 
 /*
  * AETHER MINE GRAPHICS ENGINE public umbrella header.
- * API contract declarations only — implementations are delivered in later steps.
+ * Shared C/C++ API backed by the AETHER MINE raylib platform layer.
  */
 
 #include "am_types.h"

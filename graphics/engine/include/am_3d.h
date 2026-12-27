@@ -7,10 +7,11 @@
 extern "C" {
 #endif
 
-/* Contract only: model/material handles are opaque and backend-independent. */
+/* Model handles are opaque and backend-independent. */
 AMResult amCreateCamera3D(const AMCamera3D *camera, AMHandle *out_camera);
 AMResult amSetActiveCamera3D(AMHandle camera);
 AMResult amUpdateCamera3D(AMHandle camera, const AMCamera3D *state);
+AMResult amDestroyCamera3D(AMHandle camera);
 void amBeginMode3D(AMHandle camera);
 void amEndMode3D(void);
 void amDrawCube(AMVector3 position, float width, float height, float length, AMColor color);

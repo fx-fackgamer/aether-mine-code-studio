@@ -28,13 +28,21 @@ typedef enum AMMouseButton {
     AM_MOUSE_MIDDLE = 2
 } AMMouseButton;
 
-/* Contract only: input state is sampled on the runtime/game thread. */
+/* Input state is sampled on the runtime/game thread. */
 int amIsKeyPressed(AMKey key);
 int amIsKeyDown(AMKey key);
 int amIsKeyReleased(AMKey key);
 int amIsMousePressed(AMMouseButton button);
+int amIsMouseDown(AMMouseButton button);
+int amIsMouseReleased(AMMouseButton button);
+int amIsMouseDown(AMMouseButton button);
+int amIsMouseReleased(AMMouseButton button);
 AMVector2 amGetMousePosition(void);
 int amIsTouchPressed(void);
+int amIsTouchDown(void);
+int amIsTouchReleased(void);
+int amIsTouchDown(void);
+int amIsTouchReleased(void);
 AMVector2 amGetTouchPosition(void);
 
 #ifdef __cplusplus

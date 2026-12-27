@@ -11,6 +11,7 @@ AMResult amCreateObject(const char *name, AMHandle *out_object);
 AMResult amDestroyObject(AMHandle object);
 AMResult amSetObjectName(AMHandle object, const char *name);
 AMResult amSetObjectPosition(AMHandle object, AMVector3 position);
+AMResult amSetObjectVelocity(AMHandle object, AMVector3 velocity);
 AMResult amSetObjectRotation(AMHandle object, AMVector3 rotation_degrees);
 AMResult amSetObjectScale(AMHandle object, AMVector3 scale);
 AMResult amSetObjectVisible(AMHandle object, int visible);
