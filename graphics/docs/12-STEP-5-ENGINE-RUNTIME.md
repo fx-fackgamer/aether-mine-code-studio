@@ -18,6 +18,7 @@
 
 ## C/C++ API examples
 
+<!-- {% raw %} -->
 ```c
 AMCamera2D camera = {{0, 0}, {0, 0}, 0.0f, 1.0f};
 AMHandle camera2d = AM_INVALID_HANDLE;
@@ -38,6 +39,7 @@ amSetObjectVelocity(object, (AMVector3){0, 0, 0});
 amAddSceneObject(scene, object);
 amSaveScene(scene, "/level-1.scene");
 ```
+<!-- {% endraw %} -->
 
 For browser audio, call `amLoadSound`/`amPlaySound` in response to a user action
 (e.g. a key press or touch). For streaming music, call `amUpdateMusic(music)`
