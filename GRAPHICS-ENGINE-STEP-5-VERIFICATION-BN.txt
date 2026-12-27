@@ -1,0 +1,24 @@
+ধাপ-৫ প্রস্তুতকৃত প্যাকেজের প্রাথমিক যাচাই
+=============================================
+
+যে যাচাইগুলো করা হয়েছে:
+- C backend: Clang C11 syntax check — PASS
+- Emscripten conditional backend code: syntax check — PASS (API stub header দিয়ে)
+- C smoke source: C11 syntax check — PASS
+- C++ smoke source: C++17 syntax check — PASS
+- Browser runtime JavaScript: Node syntax check — PASS
+- Website index.html inline JavaScript: Node syntax check — PASS
+- GitHub Actions workflow YAML parse — PASS
+- Public API declarations বনাম backend implementation: 90/90 API function পাওয়া গেছে
+- PNG/WAV test asset signature — PASS
+
+যে পরীক্ষা এখনো GitHub Actions/Browser-এ করতে হবে:
+- প্রকৃত Emscripten + Raylib 6.2 দিয়ে C ও C++ link/build
+- game.wasm magic header, artifact SHA-256 ও game.data linked asset CI check
+- HTTPS-এ deployed runtime-এ WebGL 2 rendering
+- বাস্তব browser/device-এ keyboard, touch, audio, Pause/Resume, Restart ও Fullscreen
+
+সতর্কতা:
+Local syntax check প্রকৃত Emscripten link বা Browser execution-এর বিকল্প নয়।
+এই কারণে GitHub Actions-এর নতুন C ও C++ Build result না পাওয়া পর্যন্ত
+ধাপ-৫কে CI-verified বা browser-verified বলা যাবে না।

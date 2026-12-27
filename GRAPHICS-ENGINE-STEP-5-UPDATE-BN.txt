@@ -1,0 +1,71 @@
+AETHER MINE GRAPHICS ENGINE — ধাপ-৫ Engine Systems + Browser Runner
+===================================================================
+
+এই ZIP-এ C11 ও C++17-এর একই raylib backend-এ নিচের কাজগুলো যুক্ত হয়েছে:
+
+১. 2D Camera create/update/activate/destroy
+২. Keyboard, Mouse ও Touch input state
+৩. 2D Texture drawing API
+৪. 3D Camera create/update/activate/destroy এবং 3D primitives/model draw
+৫. PNG/অন্যান্য raylib-supported Texture, Model, Sound ও Music asset loading
+৬. Sound play/stop; Music play/pause/resume/stop/update
+৭. Object create/destroy, position, velocity, rotation, scale, visibility ও active state
+৮. Scene create, object add/remove, update, render, save ও load
+৯. Emscripten Pause/Resume export
+১০. Browser Runtime Pause/Resume, Restart ও Fullscreen
+১১. ওয়েবসাইটের বিদ্যমান Game Runner iframe-এর জন্য AetherGraphicsRunner bridge
+১২. C ও C++ smoke project-এ checker.png এবং short-tone.wav test asset
+
+GitHub-এ আপডেট:
+ধাপ-১: ZIP Extract করো।
+ধাপ-২: ZIP-এর ভেতরের aether-mine-code-studio-main/ ফোল্ডারের সব ফাইল
+        repository root-এ একই path অনুযায়ী Upload করো।
+ধাপ-৩: একই path-এর পুরোনো ফাইল Replace করো।
+ধাপ-৪: Commit করো।
+ধাপ-৫: Actions → AETHER MINE Graphics WASM Build → Run workflow চালাও।
+ধাপ-৬: C ও C++ দুই job-ই সফল হয়েছে কি না যাচাই করো।
+
+পরিবর্তিত/নতুন মূল ফাইল:
+- graphics/engine/backend/raylib/am_raylib_backend.c
+- graphics/engine/include/am_2d.h
+- graphics/engine/include/am_3d.h
+- graphics/engine/include/am_audio.h
+- graphics/engine/include/am_input.h
+- graphics/engine/include/am_core.h
+- graphics/engine/include/aether_mine.h
+- graphics/compiler/build.py
+- graphics/compiler/projects/c-smoke/src/main.c
+- graphics/compiler/projects/cpp-smoke/src/main.cpp
+- graphics/compiler/projects/c-smoke/assets/checker.png
+- graphics/compiler/projects/c-smoke/assets/short-tone.wav
+- graphics/compiler/projects/cpp-smoke/assets/checker.png
+- graphics/compiler/projects/cpp-smoke/assets/short-tone.wav
+- graphics/runtime/game-runtime.html
+- graphics/runtime/game-runtime.js
+- graphics/runtime/game-runtime.css
+- index.html
+- graphics/engine/README.md
+- graphics/runtime/README.md
+- graphics/docs/12-STEP-5-ENGINE-RUNTIME.md
+
+গুরুত্বপূর্ণ যাচাই:
+- Build manifest-এ engineApiVersion হবে 1.2-step5-runtime।
+- game.data-তে README placeholder-এর পরিবর্তে checker.png ও short-tone.wav
+  asset অন্তর্ভুক্ত হওয়ার কথা।
+- Browser Audio পরীক্ষা করতে SPACE চাপতে হবে; Browser audio user gesture চাইতে পারে।
+- Runtime HTTPS বা localhost-এ পরীক্ষা করবে; file:// থেকে নয়।
+- Scene renderer এই সংস্করণে Scene object-কে cube হিসেবে render করে।
+  Object rotation সংরক্ষিত হলেও generic renderer-এ এখনো প্রয়োগ করা হয়নি।
+- Texture draw API আছে; Scene object-এর material/texture assignment এখনো নেই।
+- Build সফল হলেই বাস্তব Browser/WebGL/Audio পরীক্ষা সম্পন্ন হয় না।
+
+Browser Game Runner bridge ব্যবহার:
+- GitHub Actions-এর WASM artifact ZIP extract করে তার সব output file একই folder-এ রাখবে।
+- ওই folder HTTPS-এ host/deploy করতে হবে।
+- Studio-এর JavaScript থেকে চালু করতে:
+  `window.AetherGraphicsRunner.launch("YOUR_HTTPS_BUILD_URL/index.html", "Game Name", "main")`
+- এই update bridge এবং controls যুক্ত করে; Actions artifact নিজে থেকে GitHub Pages-এ deploy করে না।
+
+প্রাথমিক যাচাইয়ের বিস্তারিত: `GRAPHICS-ENGINE-STEP-5-VERIFICATION-BN.txt`।
+
+এই ZIP-এ শুধু নতুন ও পরিবর্তিত ফাইল আছে; সম্পূর্ণ ওয়েবসাইট project ZIP নয়।

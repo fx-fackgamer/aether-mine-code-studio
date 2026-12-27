@@ -1113,7 +1113,7 @@ int main(void) {
 </div>
 <section id="gameRunner" class="hidden">
  <iframe id="gameFrame" title="Game or app" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; accelerometer; gyroscope" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads"></iframe>
- <div class="game-floatbar"><button class="vbtn soft" id="gameRotate">⟳ Rotate</button><button class="vbtn red" id="gameExit">✕ Exit</button></div>
+ <div class="game-floatbar"><button class="vbtn soft hidden" id="graphicsPause">▶ Pause</button><button class="vbtn soft hidden" id="graphicsRestart">↻ Restart</button><button class="vbtn soft" id="gameRotate">⟳ Rotate</button><button class="vbtn red" id="gameExit">✕ Exit</button></div>
 </section>
 
 <section id="aiChatScreen" class="hidden" aria-label="AI Code Editor">
@@ -1481,7 +1481,8 @@ function makeGamePwaHtml(game, item){
   });
   function hideLaunch(){if(launch&&!launch.classList.contains('hide'))launch.classList.add('hide')}
   window.addEventListener('load',hideLaunch,{once:true});setTimeout(hideLaunch,2000);
-  if('serviceWorker'in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+  if('serviceWorker'in navigator)$('graphicsPause').addEventListener('click',toggleGraphicsPause);$('graphicsRestart').addEventListener('click',()=>graphicsRunnerMessage('restart'));
+window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
  })();
  <\/script>`;
  let html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+String(info.name).replace(/[<&]/g,'')+'</title>'+manifestBits+shellCss+'</head><body>'+shell+'</body></html>';
@@ -1830,6 +1831,7 @@ function hideSplash(){
 }
 let gameRunnerReturn='main';
 function launchGame(g){
+ $('graphicsPause').classList.add('hidden');$('graphicsRestart').classList.add('hidden');
  if(g&&typeof g.luaCode==='string'){luaLaunchRunner(g.luaCode,g.name||'Lua Game','main');return;}
  gameRunnerReturn='main';
  showSplash('GAME LOADING...');
@@ -1843,7 +1845,46 @@ function launchGame(g){
  if(g.url){frame.removeAttribute('srcdoc');frame.src=normalizeGameUrl(g.url);}else{frame.removeAttribute('src');frame.srcdoc=buildDocument(g);}
  setTimeout(finish,9000);
 }
-function leaveGame(){const f=$('gameFrame');f.srcdoc='about:blank';f.removeAttribute('src');$('gameRunner').classList.add('hidden');$('gameLibrary').classList.toggle('hidden',gameRunnerReturn!=='main');$('aetherPlay').classList.toggle('hidden',gameRunnerReturn!=='play');if(gameRunnerReturn==='orbit'||gameRunnerReturn==='lumi'){$('home').classList.add('hidden');$('workspace').classList.remove('hidden');$('luaNovaHub').classList.add('hidden');$('lumiPanel').classList.toggle('hidden',gameRunnerReturn!=='lumi');$('orbitLumenPanel').classList.toggle('hidden',gameRunnerReturn!=='orbit');}document.documentElement.style.overflow='';}
+
+let aetherGraphicsPaused=false;
+function launchAetherGraphicsGame(buildUrl,name,returnTo){
+ let target;
+ try{target=new URL(buildUrl,window.location.href);}catch(e){toast('Graphics Build URL সঠিক নয়');return;}
+ if(!['http:','https:'].includes(target.protocol)){toast('শুধু HTTPS/HTTP Build URL ব্যবহার করা যাবে');return;}
+ gameRunnerReturn=returnTo||'main';
+ showSplash((name||'AETHER MINE GRAPHICS')+' LOADING...');
+ $('gameLibrary').classList.add('hidden');
+ $('gameRunner').classList.remove('hidden');
+ $('graphicsPause').classList.remove('hidden');
+ $('graphicsPause').disabled=true;
+ $('graphicsPause').textContent='Ⅱ Pause';
+ $('graphicsRestart').classList.remove('hidden');
+ $('graphicsRestart').disabled=false;
+ aetherGraphicsPaused=false;
+ document.documentElement.style.overflow='hidden';
+ const frame=$('gameFrame');
+ frame.removeAttribute('srcdoc');
+ frame.onload=()=>setTimeout(hideSplash,350);
+ frame.src=target.href;
+}
+function graphicsRunnerMessage(type){
+ const frame=$('gameFrame');
+ if(!frame||!frame.contentWindow)return;
+ frame.contentWindow.postMessage({__aetherGraphics:true,type},'*');
+}
+function toggleGraphicsPause(){
+ aetherGraphicsPaused=!aetherGraphicsPaused;
+ graphicsRunnerMessage(aetherGraphicsPaused?'pause':'resume');
+ $('graphicsPause').textContent=aetherGraphicsPaused?'▶ Resume':'Ⅱ Pause';
+}
+window.AetherGraphicsRunner={launch:launchAetherGraphicsGame};
+window.addEventListener('message',function(event){
+ const frame=$('gameFrame'),d=event.data;
+ if(event.source!==frame.contentWindow||!d||d.__aetherGraphics!==true)return;
+ if(d.type==='ready'){$('graphicsPause').disabled=false;$('graphicsPause').textContent='Ⅱ Pause';}
+});
+
+function leaveGame(){$('graphicsPause').classList.add('hidden');$('graphicsRestart').classList.add('hidden');aetherGraphicsPaused=false;const f=$('gameFrame');f.srcdoc='about:blank';f.removeAttribute('src');$('gameRunner').classList.add('hidden');$('gameLibrary').classList.toggle('hidden',gameRunnerReturn!=='main');$('aetherPlay').classList.toggle('hidden',gameRunnerReturn!=='play');if(gameRunnerReturn==='orbit'||gameRunnerReturn==='lumi'){$('home').classList.add('hidden');$('workspace').classList.remove('hidden');$('luaNovaHub').classList.add('hidden');$('lumiPanel').classList.toggle('hidden',gameRunnerReturn!=='lumi');$('orbitLumenPanel').classList.toggle('hidden',gameRunnerReturn!=='orbit');}document.documentElement.style.overflow='';}
 async function rotateGame(){
  try{
   const el=$('gameRunner');if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen();
@@ -2598,6 +2639,8 @@ $('gameLibraryHome').addEventListener('click',()=>{$('gameLibrary').classList.ad
  $('refreshGames').addEventListener('click',renderGames);
  $('gameExit').addEventListener('click',()=>{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});leaveGame();});
  $('gameRotate').addEventListener('click',rotateGame);
+ $('graphicsPause').addEventListener('click',toggleGraphicsPause);
+ $('graphicsRestart').addEventListener('click',()=>graphicsRunnerMessage('restart'));
 
  $('mainAppliedTab').addEventListener('click',()=>switchGameLibraryTab('main'));
  $('dashboardTab').addEventListener('click',()=>switchGameLibraryTab('dashboard'));
