@@ -205,6 +205,7 @@ def main():
         "-sALLOW_MEMORY_GROWTH=1",
         "-sFORCE_FILESYSTEM=1",
         "-sEXIT_RUNTIME=0",
+        "-sEXPORTED_FUNCTIONS=['_main','_amRuntimePause','_amRuntimeResume']",
         "-sENVIRONMENT=web",
         "-sASSERTIONS=1",
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']",
@@ -248,7 +249,7 @@ def main():
             "compiler": "emscripten",
             "version": subprocess.check_output(["emcc", "--version"], text=True).splitlines()[0],
             "raylibVersion": raylib_version,
-            "engineApiVersion": "1.1-step4-foundation",
+            "engineApiVersion": "1.2-step5-runtime",
         },
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "buildFlags": [
