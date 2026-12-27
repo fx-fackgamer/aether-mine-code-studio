@@ -532,6 +532,20 @@ button{border:0;cursor:pointer;touch-action:manipulation}
 
 @media(max-width:480px){.cpp-ide-brand{font-size:14px}.cpp-toolbar{gap:5px}.cpp-tool{font-size:10px;padding:7px 8px;min-height:32px}.cpp-editor-shell{height:58dvh;min-height:280px}.cpp-filebar{font-size:10px}}
 
+/* Step 5 — CRAFT Graphics WASM hand-off */
+.graphics-wasm-dialog{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(1,8,18,.82);backdrop-filter:blur(8px)}
+.graphics-wasm-dialog.hidden{display:none}
+.graphics-wasm-card{width:min(100%,560px);max-height:min(88vh,720px);overflow:auto;padding:20px;border:1px solid #315777;border-radius:18px;background:#0a1d31;box-shadow:0 24px 80px rgba(0,0,0,.5);color:#eaf4ff}
+.graphics-wasm-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.graphics-wasm-kicker{font-size:10px;letter-spacing:.16em;color:#59c8ff;font-weight:800}
+.graphics-wasm-heading h2{font-size:20px;margin:5px 0 12px}
+.graphics-wasm-close{width:34px;height:34px;border:1px solid #315777;border-radius:9px;background:#102c45;color:#eaf4ff;font-size:22px}
+.graphics-wasm-copy,.graphics-wasm-hint,.graphics-wasm-foot{font-size:12px;line-height:1.65;color:#a9c1d7}
+.graphics-wasm-copy code{color:#d8f0ff}
+.graphics-wasm-hint{margin:7px 0 14px}
+.graphics-wasm-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px}
+.graphics-wasm-foot{margin:14px 0 0;padding-top:10px;border-top:1px solid #203c56}
+.graphics-wasm-card input{width:100%;margin-top:7px}
 </style>
 </head>
 <body>
@@ -673,6 +687,7 @@ int main() {
       <button class="cpp-tool run" id="cppRunAgainBtn" type="button">▶ Compile &amp; Run</button>
       <button class="cpp-tool cpp-run-stop" id="cppStopBtn" type="button" disabled>■ Stop</button>
       <button class="cpp-tool" id="cppClearOutputBtn" type="button">Clear Output</button>
+      <button class="cpp-tool run" id="cppOpenGraphicsWasmBtn" type="button">▶ Open Graphics WASM</button>
     </div>
     <div class="cpp-run-statusline" role="status" aria-live="polite">
       <span>Execution Status: <strong id="cppRunStatus">Not started</strong></span>
@@ -734,6 +749,7 @@ int main(void) {
       <button class="cpp-tool run" id="cRunAgainBtn" type="button">▶ Compile &amp; Run</button>
       <button class="cpp-tool cpp-run-stop" id="cStopBtn" type="button" disabled>■ Stop</button>
       <button class="cpp-tool" id="cClearOutputBtn" type="button">Clear Output</button>
+      <button class="cpp-tool run" id="cOpenGraphicsWasmBtn" type="button">▶ Open Graphics WASM</button>
     </div>
     <div class="cpp-run-statusline" role="status" aria-live="polite">
       <span>Execution Status: <strong id="cRunStatus">Not started</strong></span>
@@ -1111,6 +1127,24 @@ int main(void) {
   <div class="publisher-progress-caption" id="publisherProgressText">Preparing game files...</div>
  </div>
 </div>
+<section id="graphicsWasmDialog" class="graphics-wasm-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="graphicsWasmTitle">
+  <div class="graphics-wasm-card">
+    <div class="graphics-wasm-heading">
+      <div><span class="graphics-wasm-kicker">AETHER MINE CRAFT</span><h2 id="graphicsWasmTitle">Graphics WASM Runner</h2></div>
+      <button class="graphics-wasm-close" id="graphicsWasmClose" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="graphics-wasm-copy">GitHub Actions থেকে তৈরি ও HTTPS-এ প্রকাশিত Graphics WASM build-এর <code>index.html</code> URL দিন। Runner একই folder থেকে <code>game.js</code>, <code>game.wasm</code>, <code>game.data</code> এবং runtime files লোড করবে।</p>
+    <label class="small-label" for="graphicsWasmUrl">Published WASM Build URL</label>
+    <input class="dark-input" id="graphicsWasmUrl" type="url" inputmode="url" placeholder="https://username.github.io/project/build/c-smoke/" autocomplete="url">
+    <p class="graphics-wasm-hint">URL-টি build folder-এর হতে পারে, যেখানে index.html আছে; অথবা সরাসরি index.html-এর URL। সব build artifact একই folder-এ রাখতে হবে।</p>
+    <div class="graphics-wasm-actions">
+      <button class="vbtn soft" id="graphicsWasmCancel" type="button">Cancel</button>
+      <button class="vbtn blue" id="graphicsWasmLaunch" type="button">▶ Launch in Game Runner</button>
+    </div>
+    <p class="graphics-wasm-foot" id="graphicsWasmStatus" role="status" aria-live="polite">C/C++ Console Output এবং Graphics WASM Build আলাদা target। এখানে প্রকাশিত WASM build-এর URL দিতে হবে।</p>
+  </div>
+</section>
+
 <section id="gameRunner" class="hidden">
  <iframe id="gameFrame" title="Game or app" allow="fullscreen; autoplay; gamepad; xr-spatial-tracking; accelerometer; gyroscope" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads"></iframe>
  <div class="game-floatbar"><button class="vbtn soft hidden" id="graphicsPause">▶ Pause</button><button class="vbtn soft hidden" id="graphicsRestart">↻ Restart</button><button class="vbtn soft" id="gameRotate">⟳ Rotate</button><button class="vbtn red" id="gameExit">✕ Exit</button></div>
@@ -1878,6 +1912,42 @@ function toggleGraphicsPause(){
  $('graphicsPause').textContent=aetherGraphicsPaused?'▶ Resume':'Ⅱ Pause';
 }
 window.AetherGraphicsRunner={launch:launchAetherGraphicsGame};
+function openGraphicsWasmDialog(language){
+ const dialog=$('graphicsWasmDialog'),input=$('graphicsWasmUrl'),status=$('graphicsWasmStatus');
+ if(!dialog||!input)return;
+ const saved=(()=>{try{return localStorage.getItem('aetherGraphicsBuildUrl')||'';}catch(e){return '';}})();
+ input.value=saved;
+ $('graphicsWasmTitle').textContent=(language||'C/C++')+' Graphics WASM Runner';
+ status.textContent='C/C++ Console Output এবং Graphics WASM Build আলাদা target। এখানে প্রকাশিত WASM build-এর URL দিতে হবে।';
+ dialog.classList.remove('hidden');
+ setTimeout(()=>input.focus(),50);
+}
+function closeGraphicsWasmDialog(){
+ $('graphicsWasmDialog').classList.add('hidden');
+}
+function launchGraphicsWasmFromDialog(){
+ const input=$('graphicsWasmUrl'),status=$('graphicsWasmStatus');
+ let target;
+ try{target=new URL((input.value||'').trim(),window.location.href);}
+ catch(e){status.textContent='একটি বৈধ Published Build URL দিন।';input.focus();return;}
+ if(!['https:','http:'].includes(target.protocol)){
+  status.textContent='শুধু HTTPS URL ব্যবহার করুন (local test-এর জন্য localhost HTTP গ্রহণযোগ্য)।';return;
+ }
+ if(target.protocol==='http:'&&!['localhost','127.0.0.1'].includes(target.hostname)){
+  status.textContent='প্রকাশিত Build-এর জন্য HTTPS আবশ্যক।';return;
+ }
+ try{localStorage.setItem('aetherGraphicsBuildUrl',target.href);}catch(e){}
+ closeGraphicsWasmDialog();
+ launchAetherGraphicsGame(target.href,'AETHER MINE GRAPHICS','craft');
+}
+$('cppOpenGraphicsWasmBtn').addEventListener('click',()=>openGraphicsWasmDialog('C++'));
+$('cOpenGraphicsWasmBtn').addEventListener('click',()=>openGraphicsWasmDialog('C'));
+$('graphicsWasmClose').addEventListener('click',closeGraphicsWasmDialog);
+$('graphicsWasmCancel').addEventListener('click',closeGraphicsWasmDialog);
+$('graphicsWasmLaunch').addEventListener('click',launchGraphicsWasmFromDialog);
+$('graphicsWasmUrl').addEventListener('keydown',event=>{if(event.key==='Enter')launchGraphicsWasmFromDialog();});
+$('graphicsWasmDialog').addEventListener('click',event=>{if(event.target===$('graphicsWasmDialog'))closeGraphicsWasmDialog();});
+
 window.addEventListener('message',function(event){
  const frame=$('gameFrame'),d=event.data;
  if(event.source!==frame.contentWindow||!d||d.__aetherGraphics!==true)return;

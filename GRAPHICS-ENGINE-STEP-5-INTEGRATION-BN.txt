@@ -1,0 +1,73 @@
+AETHER MINE GRAPHICS ENGINE — STEP 5 INTEGRATION
+================================================
+
+এই update-এ C STUDIO এবং C++ STUDIO-এর Run & Output page থেকে
+প্রকাশিত Graphics WebAssembly build-কে মূল AETHER MINE Game Runner-এ
+খোলার UI যুক্ত করা হয়েছে।
+
+যা যুক্ত হয়েছে
+--------------
+1. C Run & Output page-এ "Open Graphics WASM" button।
+2. C++ Run & Output page-এ "Open Graphics WASM" button।
+3. Shared Graphics WASM URL dialog।
+4. HTTPS build URL validation; localhost HTTP কেবল local testing-এর জন্য।
+5. শেষ ব্যবহৃত build URL এই Browser-এর localStorage-এ রাখা হয়।
+6. Launch করলে বিদ্যমান #gameRunner / #gameFrame ব্যবহার হয়।
+7. বিদ্যমান Pause, Resume, Restart, Fullscreen এবং Exit flow বজায় থাকে।
+8. Exit করলে আগের C/C++ Run & Output page-এ ফেরা যায়।
+
+গুরুত্বপূর্ণ পার্থক্য
+-------------------
+C/C++ Studio-এর সাধারণ "Compile & Run" output বর্তমানে console program
+চালায়। এটি নিজে থেকে raylib/WebAssembly game তৈরি করে না।
+
+Graphics WASM Build আলাদা Emscripten + raylib pipeline। বর্তমান
+graphics-wasm-build.yml workflow c-smoke এবং cpp-smoke sample project
+build করে। Custom project-এর source/assets-কে graphics/compiler/projects/
+এর project.json structure-এ যুক্ত করে build workflow-তে অন্তর্ভুক্ত করতে হবে।
+এই UI কেবল ইতিমধ্যে build ও host করা WASM artifact চালু করে; এটি GitHub
+Actions নিজে থেকে dispatch করে না এবং artifact auto-deploy করে না।
+
+প্রকাশিত Build folder-এ একই directory-তে অন্তত এগুলো থাকতে হবে:
+- index.html
+- game.js
+- game.wasm
+- game.data (assets থাকলে)
+- game-runtime.js
+- game-runtime.css
+- build-manifest.json
+
+ব্যবহারের ধাপ
+-------------
+ধাপ-১: GitHub → Actions → AETHER MINE Graphics WASM Build চালাও।
+ধাপ-২: c-smoke অথবা cpp-smoke job সফল হয়েছে কি না দেখো।
+ধাপ-৩: সংশ্লিষ্ট WASM artifact ZIP download করে extract করো।
+ধাপ-৪: Extract করা folder-এর সব file HTTPS hosting-এ একই folder-এ upload করো।
+ধাপ-৫: C STUDIO অথবা C++ STUDIO → Run & Output খোলো।
+ধাপ-৬: Open Graphics WASM চাপো।
+ধাপ-৭: Published folder URL অথবা index.html URL দাও।
+ধাপ-৮: Launch in Game Runner চাপো।
+
+Runtime পরীক্ষা
+---------------
+- WebAssembly এবং WebGL 2 support থাকতে হবে।
+- HTTPS বা localhost ব্যবহার করো; file:// থেকে পরীক্ষা কোরো না।
+- Keyboard / mouse / touch input game canvas-এ কাজ করছে কি না যাচাই করো।
+- Browser audio policy অনুযায়ী প্রথম sound user gesture-এর পর চালাও।
+- Pause / Resume, Restart এবং Fullscreen পরীক্ষা করো।
+- Scene Save/Load-এর ফল game-এর নিজস্ব test program দিয়ে যাচাই করো।
+
+যা এই update দাবি করছে না
+------------------------
+- GitHub Actions build success মানেই real browser/device validation নয়।
+- C/C++ console compiler-এর output সরাসরি WASM নয়।
+- Workflow এখনো arbitrary editor source upload/compile করে না।
+- Native Android/Desktop build এই browser runner-এর অংশ নয়।
+
+পরিবর্তিত ফাইল
+--------------
+- index.html
+
+নতুন নির্দেশনা
+--------------
+- GRAPHICS-ENGINE-STEP-5-INTEGRATION-BN.txt
