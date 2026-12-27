@@ -12,6 +12,10 @@
     <header class="runtime-header">
       <div class="brand">AETHER MINE <span>GRAPHICS</span></div>
       <div id="runtime-state" role="status" aria-live="polite">Preparing WebAssembly…</div>
+      <nav class="runtime-controls" aria-label="Game controls">
+        <button id="pause-button" type="button">Pause</button>
+        <button id="restart-button" type="button">Restart</button>
+      </nav>
     </header>
     <section class="game-stage" aria-label="Game canvas">
       <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>

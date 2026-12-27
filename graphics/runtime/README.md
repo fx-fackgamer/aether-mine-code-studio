@@ -1,15 +1,22 @@
 # AETHER MINE Graphics Browser Runtime
 
-`game-runtime.html` is the isolated browser entry page for a WebAssembly build.
-
-Required files in the same deployment directory:
+Required files in one HTTPS deployment directory:
 - `index.html` (copy of `game-runtime.html`)
-- `game-runtime.css`
-- `game-runtime.js`
-- `game.js`
-- `game.wasm`
-- `game.data` when assets were preloaded
+- `game-runtime.css`, `game-runtime.js`
+- `game.js`, `game.wasm`
+- `game.data` when the project contains preloaded assets
 
-The runtime checks WebAssembly and WebGL 2 support, creates a canvas, loads Emscripten output and provides a fullscreen control. Serve over HTTPS or localhost; do not run from `file://`.
+The runtime checks WebAssembly and WebGL 2, loads the Emscripten module, and
+provides Pause/Resume, Restart and Fullscreen controls. Pause/Resume calls the
+exported `amRuntimePause` / `amRuntimeResume` functions. Restart reloads the
+isolated runtime document.
 
-This runtime is a separate game page and must not be embedded into the privileged editor DOM. Production integration should use a sandboxed iframe and a restrictive Content Security Policy. This first runtime shell is not yet an account/editor integration.
+The existing Studio `#gameRunner` can launch a deployed build through
+`window.AetherGraphicsRunner.launch(url, name, returnTo)`. Deploy the complete Actions artifact directory first; the workflow currently uploads an artifact and does not automatically publish it to GitHub Pages. Its graphics-only
+Pause/Resume/Restart controls communicate with the iframe using a validated
+postMessage message shape. Keep the iframe sandboxed and serve builds over
+HTTPS or localhost; `file://` is not supported.
+
+A successful CI link is not a browser runtime test. Verify WebGL 2, asset fetches,
+audio after a user gesture, and touch/keyboard input on an actual supported
+browser/device.
