@@ -1,0 +1,26 @@
+AETHER MINE CRAFT — PHASE A / STEP 1
+CRAFT PROJECT DATA SYSTEM
+
+এই আপডেটে যা যুক্ত হয়েছে
+1. C এবং C++ Project-এর আলাদা storage key আগের মতোই রাখা হয়েছে।
+2. নতুন Project schema: schemaVersion, id, language, name, standard, mainFile, files, createdAt, updatedAt।
+3. files object-এ একাধিক source/header file path ও content রাখার ভিত্তি তৈরি হয়েছে।
+4. পুরোনো single-file Project load করলে স্বয়ংক্রিয়ভাবে mainFile + files কাঠামোয় normalize হবে। পুরোনো code field-ও compatibility-এর জন্য রাখা হয়েছে।
+5. C Studio কেবল .c/.h এবং C++ Studio কেবল .cpp/.cc/.cxx/.hpp/.hh/.h ফাইল গ্রহণ করবে।
+6. Path traversal, invalid path, duplicate project ID/name, অতিরিক্ত file count এবং size limit validation যুক্ত হয়েছে।
+7. C/C++ existing Console Compiler এবং editor UI অপরিবর্তিত রাখা হয়েছে।
+
+Storage limits
+- সর্বোচ্চ 200 files / project
+- প্রতি file সর্বোচ্চ 1 MiB
+- Project content মোট সর্বোচ্চ 8 MiB
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+এই Step-এ multi-file data model ও backward-compatible migration foundation যুক্ত হয়েছে। বর্তমান Editor এখনো মূল main file-টি সম্পাদনা করে; নতুন file/folder তৈরির UI, multi-file compile/link, asset manager এবং game preview পরবর্তী Phase A/B ধাপে যুক্ত হবে। এই আপডেট নিজে থেকে Game Compiler বা APK/AAB export চালু করে না।
+
+পরিবর্তিত ফাইল
+- index.html
+- craft-project-system.js (নতুন)
+
+প্রয়োগ
+দুটি ফাইলই Repository root-এ রাখবে। index.html এবং craft-project-system.js একই root folder-এ থাকতে হবে।

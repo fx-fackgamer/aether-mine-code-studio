@@ -1,0 +1,95 @@
+/* AETHER MINE CRAFT — Phase A Project Data Layer
+ * Backward-compatible project model for C and C++ studios.
+ * Storage remains isolated by the existing C/C++ localStorage keys.
+ */
+(function (global) {
+  'use strict';
+  const VERSION = 1;
+  const LIMITS = { files: 200, fileBytes: 1024 * 1024, projectBytes: 8 * 1024 * 1024 };
+  const LANG = {
+    c: { extensions: ['.c', '.h'], main: 'main.c', standard: ['c11', 'c17'] },
+    cpp: { extensions: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.h'], main: 'main.cpp', standard: ['c++17', 'c++20', 'c++23'] }
+  };
+  function cleanPath(path) {
+    const value = String(path || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!value || value.length > 180 || value.split('/').some(p => !p || p === '.' || p === '..')) throw new Error('Invalid project file path: ' + value);
+    if (!/^[a-zA-Z0-9 _.-]+(?:\/[a-zA-Z0-9 _.-]+)*$/.test(value)) throw new Error('Unsupported characters in file path: ' + value);
+    return value;
+  }
+  function normalize(project, language) {
+    if (!LANG[language]) throw new Error('Unsupported CRAFT language');
+    const config = LANG[language];
+    const p = project && typeof project === 'object' ? project : {};
+    const name = String(p.name || 'Untitled Project').trim().slice(0, 80) || 'Untitled Project';
+    const legacyCode = typeof p.code === 'string' ? p.code : '';
+    const defaultBase = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'main';
+    const mainFile = cleanPath(p.mainFile || (defaultBase + (language === 'c' ? '.c' : '.cpp')));
+    const inputFiles = p.files && typeof p.files === 'object' && !Array.isArray(p.files) ? p.files : { [mainFile]: legacyCode };
+    const files = {};
+    const paths = Object.keys(inputFiles);
+    if (!paths.length) files[mainFile] = legacyCode;
+    if (paths.length > LIMITS.files) throw new Error('Project has too many files (max ' + LIMITS.files + ')');
+    let total = 0;
+    paths.forEach(raw => {
+      const path = cleanPath(raw);
+      const content = String(inputFiles[raw] == null ? '' : inputFiles[raw]);
+      const ext = path.slice(path.lastIndexOf('.')).toLowerCase();
+      if (!config.extensions.includes(ext)) throw new Error('File type is not allowed for ' + language.toUpperCase() + ': ' + path);
+      const bytes = new TextEncoder().encode(content).length;
+      if (bytes > LIMITS.fileBytes) throw new Error('File is too large: ' + path);
+      total += bytes;
+      files[path] = content;
+    });
+    if (total > LIMITS.projectBytes) throw new Error('Project exceeds 8 MB limit');
+    if (!Object.prototype.hasOwnProperty.call(files, mainFile)) throw new Error('Main file is missing: ' + mainFile);
+    const standard = config.standard.includes(p.standard) ? p.standard : config.standard[0];
+    return {
+      schemaVersion: VERSION,
+      id: String(p.id || language + '-' + Date.now()),
+      language,
+      name,
+      standard,
+      mainFile,
+      files,
+      // Compatibility mirror for the current single-file editor and compiler.
+      code: files[mainFile],
+      createdAt: Number(p.createdAt || p.updatedAt || Date.now()),
+      updatedAt: Number(p.updatedAt || Date.now())
+    };
+  }
+  function load(key, language) {
+    let data;
+    try { data = JSON.parse(global.localStorage.getItem(key) || '[]'); } catch (_) { data = []; }
+    if (!Array.isArray(data)) data = [];
+    return data.map(p => normalize(p, language));
+  }
+  function save(key, language, list) {
+    if (!Array.isArray(list)) throw new Error('Project list must be an array');
+    const normalized = list.map(p => normalize(p, language));
+    const ids = new Set(), names = new Set();
+    normalized.forEach(p => {
+      const n = p.name.toLocaleLowerCase();
+      if (ids.has(p.id)) throw new Error('Duplicate project ID: ' + p.id);
+      if (names.has(n)) throw new Error('Duplicate project name: ' + p.name);
+      ids.add(p.id); names.add(n);
+    });
+    global.localStorage.setItem(key, JSON.stringify(normalized));
+    return normalized;
+  }
+  function updateMain(project, language, code) {
+    const p = normalize(project, language);
+    p.files[p.mainFile] = String(code == null ? '' : code);
+    p.code = p.files[p.mainFile];
+    p.updatedAt = Date.now();
+    return p;
+  }
+  function manifest(project, language) {
+    const p = normalize(project, language);
+    return {
+      schemaVersion: VERSION,
+      project: { id: p.id, name: p.name, language: p.language, standard: p.standard, mainFile: p.mainFile },
+      files: Object.keys(p.files).sort().map(path => ({ path, type: path.slice(path.lastIndexOf('.') + 1).toLowerCase() }))
+    };
+  }
+  global.AetherCraftProjects = Object.freeze({ VERSION, LIMITS, normalize, load, save, updateMain, manifest });
+})(window);

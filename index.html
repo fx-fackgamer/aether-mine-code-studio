@@ -2043,14 +2043,14 @@ const CPP_STORE_KEY='aether_mine_craft_cpp_projects_v1';
 function cppReadCode(){return cppEditor?cppEditor.getValue():$('cppFallbackEditor').value;}
 function cppSetCode(code){if(cppEditor)cppEditor.setValue(code||'');$('cppFallbackEditor').value=code||'';}
 function cppStatus(msg){$('cppEditorStatus').textContent=msg;}
-function cppLoadProjects(){try{return JSON.parse(localStorage.getItem(CPP_STORE_KEY)||'[]');}catch(_){return[];}}
-function cppSaveProjects(list){localStorage.setItem(CPP_STORE_KEY,JSON.stringify(list));}
+function cppLoadProjects(){return window.AetherCraftProjects.load(CPP_STORE_KEY,'cpp');}
+function cppSaveProjects(list){return window.AetherCraftProjects.save(CPP_STORE_KEY,'cpp',list);}
 function cppUpdateFile(){ $('cppCurrentFile').textContent='● '+(cppCurrentProject.name||'main').replace(/\.cpp$/i,'')+'.cpp'; }
 function cppSelectedStandard(){return ['c++17','c++20','c++23'].includes($('cppStandardSelect').value)?$('cppStandardSelect').value:'c++17';}
 function cppSetStandard(standard){const allowed=['c++17','c++20','c++23'];const value=allowed.includes(standard)?standard:'c++17';$('cppStandardSelect').value=value;cppCurrentProject.standard=value;$('cppEditorLanguagePill').textContent='C++ · '+value.toUpperCase().replace('C++','C++');$('cppRunLanguagePill').textContent='C++ · '+value.toUpperCase().replace('C++','C++');}
 
 function cppCreateProject(){const name=prompt('নতুন C++ Project-এর নাম লিখুন:','My C++ Project');if(!name||!name.trim())return;const clean=name.trim().replace(/\.cpp$/i,'');const projects=cppLoadProjects();if(projects.some(p=>p.name.toLowerCase()===clean.toLowerCase())){toast('এই নামে Project আগে থেকেই আছে।');return;}cppCurrentProject={id:'cpp-'+Date.now(),name:clean,code:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, AETHER MINE!" << endl;\n    return 0;\n}',standard:'c++17',updatedAt:Date.now()};cppSetStandard('c++17');cppSetCode(cppCurrentProject.code);cppUpdateFile();cppStatus('New project created · Not saved');$('cppOutput').textContent='নতুন Project তৈরি হয়েছে। Save চাপলে Project সংরক্ষিত হবে।';cppShowEditor();}
-function cppSaveProject(){const code=cppReadCode();const projects=cppLoadProjects();const idx=projects.findIndex(p=>p.id===cppCurrentProject.id);const item={...cppCurrentProject,code,updatedAt:Date.now()};if(idx>=0)projects[idx]=item;else projects.unshift(item);cppSaveProjects(projects);cppCurrentProject=item;cppUpdateFile();cppStatus('Saved successfully · '+new Date(item.updatedAt).toLocaleString());toast('C++ Project সংরক্ষিত হয়েছে।');}
+function cppSaveProject(){try{const projects=cppLoadProjects();const idx=projects.findIndex(p=>p.id===cppCurrentProject.id);const item=window.AetherCraftProjects.updateMain(cppCurrentProject,'cpp',cppReadCode());if(idx>=0)projects[idx]=item;else projects.unshift(item);cppSaveProjects(projects);cppCurrentProject=item;cppUpdateFile();cppStatus('Saved successfully · '+new Date(item.updatedAt).toLocaleString());toast('C++ Project সংরক্ষিত হয়েছে।');}catch(error){toast('Project Save হয়নি: '+(error.message||'Storage error'));}}
 function cppDownloadProject(project){try{const item=project||cppCurrentProject;const source=project?String(project.code||''):cppReadCode();const base=String(item.name||'main').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'main';const blob=new Blob([source],{type:'text/x-c++src;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=base+'.cpp';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('C++ Source Download শুরু হয়েছে।');}catch(error){toast('Download করা যায়নি: '+(error.message||'Unknown error'));}}
 function cppShowProjects(){hideMainWorkspacePanels();hideCraftPanel();$('craftDetail').classList.add('hidden');$('craftHome').classList.add('hidden');$('cppProjectsPanel').classList.remove('hidden');cppRenderProjects();}
 function cppRenderProjects(){const host=$('cppProjectList');const projects=cppLoadProjects();if(!projects.length){host.innerHTML='<div class="cpp-empty">এখনো কোনো C++ Project Save করা হয়নি।<br>New C++ Project তৈরি করে Save করুন।</div>';return;}host.innerHTML='';projects.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(p=>{const card=document.createElement('div');card.className='cpp-project-card';const meta=document.createElement('div');meta.className='meta';const title=document.createElement('strong');title.textContent=p.name+'.cpp';const date=document.createElement('small');date.textContent='Last saved: '+new Date(p.updatedAt||Date.now()).toLocaleString();meta.append(title,date);const actions=document.createElement('div');actions.className='cpp-project-actions';const open=document.createElement('button');open.className='cpp-tool primary';open.textContent='Open';open.onclick=()=>{cppCurrentProject={...p,standard:p.standard||'c++17'};cppSetStandard(cppCurrentProject.standard);cppSetCode(p.code);cppUpdateFile();cppShowEditor();cppStatus('Project opened');};const download=document.createElement('button');download.className='cpp-tool';download.textContent='Download';download.onclick=()=>cppDownloadProject(p);const del=document.createElement('button');del.className='cpp-tool';del.textContent='Delete';del.onclick=()=>{if(!confirm('এই Project Delete করতে চাও?'))return;cppSaveProjects(cppLoadProjects().filter(x=>x.id!==p.id));cppRenderProjects();};actions.append(open,download,del);card.append(meta,actions);host.append(card);});}
@@ -2347,15 +2347,8 @@ function cInitMonaco() {
 }
 function openCEditor() { cShowEditor(); cInitMonaco(); }
 const C_STORE_KEY = 'aetherCraftCProjects';
-function cLoadProjects() {
-  try {
-    const value = JSON.parse(localStorage.getItem(C_STORE_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch (_) { return []; }
-}
-function cWriteProjects(list) {
-  localStorage.setItem(C_STORE_KEY, JSON.stringify(list));
-}
+function cLoadProjects() { return window.AetherCraftProjects.load(C_STORE_KEY, 'c'); }
+function cWriteProjects(list) { return window.AetherCraftProjects.save(C_STORE_KEY, 'c', list); }
 function cCreateProject() {
   const name = prompt('নতুন C Project-এর নাম লিখুন:', 'My C Project');
   if (!name || !name.trim()) return;
@@ -2379,12 +2372,10 @@ function cCreateProject() {
 function cSaveProject() {
   try {
     const list = cLoadProjects();
-    const item = {
+    const item = window.AetherCraftProjects.updateMain({
       ...cCurrentProject,
-      name: String(cCurrentProject.name || 'main').trim().replace(/\.c$/i, '') || 'main',
-      code: cReadCode(),
-      updatedAt: Date.now()
-    };
+      name: String(cCurrentProject.name || 'main').trim().replace(/\.c$/i, '') || 'main'
+    }, 'c', cReadCode());
     const index = list.findIndex(p => p.id === item.id);
     const duplicate = list.find(p => p.id !== item.id &&
       String(p.name || '').toLowerCase() === item.name.toLowerCase());
@@ -3022,5 +3013,6 @@ $('aiFileInput').addEventListener('change',async e=>{await aiReadFiles(e.target.
 
 
 
+<script src="craft-project-system.js"></script>
 </body>
 </html>
