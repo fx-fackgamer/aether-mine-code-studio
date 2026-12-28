@@ -2137,7 +2137,7 @@ function cppStopCompilerWorker() {
 function cppStartWorker(requestId) {
   try {
     cppCompilerWorker = new Worker(
-      './cpp-compiler.worker.js',
+      './craft-build.worker.js',
       { type: 'module' }
     );
 
@@ -2250,8 +2250,10 @@ function cppRunProgram() {
     type: 'COMPILE_AND_RUN',
     requestId,
     source: cppRunSourceSnapshot,
-    standard: cppRunStandardSnapshot,
-    stdin: $('cppRunInput').value || ''
+    language: 'cpp', standard: cppRunStandardSnapshot,
+    stdin: $('cppRunInput').value || '',
+    files: (() => { try { window.AetherCraftFileExplorer?.saveAll('cpp'); return window.AetherMineCraftBridge?.project('cpp')?.files || null; } catch (_) { return null; } })(),
+    buildConfig: (() => { try { return window.AetherMineCraftBridge?.project('cpp')?.buildConfig || {}; } catch (_) { return {}; } })()
   });
 }
 
@@ -2508,7 +2510,7 @@ function cStopCompilerWorker() {
 }
 function cStartWorker(requestId) {
   try {
-    cCompilerWorker = new Worker('./c-compiler.worker.js', { type: 'module' });
+    cCompilerWorker = new Worker('./craft-build.worker.js', { type: 'module' });
     cCompilerWorker.onmessage = event => {
       const data = event.data || {};
       if (data.requestId !== undefined && data.requestId !== requestId) return;
@@ -2560,7 +2562,9 @@ function cRunProgram() {
   }, 180000);
   cCompilerWorker.postMessage({
     type: 'COMPILE_AND_RUN', requestId, source: cRunSourceSnapshot,
-    standard: $('cRunStandard').value, stdin: $('cRunInput').value || ''
+    language: 'c', standard: $('cRunStandard').value, stdin: $('cRunInput').value || '',
+    files: (() => { try { window.AetherCraftFileExplorer?.saveAll('c'); return window.AetherMineCraftBridge?.project('c')?.files || null; } catch (_) { return null; } })(),
+    buildConfig: (() => { try { return window.AetherMineCraftBridge?.project('c')?.buildConfig || {}; } catch (_) { return {}; } })()
   });
 }
 function cStopProgram() {

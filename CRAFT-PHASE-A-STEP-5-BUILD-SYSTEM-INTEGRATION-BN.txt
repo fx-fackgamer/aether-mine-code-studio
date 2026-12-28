@@ -1,0 +1,28 @@
+AETHER MINE CRAFT — Phase A / STEP 5
+CRAFT Build System Integration
+
+এই আপডেটে C STUDIO এবং C++ STUDIO-এর Compile & Run worker-কে dedicated craft-build.worker.js-এ route করা হয়েছে। Worker Project-এর files map থেকে সব .c অথবা .cpp/.cc/.cxx source file সংগ্রহ করে Clang frontend-এর compile jobs তৈরি করে, object files LLD-তে পাঠিয়ে একটি WASI WebAssembly module link করার চেষ্টা করে। Header files translation unit হিসেবে compile হয় না; source file-এর include statement এবং Build Config-এর includeDirs দিয়ে resolve হয়।
+
+পরিবর্তিত/নতুন ফাইল:
+- index.html (Replace)
+- craft-build.worker.js (New)
+- CRAFT-PHASE-A-STEP-5-BUILD-SYSTEM-INTEGRATION-BN.txt (New)
+
+আগের Step 1–4-এর JavaScript ফাইলগুলো অপরিবর্তিত রাখবে:
+- craft-project-system.js
+- craft-file-explorer.js
+- craft-project-manager.js
+- craft-build-config.js
+
+গুরুত্বপূর্ণ সীমা:
+1. এটি Console/WASI multi-translation-unit build integration; raylib/WebGL Game Build নয়।
+2. C++ standard library / linker support BrowserCC sysroot-এর উপলভ্যতার ওপর নির্ভরশীল। C++17/20/23 multi-file path source-level integrated হলেও browser runtime-এ পূর্ণ compatibility এখনো acceptance-test প্রয়োজন।
+3. Build Config-এর graphicsBackend এবং web-game target সংরক্ষিত থাকে; এই ধাপে সেগুলোর জন্য Emscripten/raylib linking চালু হয়নি।
+4. পুরোনো c-compiler.worker.js ও cpp-compiler.worker.js ফাইল মুছবে না; এই আপডেটের পর CRAFT Run নতুন worker ব্যবহার করবে।
+5. GitHub Pages deploy-এর পরে ছোট C ও C++ multi-file test project দিয়ে বাস্তব browser test করতে হবে।
+
+GitHub Repository Root:
+- index.html replace
+- craft-build.worker.js add
+
+ZIP-এর মধ্যে কেবল উপরের পরিবর্তিত/নতুন ফাইল আছে।
