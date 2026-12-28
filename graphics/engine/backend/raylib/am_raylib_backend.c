@@ -4,9 +4,12 @@
  */
 #include "aether_mine.h"
 #include "raylib.h"
+#include "raymath.h"
+#include "rlgl.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 #endif
@@ -177,6 +180,24 @@ AMResult amCreateCamera3D(const AMCamera3D *c,AMHandle *out){
 AMResult amSetActiveCamera3D(AMHandle h){if(!slot(h,H_CAMERA3D))return AM_ERROR_INVALID_HANDLE;g_camera3d=h;return AM_SUCCESS;}
 AMResult amUpdateCamera3D(AMHandle h,const AMCamera3D *c){HSlot*s=slot(h,H_CAMERA3D);if(!s||!c)return AM_ERROR_INVALID_ARGUMENT;s->v.c3=(Camera3D){rv3(c->position),rv3(c->target),rv3(c->up),c->field_of_view_degrees>0?c->field_of_view_degrees:45,CAMERA_PERSPECTIVE};return AM_SUCCESS;}
 AMResult amDestroyCamera3D(AMHandle h){if(!slot(h,H_CAMERA3D))return AM_ERROR_INVALID_HANDLE;if(g_camera3d==h)g_camera3d=0;memset(&g_handles[h],0,sizeof(g_handles[h]));return AM_SUCCESS;}
+AMResult amOrbitCamera3D(AMHandle h,float yaw_delta,float pitch_delta,float zoom_delta){
+    HSlot *s=slot(h,H_CAMERA3D);
+    if(!s)return AM_ERROR_INVALID_HANDLE;
+    if(!isfinite(yaw_delta)||!isfinite(pitch_delta)||!isfinite(zoom_delta))return AM_ERROR_INVALID_ARGUMENT;
+    Camera3D *c=&s->v.c3;
+    Vector3 offset=Vector3Subtract(c->position,c->target);
+    float distance=Vector3Length(offset);
+    if(distance<0.05f)distance=0.05f;
+    float yaw=atan2f(offset.x,offset.z)+yaw_delta*DEG2RAD;
+    float pitch=asinf(Clamp(offset.y/distance,-1.0f,1.0f))+pitch_delta*DEG2RAD;
+    pitch=Clamp(pitch,-1.48f,1.48f);
+    distance=Clamp(distance-zoom_delta,1.0f,250.0f);
+    float horizontal=cosf(pitch)*distance;
+    c->position=(Vector3){c->target.x+sinf(yaw)*horizontal,
+                          c->target.y+sinf(pitch)*distance,
+                          c->target.z+cosf(yaw)*horizontal};
+    return AM_SUCCESS;
+}
 void amBeginMode3D(AMHandle h){if(!h)h=g_camera3d;HSlot*s=slot(h,H_CAMERA3D);if(g_drawing&&s&&!g_mode3d){BeginMode3D(s->v.c3);g_mode3d=1;}}
 void amEndMode3D(void){if(g_drawing&&g_mode3d){EndMode3D();g_mode3d=0;}}
 void amDrawCube(AMVector3 p,float w,float h,float l,AMColor c){if(g_drawing)DrawCube(rv3(p),w,h,l,rc(c));}
@@ -192,6 +213,17 @@ AMResult amLoadModel(const char *p,AMHandle *out){
 AMResult amDrawModel(AMHandle h,AMVector3 p,float scale,AMColor tint){
     HSlot*s=slot(h,H_MODEL);if(!s)return AM_ERROR_INVALID_HANDLE;if(!g_drawing)return AM_ERROR_NOT_INITIALIZED;
     DrawModel(s->v.model,rv3(p),scale,rc(tint));return AM_SUCCESS;
+}
+AMResult amDrawModelEx(AMHandle h,AMVector3 p,AMVector3 axis,float angle,AMVector3 scale,AMColor tint){
+    HSlot*s=slot(h,H_MODEL);if(!s)return AM_ERROR_INVALID_HANDLE;
+    if(!g_drawing||!g_mode3d)return AM_ERROR_NOT_INITIALIZED;
+    if(!isfinite(angle)||scale.x<0||scale.y<0||scale.z<0)return AM_ERROR_INVALID_ARGUMENT;
+    DrawModelEx(s->v.model,rv3(p),rv3(axis),angle,rv3(scale),rc(tint));
+    return AM_SUCCESS;
+}
+void amDrawGrid3D(int slices,float spacing){
+    if(g_drawing&&g_mode3d&&slices>0&&isfinite(spacing)&&spacing>0.0f)
+        DrawGrid(slices,spacing);
 }
 AMResult amUnloadModel(AMHandle h){if(!slot(h,H_MODEL))return AM_ERROR_INVALID_HANDLE;release_handle(h);return AM_SUCCESS;}
 AMResult amSetPosition3D(AMHandle h,AMVector3 p){return amSetObjectPosition(h,p);}
@@ -341,8 +373,15 @@ AMResult amRenderScene(AMHandle h){
     BeginMode3D(camera->v.c3);g_mode3d=1;Scene*s=&g_scenes[h];
     for(int i=0;i<s->count;i++){AMHandle oh=s->objects[i];if(!valid_object(oh))continue;Object*o=&g_objects[oh];
         if(!o->active||!o->visible)continue;
-        DrawCubeV(rv3(o->pos),(Vector3){o->scale.x,o->scale.y,o->scale.z},WHITE);
-        DrawCubeWiresV(rv3(o->pos),(Vector3){o->scale.x,o->scale.y,o->scale.z},(Color){80,190,255,255});
+        rlPushMatrix();
+        rlTranslatef(o->pos.x,o->pos.y,o->pos.z);
+        rlRotatef(o->rot.x,1.0f,0.0f,0.0f);
+        rlRotatef(o->rot.y,0.0f,1.0f,0.0f);
+        rlRotatef(o->rot.z,0.0f,0.0f,1.0f);
+        rlScalef(o->scale.x,o->scale.y,o->scale.z);
+        DrawCubeV((Vector3){0,0,0},(Vector3){1,1,1},WHITE);
+        DrawCubeWiresV((Vector3){0,0,0},(Vector3){1,1,1},(Color){80,190,255,255});
+        rlPopMatrix();
     }
     EndMode3D();g_mode3d=0;return AM_SUCCESS;
 }
