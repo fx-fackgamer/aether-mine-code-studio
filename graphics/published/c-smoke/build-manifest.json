@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "projectId": "aether-c-graphics-smoke",
-  "buildId": "52220547814",
+  "buildId": "52232004009",
   "target": "web-wasm",
   "language": "c",
   "standard": "c11",
@@ -9,9 +9,9 @@
     "compiler": "emscripten",
     "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
     "raylibVersion": "6.2",
-    "engineApiVersion": "1.4-step4.1-touch-camera"
+    "engineApiVersion": "1.5-step4.2-lighting-transform-animation"
   },
-  "createdAt": "2026-12-28T03:57:54.584926+00:00",
+  "createdAt": "2026-12-28T05:30:49.689471+00:00",
   "buildFlags": [
     "-O2",
     "-sWASM=1",
@@ -27,13 +27,13 @@
       "name": "game.js",
       "role": "loader",
       "sizeBytes": 375226,
-      "sha256": "ba44655dcaf90c91983a02e21aaa80751ab11e193d2373b20d9214608d7775c0"
+      "sha256": "3792a8f141d2ad9fe6bb150fa5cf0f5f774f8e87dfb183849e58caa6886fe829"
     },
     {
       "name": "game.wasm",
       "role": "wasm",
-      "sizeBytes": 1308450,
-      "sha256": "72edef340b64e48432a4296100f1078f6c95c1d2390463682c6c19b35623ec05"
+      "sizeBytes": 1313599,
+      "sha256": "8eb3d6bf6addce88440a9441a12cd5f2ebb20508061668c64ae30d3a55fce33c"
     },
     {
       "name": "game.data",
