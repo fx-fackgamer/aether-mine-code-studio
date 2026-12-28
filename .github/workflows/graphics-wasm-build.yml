@@ -145,7 +145,7 @@ jobs:
               if digest != artifact["sha256"]:
                   raise SystemExit(f"Artifact SHA-256 mismatch: {artifact['name']}")
 
-          if manifest.get("toolchain", {}).get("engineApiVersion") != "1.3-step4-model-camera":
+          if manifest.get("toolchain", {}).get("engineApiVersion") != "1.4-step4.1-touch-camera":
               raise SystemExit("Unexpected AETHER MINE Engine API version")
 
           if not manifest.get("assets"):
