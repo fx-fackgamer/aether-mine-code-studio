@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "projectId": "aether-cpp-graphics-smoke",
-  "buildId": "52213148546",
+  "buildId": "52220547814",
   "target": "web-wasm",
   "language": "cpp",
   "standard": "c++17",
@@ -9,9 +9,9 @@
     "compiler": "emscripten",
     "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
     "raylibVersion": "6.2",
-    "engineApiVersion": "1.3-step4-model-camera"
+    "engineApiVersion": "1.4-step4.1-touch-camera"
   },
-  "createdAt": "2026-12-28T02:57:28.179608+00:00",
+  "createdAt": "2026-12-28T03:58:00.720124+00:00",
   "buildFlags": [
     "-O2",
     "-sWASM=1",
@@ -27,13 +27,13 @@
       "name": "game.js",
       "role": "loader",
       "sizeBytes": 375411,
-      "sha256": "551da2ddb196595fb6dcaffa56a452368686f10aab120fe5f1dcb7bbc641abac"
+      "sha256": "2d65b183bec86c0d8cceb24a428623618964bbe09a56887d0d2bf29d73a798bf"
     },
     {
       "name": "game.wasm",
       "role": "wasm",
-      "sizeBytes": 1299692,
-      "sha256": "2159047fc2f385d37ff03a01a5f2de187f9ef527adb5bc69e6ff20f9097c3941"
+      "sizeBytes": 1308443,
+      "sha256": "0eaa26eed89f7917d0f334daa515bcbf76fac9c3e3422e2da4d23c50d827f795"
     },
     {
       "name": "game.data",
@@ -49,11 +49,6 @@
       "sha256": "7354edd68a33a7782f714527e446732973a076945bc352f91a6f8142a3d6d615"
     },
     {
-      "path": "aether-crystal.obj",
-      "sizeBytes": 222,
-      "sha256": "2bd97a5c18803536f9dcd8d6adfab67882a5acba2af5ce97a1bbb2f015f433da"
-    },
-    {
       "path": "checker.png",
       "sizeBytes": 186,
       "sha256": "1cba6e7f2dcef73aaee665d974bff0f658b0a93f85af676b1db47a4be96e86c6"
@@ -62,6 +57,11 @@
       "path": "short-tone.wav",
       "sizeBytes": 7982,
       "sha256": "5081d16ee47be213075c98492239ee6af74db066a513e82603efebd2b1e45335"
+    },
+    {
+      "path": "aether-crystal.obj",
+      "sizeBytes": 222,
+      "sha256": "2bd97a5c18803536f9dcd8d6adfab67882a5acba2af5ce97a1bbb2f015f433da"
     }
   ]
 }
