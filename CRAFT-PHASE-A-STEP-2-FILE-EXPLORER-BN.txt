@@ -1,0 +1,26 @@
+AETHER MINE CRAFT — PHASE A / STEP 2
+FILE EXPLORER + MULTI-FILE EDITOR INTEGRATION
+
+এই আপডেটে
+1. C STUDIO ও C++ STUDIO-তে আলাদা File Explorer যুক্ত হয়েছে।
+2. ＋ File দিয়ে একাধিক source/header file তৈরি করা যায়।
+3. ＋ Folder দিয়ে virtual folder path নির্বাচন করা যায়; এরপর File তৈরি করলে সেই path-এর মধ্যে ফাইল যোগ হয়।
+4. File নির্বাচন করলে Monaco Editor-এর আলাদা model খুলবে; Basic Editor fallback-ও সমর্থিত।
+5. Rename, Delete এবং Set Main File সুবিধা যুক্ত হয়েছে। Main File Delete করা যাবে না।
+6. Save এখন বর্তমান Project-এর সব ফাইল একসঙ্গে সংরক্ষণ করে। পুরোনো single-file Project-ও main file হিসেবে কাজ করবে।
+7. C Studio-তে .c/.h এবং C++ Studio-তে .cpp/.cc/.cxx/.hpp/.hh/.h ফাইলের নিয়ম Step 1-এর Project Data Layer দ্বারা যাচাই হয়।
+8. C এবং C++ Project Storage আলাদা থাকে।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+- বর্তমান C/C++ Console Compiler Worker এখনো আগের single-source API ব্যবহার করে। তাই Run & Output এই ধাপে শুধু নির্বাচিত Main File compile করে; অন্য source files এখনো compiler-এ link হয় না।
+- Multi-file compile/link পরবর্তী Game Compiler integration ধাপে করা হবে।
+- Folder virtual path হিসেবে থাকে। কোনো ফোল্ডারে ফাইল না থাকলে সেটি আলাদাভাবে সংরক্ষিত হয় না।
+- Asset files (png, jpg, audio, data ইত্যাদি) এখনো অনুমোদিত নয়; এই ধাপটি C/C++ source ও header ফাইলের জন্য।
+
+ফাইল
+- index.html (পরিবর্তিত)
+- craft-file-explorer.js (নতুন)
+- CRAFT-PHASE-A-STEP-2-FILE-EXPLORER-BN.txt (নতুন নির্দেশনা)
+
+ইনস্টল
+তিনটি ফাইল Repository root-এ রাখতে হবে। index.html-এ craft-project-system.js-এর পর craft-file-explorer.js লোড হবে।

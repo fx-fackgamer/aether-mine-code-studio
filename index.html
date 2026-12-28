@@ -2089,7 +2089,7 @@ function cppClearRunPanels() {
 }
 
 function cppOpenRunPage() {
-  cppRunSourceSnapshot = cppReadCode();
+  cppRunSourceSnapshot = (cppCurrentProject.files && cppCurrentProject.mainFile) ? cppCurrentProject.files[cppCurrentProject.mainFile] : cppReadCode();
   cppRunStandardSnapshot = cppSelectedStandard();
   cppSetStandard(cppRunStandardSnapshot);
   if (!cppRunSourceSnapshot || !cppRunSourceSnapshot.trim()) {
@@ -2480,7 +2480,7 @@ function cDownloadProject(project = cCurrentProject) {
   }
 }
 function cOpenRunPage() {
-  cRunSourceSnapshot = cReadCode();
+  cRunSourceSnapshot = (cCurrentProject.files && cCurrentProject.mainFile) ? cCurrentProject.files[cCurrentProject.mainFile] : cReadCode();
   if (!cRunSourceSnapshot.trim()) { toast('প্রথমে C Code লিখুন।'); return; }
   if (new TextEncoder().encode(cRunSourceSnapshot).length > 100 * 1024) { toast('C source 100 KB-এর বেশি হতে পারবে না।'); return; }
   cStopCompilerWorker();
@@ -3008,11 +3008,33 @@ $('aiChoosePhoto').addEventListener('click',()=>$('aiPhotoInput').click());
 $('aiChooseFiles').addEventListener('click',()=>$('aiFileInput').click());
 $('aiPhotoInput').addEventListener('change',async e=>{await aiReadFiles(e.target.files);e.target.value='';$('aiAttachMenu').classList.add('hidden');});
 $('aiFileInput').addEventListener('change',async e=>{await aiReadFiles(e.target.files);e.target.value='';$('aiAttachMenu').classList.add('hidden');});
+// Internal bridge for the separately loaded CRAFT File Explorer module.
+window.AetherMineCraftBridge = {
+  editor: lang => lang === 'c' ? cEditor : cppEditor,
+  project: lang => lang === 'c' ? cCurrentProject : cppCurrentProject,
+  setProject: (lang, value) => { if (lang === 'c') cCurrentProject = value; else cppCurrentProject = value; },
+  show: lang => lang === 'c' ? cShowEditor() : cppShowEditor(),
+  getShow: lang => lang === 'c' ? cShowEditor : cppShowEditor,
+  getSave: lang => lang === 'c' ? cSaveProject : cppSaveProject,
+  getInit: lang => lang === 'c' ? cInitMonaco : cppInitMonaco,
+  status: (lang, message) => lang === 'c' ? cStatus(message) : cppStatus(message),
+  load: lang => lang === 'c' ? cLoadProjects() : cppLoadProjects(),
+  write: (lang, list) => lang === 'c' ? cWriteProjects(list) : cppSaveProjects(list),
+  standard: lang => lang === 'c' ? (($('cRunStandard') || {}).value || 'c11') : cppSelectedStandard(),
+  setRead: (lang, fn) => { if (lang === 'c') cReadCode = fn; else cppReadCode = fn; },
+  setCode: (lang, fn) => { if (lang === 'c') cSetCode = fn; else cppSetCode = fn; },
+  setShow: (lang, fn) => { if (lang === 'c') cShowEditor = fn; else cppShowEditor = fn; },
+  setSave: (lang, fn) => { if (lang === 'c') cSaveProject = fn; else cppSaveProject = fn; },
+  setInit: (lang, fn) => { if (lang === 'c') cInitMonaco = fn; else cppInitMonaco = fn; },
+  init: lang => lang === 'c' ? cInitMonaco() : cppInitMonaco(),
+  toast: message => toast(message)
+};
 })();
 </script>
 
 
 
 <script src="craft-project-system.js"></script>
+<script src="craft-file-explorer.js"></script>
 </body>
 </html>
