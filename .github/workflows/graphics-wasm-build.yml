@@ -1,5 +1,5 @@
 name: AETHER MINE Graphics WASM Build
-থেকে 
+
 on:
   workflow_dispatch:
     inputs:
