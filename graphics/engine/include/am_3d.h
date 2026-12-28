@@ -30,6 +30,18 @@ AMResult amDrawModelEx(AMHandle model, AMVector3 position,
                        AMVector3 rotation_axis, float rotation_degrees,
                        AMVector3 scale, AMColor tint);
 void amDrawGrid3D(int slices, float spacing);
+
+/* Step 4.2 lighting/material controls. Light contribution is evaluated by
+   the portable raylib backend and applied as a per-object color approximation. */
+AMResult amSetAmbientLight3D(AMColor color, float intensity);
+AMResult amSetDirectionalLight3D(const AMDirectionalLight3D *light);
+AMResult amSetPointLight3D(const AMPointLight3D *light);
+AMResult amDrawModelMaterialEx(AMHandle model, AMTransform3D transform,
+                               const AMMaterial3D *material);
+AMResult amDrawModelTransformed(AMHandle model, AMTransform3D transform,
+                                AMColor tint);
+void amUpdateAnimation3D(AMAnimation3D *animation, float delta_seconds,
+                         AMTransform3D *transform);
 AMResult amUnloadModel(AMHandle model);
 AMResult amSetPosition3D(AMHandle object, AMVector3 position);
 AMResult amSetRotation3D(AMHandle object, AMVector3 rotation_degrees);

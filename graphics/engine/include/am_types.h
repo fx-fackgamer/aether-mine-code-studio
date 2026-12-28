@@ -43,6 +43,39 @@ typedef struct AMColor {
     uint8_t a;
 } AMColor;
 
+/* Step 4.2: portable material and light descriptors. */
+typedef struct AMMaterial3D {
+    AMColor albedo;
+    AMColor emissive;
+    float metallic; /* 0..1 material metadata; backend uses a stable tint approximation */
+    float roughness; /* 0..1 material metadata */
+} AMMaterial3D;
+
+typedef struct AMDirectionalLight3D {
+    AMVector3 direction;
+    AMColor color;
+    float intensity;
+} AMDirectionalLight3D;
+
+typedef struct AMPointLight3D {
+    AMVector3 position;
+    AMColor color;
+    float intensity;
+    float range;
+} AMPointLight3D;
+
+typedef struct AMTransform3D {
+    AMVector3 position;
+    AMVector3 rotation_degrees;
+    AMVector3 scale;
+} AMTransform3D;
+
+typedef struct AMAnimation3D {
+    AMVector3 rotation_speed_degrees;
+    AMVector3 movement_speed;
+    float elapsed_seconds;
+} AMAnimation3D;
+
 typedef struct AMRectangle {
     float x;
     float y;
