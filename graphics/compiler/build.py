@@ -249,7 +249,7 @@ def main():
             "compiler": "emscripten",
             "version": subprocess.check_output(["emcc", "--version"], text=True).splitlines()[0],
             "raylibVersion": raylib_version,
-            "engineApiVersion": "1.2-step5-runtime",
+            "engineApiVersion": "1.3-step4-model-camera",
         },
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "buildFlags": [
