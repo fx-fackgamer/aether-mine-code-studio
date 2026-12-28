@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "projectId": "aether-c-graphics-smoke",
-  "buildId": "52068173921",
+  "buildId": "52213148546",
   "target": "web-wasm",
   "language": "c",
   "standard": "c11",
@@ -9,9 +9,9 @@
     "compiler": "emscripten",
     "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
     "raylibVersion": "6.2",
-    "engineApiVersion": "1.2-step5-runtime"
+    "engineApiVersion": "1.3-step4-model-camera"
   },
-  "createdAt": "2026-12-27T06:21:51.777603+00:00",
+  "createdAt": "2026-12-28T02:57:24.331646+00:00",
   "buildFlags": [
     "-O2",
     "-sWASM=1",
@@ -26,20 +26,20 @@
     {
       "name": "game.js",
       "role": "loader",
-      "sizeBytes": 373012,
-      "sha256": "a474366f3e8573565898650b907c7c8bf040e295370a5d3f454181178f218114"
+      "sizeBytes": 375226,
+      "sha256": "a2143a89a4f16cba6b40bfda702325120cae933d4408c5b99e7d2ea2bec822bf"
     },
     {
       "name": "game.wasm",
       "role": "wasm",
-      "sizeBytes": 1261813,
-      "sha256": "cc0f0eb4e2f7b9a581b89e7611b2fe10d73c66aec22298cd83b654c8d54e878f"
+      "sizeBytes": 1299713,
+      "sha256": "9c507f27b38f846526dd9b85fb2035fea3a97da8442b824cdee639f983cd87ab"
     },
     {
       "name": "game.data",
       "role": "asset-data",
-      "sizeBytes": 8569,
-      "sha256": "ba084123e7ba8135721873779b0c9eb747313236f4e87e7ca4144a80e96fb619"
+      "sizeBytes": 8791,
+      "sha256": "253f635c8c5859a7d6a25ea2546182ee03e16fd6483a7d857d48736390459287"
     }
   ],
   "assets": [
@@ -47,6 +47,11 @@
       "path": "README.md",
       "sizeBytes": 401,
       "sha256": "7354edd68a33a7782f714527e446732973a076945bc352f91a6f8142a3d6d615"
+    },
+    {
+      "path": "aether-crystal.obj",
+      "sizeBytes": 222,
+      "sha256": "2bd97a5c18803536f9dcd8d6adfab67882a5acba2af5ce97a1bbb2f015f433da"
     },
     {
       "path": "checker.png",
