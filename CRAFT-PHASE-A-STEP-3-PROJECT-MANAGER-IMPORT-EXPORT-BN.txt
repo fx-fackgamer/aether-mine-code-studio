@@ -1,0 +1,42 @@
+AETHER MINE CRAFT — PHASE A / STEP 3
+CRAFT PROJECT MANAGER + IMPORT / EXPORT SYSTEM
+
+এই আপডেটে
+1. C STUDIO এবং C++ STUDIO-এর File Explorer-এ Projects Manager বাটন যুক্ত হয়েছে।
+2. Projects Manager-এ সংশ্লিষ্ট Studio-র সংরক্ষিত Project-এর তালিকা, Language, Standard, File Count এবং Last Updated দেখা যায়।
+3. Open: নির্বাচিত Project Editor-এ খোলে এবং তার Main File নির্বাচন করে।
+4. Rename: Project-এর নাম পরিবর্তন করে; একই Studio-তে একই নাম অনুমোদিত নয়।
+5. Duplicate: Project-এর সব Source/Header File-সহ আলাদা ID-তে কপি তৈরি করে।
+6. Delete: নিশ্চিতকরণের পর সংরক্ষিত Project মুছে দেয়।
+7. Export ZIP: project.json এবং সব Source/Header File-সহ একটি portable ZIP তৈরি করে।
+8. Import ZIP: এই CRAFT format-এর Project ZIP যাচাই করে সংশ্লিষ্ট Studio-তে Import করে।
+9. C Project শুধু C STUDIO-তে এবং C++ Project শুধু C++ STUDIO-তে Import করা যায়।
+10. Manager খোলার আগে বর্তমান Project-এর Multi-file Save চালানোর চেষ্টা করে।
+
+ZIP FORMAT
+- Root: project.json
+- Source/Header files: Project-এর relative path অক্ষুণ্ণ থাকে।
+- Export: ZIP STORE (no compression) format।
+- Import: ZIP STORE এবং browser-supported DEFLATE (deflate-raw)।
+- Import validation: format/version, language, file path, extension, file count, file size এবং CRC32।
+- সর্বোচ্চ Project ZIP size: 8 MB।
+- সর্বোচ্চ File count: 200; প্রতিটি ফাইল সর্বোচ্চ 1 MB (Project Data Layer-এর নিয়ম অনুযায়ী)।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+- এটি Source/Header Project Import/Export। PNG/JPG/Audio/Fonts বা অন্যান্য Asset এখনো Project Data Layer-এ অনুমোদিত নয়।
+- বর্তমান Console Compiler Worker এখনো Main File-ই Compile করে। Project Manager-এর Multi-file ZIP Export মানে Multi-file Compiler Link চালু হয়েছে—এমন নয়।
+- Import-এর জন্য আধুনিক Browser প্রয়োজন; DEFLATE ZIP সমর্থন Browser-এর DecompressionStream('deflate-raw') সমর্থনের ওপর নির্ভরশীল। CRAFT নিজস্ব Export ZIP সবসময় STORE format-এ তৈরি করে।
+- ZIP Export/Import-এর বাস্তব Browser পরীক্ষা GitHub Pages-এ Deploy করার পর করতে হবে।
+
+ফাইল
+- index.html (পরিবর্তিত: Project Manager script এবং bridge create action)
+- craft-project-manager.js (নতুন)
+- CRAFT-PHASE-A-STEP-3-PROJECT-MANAGER-IMPORT-EXPORT-BN.txt (নতুন)
+
+প্রয়োজনীয় পূর্ববর্তী ফাইল
+- craft-project-system.js
+- craft-file-explorer.js
+
+ইনস্টল
+এই ZIP Extract করে index.html Replace করো এবং craft-project-manager.js Repository Root-এ যোগ করো।
+আগের Step 1 ও Step 2-এর craft-project-system.js এবং craft-file-explorer.js ফাইল অপরিবর্তিত রাখবে।

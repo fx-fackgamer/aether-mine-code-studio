@@ -3010,6 +3010,7 @@ $('aiPhotoInput').addEventListener('change',async e=>{await aiReadFiles(e.target
 $('aiFileInput').addEventListener('change',async e=>{await aiReadFiles(e.target.files);e.target.value='';$('aiAttachMenu').classList.add('hidden');});
 // Internal bridge for the separately loaded CRAFT File Explorer module.
 window.AetherMineCraftBridge = {
+  create: lang => lang === 'c' ? cCreateProject() : cppCreateProject(),
   editor: lang => lang === 'c' ? cEditor : cppEditor,
   project: lang => lang === 'c' ? cCurrentProject : cppCurrentProject,
   setProject: (lang, value) => { if (lang === 'c') cCurrentProject = value; else cppCurrentProject = value; },
@@ -3036,5 +3037,6 @@ window.AetherMineCraftBridge = {
 
 <script src="craft-project-system.js"></script>
 <script src="craft-file-explorer.js"></script>
+<script src="craft-project-manager.js"></script>
 </body>
 </html>
