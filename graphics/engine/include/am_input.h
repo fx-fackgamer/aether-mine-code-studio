@@ -19,7 +19,9 @@ typedef enum AMKey {
     AM_KEY_A,
     AM_KEY_D,
     AM_KEY_S,
-    AM_KEY_W
+    AM_KEY_W,
+    AM_KEY_Q,
+    AM_KEY_E
 } AMKey;
 
 typedef enum AMMouseButton {

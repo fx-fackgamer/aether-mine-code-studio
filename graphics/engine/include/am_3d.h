@@ -14,6 +14,9 @@ AMResult amUpdateCamera3D(AMHandle camera, const AMCamera3D *state);
 /* Orbit around the camera target; pitch is clamped to avoid pole flips. */
 AMResult amOrbitCamera3D(AMHandle camera, float yaw_delta_degrees,
                          float pitch_delta_degrees, float zoom_delta);
+/* Sample keyboard, mouse drag/wheel and touch drag/pinch input each frame.
+   dt is the frame duration in seconds. */
+AMResult amUpdateCamera3DControls(AMHandle camera, float dt);
 AMResult amDestroyCamera3D(AMHandle camera);
 void amBeginMode3D(AMHandle camera);
 void amEndMode3D(void);
