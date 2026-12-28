@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "projectId": "aether-cpp-graphics-smoke",
+  "buildId": "52068173921",
+  "target": "web-wasm",
+  "language": "cpp",
+  "standard": "c++17",
+  "toolchain": {
+    "compiler": "emscripten",
+    "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
+    "raylibVersion": "6.2",
+    "engineApiVersion": "1.2-step5-runtime"
+  },
+  "createdAt": "2026-12-27T06:22:02.876737+00:00",
+  "buildFlags": [
+    "-O2",
+    "-sWASM=1",
+    "-sMIN_WEBGL_VERSION=2",
+    "-sMAX_WEBGL_VERSION=2",
+    "-sUSE_GLFW=3",
+    "-sASYNCIFY",
+    "-sALLOW_MEMORY_GROWTH=1",
+    "-sMODULARIZE=1"
+  ],
+  "artifacts": [
+    {
+      "name": "game.js",
+      "role": "loader",
+      "sizeBytes": 373197,
+      "sha256": "d772e7ba296fccb3229c36e4ad26c0daddb49579057d6412b8c72d1ab2b0fbe1"
+    },
+    {
+      "name": "game.wasm",
+      "role": "wasm",
+      "sizeBytes": 1261795,
+      "sha256": "cebb7d4838f1dc1fef7bc6b6b2172ad56da08e32ca37f9b69e2f7929dfc26066"
+    },
+    {
+      "name": "game.data",
+      "role": "asset-data",
+      "sizeBytes": 8569,
+      "sha256": "ba084123e7ba8135721873779b0c9eb747313236f4e87e7ca4144a80e96fb619"
+    }
+  ],
+  "assets": [
+    {
+      "path": "README.md",
+      "sizeBytes": 401,
+      "sha256": "7354edd68a33a7782f714527e446732973a076945bc352f91a6f8142a3d6d615"
+    },
+    {
+      "path": "checker.png",
+      "sizeBytes": 186,
+      "sha256": "1cba6e7f2dcef73aaee665d974bff0f658b0a93f85af676b1db47a4be96e86c6"
+    },
+    {
+      "path": "short-tone.wav",
+      "sizeBytes": 7982,
+      "sha256": "5081d16ee47be213075c98492239ee6af74db066a513e82603efebd2b1e45335"
+    }
+  ]
+}
