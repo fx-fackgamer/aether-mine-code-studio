@@ -42,6 +42,8 @@ static Object g_objects[AM_MAX_OBJECTS];
 static Scene g_scenes[AM_MAX_SCENES];
 static int g_initialized=0, g_audio=0, g_drawing=0, g_mode3d=0;
 static AMHandle g_camera2d=0, g_camera3d=0, g_active_scene=0;
+static Vector2 g_touch_prev0={0}, g_touch_prev1={0};
+static int g_touch_prev_count=0;
 
 static Color rc(AMColor c){ return (Color){c.r,c.g,c.b,c.a}; }
 static Vector2 rv2(AMVector2 v){ return (Vector2){v.x,v.y}; }
@@ -157,7 +159,7 @@ static int keycode(AMKey k){
     switch(k){case AM_KEY_LEFT:return KEY_LEFT;case AM_KEY_RIGHT:return KEY_RIGHT;case AM_KEY_UP:return KEY_UP;
     case AM_KEY_DOWN:return KEY_DOWN;case AM_KEY_SPACE:return KEY_SPACE;case AM_KEY_ENTER:return KEY_ENTER;
     case AM_KEY_ESCAPE:return KEY_ESCAPE;case AM_KEY_A:return KEY_A;case AM_KEY_D:return KEY_D;
-    case AM_KEY_S:return KEY_S;case AM_KEY_W:return KEY_W;default:return 0;}
+    case AM_KEY_S:return KEY_S;case AM_KEY_W:return KEY_W;case AM_KEY_Q:return KEY_Q;case AM_KEY_E:return KEY_E;default:return 0;}
 }
 int amIsKeyPressed(AMKey k){return g_initialized&&keycode(k)&&IsKeyPressed(keycode(k));}
 int amIsKeyDown(AMKey k){return g_initialized&&keycode(k)&&IsKeyDown(keycode(k));}
@@ -196,6 +198,68 @@ AMResult amOrbitCamera3D(AMHandle h,float yaw_delta,float pitch_delta,float zoom
     c->position=(Vector3){c->target.x+sinf(yaw)*horizontal,
                           c->target.y+sinf(pitch)*distance,
                           c->target.z+cosf(yaw)*horizontal};
+    return AM_SUCCESS;
+}
+AMResult amUpdateCamera3DControls(AMHandle h,float dt){
+    HSlot *s=slot(h,H_CAMERA3D);
+    if(!s)return AM_ERROR_INVALID_HANDLE;
+    if(!isfinite(dt)||dt<0.0f)return AM_ERROR_INVALID_ARGUMENT;
+    Camera3D *c=&s->v.c3;
+
+    /* Desktop: right-mouse drag looks around; wheel zooms. */
+    if(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)){
+        Vector2 md=GetMouseDelta();
+        amOrbitCamera3D(h,-md.x*0.22f,-md.y*0.22f,0.0f);
+    }
+    float wheel=GetMouseWheelMove();
+    if(fabsf(wheel)>0.001f)amOrbitCamera3D(h,0.0f,0.0f,wheel*1.35f);
+
+    /* Touch: one finger rotates; two fingers pinch to zoom. */
+    int touch_count=GetTouchPointCount();
+    if(touch_count>2)touch_count=2;
+    if(touch_count==1){
+        Vector2 p=GetTouchPosition(0);
+        if(g_touch_prev_count==1){
+            Vector2 delta=Vector2Subtract(p,g_touch_prev0);
+            amOrbitCamera3D(h,-delta.x*0.22f,-delta.y*0.22f,0.0f);
+        }
+        g_touch_prev0=p;
+    }else if(touch_count>=2){
+        Vector2 p0=GetTouchPosition(0),p1=GetTouchPosition(1);
+        if(g_touch_prev_count>=2){
+            float old_distance=Vector2Distance(g_touch_prev0,g_touch_prev1);
+            float new_distance=Vector2Distance(p0,p1);
+            if(old_distance>1.0f)amOrbitCamera3D(h,0.0f,0.0f,(new_distance-old_distance)*0.035f);
+            Vector2 old_mid=Vector2Scale(Vector2Add(g_touch_prev0,g_touch_prev1),0.5f);
+            Vector2 new_mid=Vector2Scale(Vector2Add(p0,p1),0.5f);
+            Vector2 delta=Vector2Subtract(new_mid,old_mid);
+            amOrbitCamera3D(h,-delta.x*0.10f,-delta.y*0.10f,0.0f);
+        }
+        g_touch_prev0=p0;g_touch_prev1=p1;
+    }
+    g_touch_prev_count=touch_count;
+    if(touch_count==0)g_touch_prev_count=0;
+
+    /* Keyboard: A/D yaw, W/S pitch, arrows move, Q/E move vertically. */
+    float turn=75.0f*dt;
+    if(IsKeyDown(KEY_A))amOrbitCamera3D(h,-turn,0.0f,0.0f);
+    if(IsKeyDown(KEY_D))amOrbitCamera3D(h, turn,0.0f,0.0f);
+    if(IsKeyDown(KEY_W))amOrbitCamera3D(h,0.0f, turn*0.75f,0.0f);
+    if(IsKeyDown(KEY_S))amOrbitCamera3D(h,0.0f,-turn*0.75f,0.0f);
+
+    Vector3 forward=Vector3Normalize(Vector3Subtract(c->target,c->position));
+    Vector3 world_up=(Vector3){0,1,0};
+    Vector3 right=Vector3Normalize(Vector3CrossProduct(forward,world_up));
+    Vector3 movement=(Vector3){0,0,0};
+    float speed=5.0f*dt;
+    if(IsKeyDown(KEY_UP))movement=Vector3Add(movement,Vector3Scale(forward,speed));
+    if(IsKeyDown(KEY_DOWN))movement=Vector3Subtract(movement,Vector3Scale(forward,speed));
+    if(IsKeyDown(KEY_LEFT))movement=Vector3Subtract(movement,Vector3Scale(right,speed));
+    if(IsKeyDown(KEY_RIGHT))movement=Vector3Add(movement,Vector3Scale(right,speed));
+    if(IsKeyDown(KEY_Q))movement.y-=speed;
+    if(IsKeyDown(KEY_E))movement.y+=speed;
+    c->position=Vector3Add(c->position,movement);
+    c->target=Vector3Add(c->target,movement);
     return AM_SUCCESS;
 }
 void amBeginMode3D(AMHandle h){if(!h)h=g_camera3d;HSlot*s=slot(h,H_CAMERA3D);if(g_drawing&&s&&!g_mode3d){BeginMode3D(s->v.c3);g_mode3d=1;}}
