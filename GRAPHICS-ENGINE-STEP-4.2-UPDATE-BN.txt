@@ -1,0 +1,30 @@
+AETHER MINE GRAPHICS — STEP 4.2 UPDATE
+
+এই আপডেটে Step 4 এবং Step 4.1-এর Camera ও Model ফিচার বজায় রেখে যুক্ত হয়েছে:
+- Ambient, Directional এবং Point Light API
+- Material Albedo, Emissive, Metallic এবং Roughness parameters
+- Position, Rotation X/Y/Z এবং Scale Transform
+- Delta-time ভিত্তিক Animation Update
+- একই Model থেকে একাধিক পৃথক Object Render
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+বর্তমান raylib backend-এ lighting একটি per-object color approximation।
+এটি পূর্ণ PBR বা per-pixel normal-based lighting নয়। Metallic ও Roughness
+এই পর্যায়ে approximation-এর parameter হিসেবে ব্যবহৃত হয়। উন্নত shader lighting
+ও texture material maps পরবর্তী উন্নয়ন।
+
+নতুন API:
+amSetAmbientLight3D
+amSetDirectionalLight3D
+amSetPointLight3D
+amDrawModelMaterialEx
+amDrawModelTransformed
+amUpdateAnimation3D
+
+পরীক্ষা:
+১. C Smoke ও C++ Smoke Build চালাও।
+২. নতুন Artifact-এর manifest-এ engineApiVersion পরীক্ষা করো।
+৩. Runtime publish করে তিনটি আলাদা Model instance, animation এবং আগের Camera
+   controls পরীক্ষা করো।
+
+Build সফল না হওয়া পর্যন্ত Runtime সফল হয়েছে বলে ধরে নেওয়া যাবে না।
