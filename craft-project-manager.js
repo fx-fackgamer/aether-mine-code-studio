@@ -67,7 +67,7 @@
   }
   function safeName(s){return String(s||'CRAFT-Project').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim().slice(0,70)||'CRAFT-Project';}
   function exportProject(lang, project) {
-    const p=api.normalize(project,lang), manifest={format:'AETHER-MINE-CRAFT-PROJECT',formatVersion:1,schemaVersion:api.VERSION,language:lang,name:p.name,standard:p.standard,mainFile:p.mainFile,createdAt:p.createdAt,updatedAt:p.updatedAt,files:Object.keys(p.files).sort()};
+    const p=api.normalize(project,lang), manifest={format:'AETHER-MINE-CRAFT-PROJECT',formatVersion:2,schemaVersion:api.VERSION,language:lang,name:p.name,standard:p.standard,mainFile:p.mainFile,buildConfig:p.buildConfig,createdAt:p.createdAt,updatedAt:p.updatedAt,files:Object.keys(p.files).sort()};
     const entries=[{name:'project.json',data:JSON.stringify(manifest,null,2)}];
     Object.keys(p.files).sort().forEach(path=>entries.push({name:path,data:p.files[path]}));
     download(safeName(p.name)+'-'+(lang==='c'?'C':'CPP')+'.zip',makeZip(entries));
@@ -109,7 +109,7 @@
     const entries=await unzip(await file.arrayBuffer());
     if(!entries['project.json'])throw new Error('project.json পাওয়া যায়নি। এটি AETHER MINE CRAFT Project ZIP নয়।');
     const manifest=JSON.parse(dec.decode(entries['project.json']));
-    if(manifest.format!=='AETHER-MINE-CRAFT-PROJECT'||manifest.formatVersion!==1)throw new Error('এই Project ZIP-এর Format সমর্থিত নয়।');
+    if(manifest.format!=='AETHER-MINE-CRAFT-PROJECT'||![1,2].includes(manifest.formatVersion))throw new Error('এই Project ZIP-এর Format সমর্থিত নয়।');
     if(manifest.language!==lang)throw new Error('এটি '+(manifest.language==='c'?'C':'C++')+' Project ZIP; '+cfgs[lang].title+'-এ Import করা যাবে না।');
     if(!Array.isArray(manifest.files)||manifest.files.length<1||manifest.files.length>api.LIMITS.files)throw new Error('Project File List অবৈধ।');
     const files={};
@@ -117,7 +117,7 @@
     let name=String(manifest.name||file.name.replace(/\.zip$/i,'')).trim().slice(0,80)||'Imported Project';
     try{ensureUniqueName(lang,name,'');}catch(_){const renamed=prompt('এই নামে Project আছে। Import-এর জন্য নতুন নাম লিখুন:',name+' (Imported)');if(!renamed)return null;name=renamed.trim();ensureUniqueName(lang,name,'');}
     const mainFile=String(manifest.mainFile||'');
-    const project=api.normalize({id:lang+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,language:lang,standard:manifest.standard,mainFile,files,createdAt:Date.now(),updatedAt:Date.now()},lang);
+    const project=api.normalize({id:lang+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,language:lang,standard:manifest.standard,mainFile,files,buildConfig:manifest.buildConfig,createdAt:Date.now(),updatedAt:Date.now()},lang);
     const list=cfgs[lang].load();list.unshift(project);cfgs[lang].write(list);return project;
   }
   function act(lang,action,id) {

@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  const VERSION = 1;
+  const VERSION = 2;
   const LIMITS = { files: 200, fileBytes: 1024 * 1024, projectBytes: 8 * 1024 * 1024 };
   const LANG = {
     c: { extensions: ['.c', '.h'], main: 'main.c', standard: ['c11', 'c17'] },
@@ -43,6 +43,27 @@
     if (total > LIMITS.projectBytes) throw new Error('Project exceeds 8 MB limit');
     if (!Object.prototype.hasOwnProperty.call(files, mainFile)) throw new Error('Main file is missing: ' + mainFile);
     const standard = config.standard.includes(p.standard) ? p.standard : config.standard[0];
+    const rawBuild = p.buildConfig && typeof p.buildConfig === 'object' ? p.buildConfig : {};
+    const sourceFiles = Object.keys(files).filter(path => language === 'c' ? /\.c$/i.test(path) : /\.(cpp|cc|cxx)$/i.test(path));
+    const requestedMain = typeof rawBuild.mainSource === 'string' ? rawBuild.mainSource : mainFile;
+    const mainSource = sourceFiles.includes(requestedMain) ? requestedMain : mainFile;
+    const cleanDirs = value => {
+      const list = Array.isArray(value) ? value : [];
+      return [...new Set(list.map(x => String(x).trim()).filter(Boolean).map(x => cleanPath(x)))].slice(0, 32);
+    };
+    const cleanDefines = value => {
+      const list = Array.isArray(value) ? value : [];
+      return [...new Set(list.map(x => String(x).trim()).filter(x => /^[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_.+-]+)?$/.test(x)))].slice(0, 64);
+    };
+    const buildConfig = {
+      mainSource,
+      target: rawBuild.target === 'web-game' ? 'web-game' : 'console',
+      optimization: ['O0','O1','O2','O3','Os'].includes(rawBuild.optimization) ? rawBuild.optimization : 'O0',
+      includeDirs: cleanDirs(rawBuild.includeDirs),
+      defines: cleanDefines(rawBuild.defines),
+      graphicsBackend: rawBuild.graphicsBackend === 'raylib' ? 'raylib' : 'none',
+      outputName: String(rawBuild.outputName || name).trim().replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 48) || 'aether-game'
+    };
     return {
       schemaVersion: VERSION,
       id: String(p.id || language + '-' + Date.now()),
@@ -51,6 +72,7 @@
       standard,
       mainFile,
       files,
+      buildConfig,
       // Compatibility mirror for the current single-file editor and compiler.
       code: files[mainFile],
       createdAt: Number(p.createdAt || p.updatedAt || Date.now()),
@@ -87,7 +109,7 @@
     const p = normalize(project, language);
     return {
       schemaVersion: VERSION,
-      project: { id: p.id, name: p.name, language: p.language, standard: p.standard, mainFile: p.mainFile },
+      project: { id: p.id, name: p.name, language: p.language, standard: p.standard, mainFile: p.mainFile, buildConfig: p.buildConfig },
       files: Object.keys(p.files).sort().map(path => ({ path, type: path.slice(path.lastIndexOf('.') + 1).toLowerCase() }))
     };
   }

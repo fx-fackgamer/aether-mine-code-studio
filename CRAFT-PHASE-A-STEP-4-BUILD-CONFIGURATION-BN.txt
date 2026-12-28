@@ -1,0 +1,25 @@
+AETHER MINE CRAFT — PHASE A / STEP 4
+CRAFT Project Workspace + Build Configuration
+
+এই আপডেটে C STUDIO এবং C++ STUDIO-এর File Explorer-এ ⚙ Build Config যোগ হয়েছে।
+
+সেটিংস:
+- Main Source File নির্বাচন
+- Language Standard নির্বাচন
+- Build Target: Console Application / Web Game (Future Compiler)
+- Optimization: O0, O1, O2, O3, Os
+- Graphics Backend: None / raylib (Future Game Build)
+- Output Name
+- Include Directories (Project-relative path)
+- Preprocessor Defines
+
+Project-এর buildConfig সংরক্ষণ হয় এবং Project ZIP Export/Import-এ অন্তর্ভুক্ত থাকে। পুরোনো Format Version 1 ZIP Import সমর্থিত।
+
+গুরুত্বপূর্ণ: এই ধাপে Build Configuration সংরক্ষণ হয় মাত্র। Multi-file compile/link, raylib/WebAssembly Game Build এবং APK/AAB/PWA export চালু হয়নি। বর্তমান Console Compiler অপরিবর্তিত।
+
+ইনস্টল:
+1. index.html Replace করো।
+2. craft-project-system.js Replace করো।
+3. craft-project-manager.js Replace করো।
+4. craft-build-config.js নতুন ফাইল হিসেবে Root-এ যোগ করো।
+5. আগের craft-file-explorer.js অপরিবর্তিত রাখো।
