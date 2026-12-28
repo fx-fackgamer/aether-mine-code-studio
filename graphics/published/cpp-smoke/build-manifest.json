@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "projectId": "aether-cpp-graphics-smoke",
-  "buildId": "52220547814",
+  "buildId": "52232004009",
   "target": "web-wasm",
   "language": "cpp",
   "standard": "c++17",
@@ -9,9 +9,9 @@
     "compiler": "emscripten",
     "version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
     "raylibVersion": "6.2",
-    "engineApiVersion": "1.4-step4.1-touch-camera"
+    "engineApiVersion": "1.5-step4.2-lighting-transform-animation"
   },
-  "createdAt": "2026-12-28T03:58:00.720124+00:00",
+  "createdAt": "2026-12-28T05:30:52.217575+00:00",
   "buildFlags": [
     "-O2",
     "-sWASM=1",
@@ -27,13 +27,13 @@
       "name": "game.js",
       "role": "loader",
       "sizeBytes": 375411,
-      "sha256": "2d65b183bec86c0d8cceb24a428623618964bbe09a56887d0d2bf29d73a798bf"
+      "sha256": "f72745797eebb02f5ed2e65771dc49ae3cc7ddbb5f256e4f981559d8d54903e6"
     },
     {
       "name": "game.wasm",
       "role": "wasm",
-      "sizeBytes": 1308443,
-      "sha256": "0eaa26eed89f7917d0f334daa515bcbf76fac9c3e3422e2da4d23c50d827f795"
+      "sizeBytes": 1313552,
+      "sha256": "a49ec8345d1c6ec21b35511920bfd2caff47cfb07a223acb508e86c15261ff70"
     },
     {
       "name": "game.data",
@@ -49,6 +49,11 @@
       "sha256": "7354edd68a33a7782f714527e446732973a076945bc352f91a6f8142a3d6d615"
     },
     {
+      "path": "aether-crystal.obj",
+      "sizeBytes": 222,
+      "sha256": "2bd97a5c18803536f9dcd8d6adfab67882a5acba2af5ce97a1bbb2f015f433da"
+    },
+    {
       "path": "checker.png",
       "sizeBytes": 186,
       "sha256": "1cba6e7f2dcef73aaee665d974bff0f658b0a93f85af676b1db47a4be96e86c6"
@@ -57,11 +62,6 @@
       "path": "short-tone.wav",
       "sizeBytes": 7982,
       "sha256": "5081d16ee47be213075c98492239ee6af74db066a513e82603efebd2b1e45335"
-    },
-    {
-      "path": "aether-crystal.obj",
-      "sizeBytes": 222,
-      "sha256": "2bd97a5c18803536f9dcd8d6adfab67882a5acba2af5ce97a1bbb2f015f433da"
     }
   ]
 }
