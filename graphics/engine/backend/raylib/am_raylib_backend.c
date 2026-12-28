@@ -44,6 +44,12 @@ static int g_initialized=0, g_audio=0, g_drawing=0, g_mode3d=0;
 static AMHandle g_camera2d=0, g_camera3d=0, g_active_scene=0;
 static Vector2 g_touch_prev0={0}, g_touch_prev1={0};
 static int g_touch_prev_count=0;
+static AMColor g_ambient_color={255,255,255,255};
+static float g_ambient_intensity=0.28f;
+static AMDirectionalLight3D g_directional_light={{-0.4f,-1.0f,-0.3f},{255,255,255,255},0.72f};
+static AMPointLight3D g_point_light={{2.0f,3.0f,2.0f},{120,180,255,255},0.35f,12.0f};
+static int g_has_directional_light=1, g_has_point_light=1;
+
 
 static Color rc(AMColor c){ return (Color){c.r,c.g,c.b,c.a}; }
 static Vector2 rv2(AMVector2 v){ return (Vector2){v.x,v.y}; }
@@ -99,6 +105,7 @@ void amCloseWindow(void){
     memset(g_objects,0,sizeof(g_objects));
     memset(g_scenes,0,sizeof(g_scenes));
     g_camera2d=g_camera3d=g_active_scene=0;
+    g_ambient_intensity=0.28f;g_has_directional_light=1;g_has_point_light=1;
     g_drawing=0;g_mode3d=0;
     CloseWindow();
     g_initialized=0;
@@ -285,6 +292,96 @@ AMResult amDrawModelEx(AMHandle h,AMVector3 p,AMVector3 axis,float angle,AMVecto
     DrawModelEx(s->v.model,rv3(p),rv3(axis),angle,rv3(scale),rc(tint));
     return AM_SUCCESS;
 }
+
+static float clamp01(float value){ return value<0.0f?0.0f:(value>1.0f?1.0f:value); }
+static AMColor material_lit_tint(AMVector3 position,const AMMaterial3D *material){
+    float ambient=g_ambient_intensity;
+    float diffuse=0.0f;
+    if(g_has_directional_light){
+        Vector3 normal=Vector3Normalize(Vector3Negate(rv3(g_directional_light.direction)));
+        float lambert=fmaxf(0.0f,Vector3DotProduct(normal,(Vector3){0,1,0}));
+        diffuse+=lambert*clamp01(g_directional_light.intensity);
+    }
+    if(g_has_point_light && g_point_light.range>0.0f){
+        float distance=Vector3Distance(rv3(position),rv3(g_point_light.position));
+        float attenuation=clamp01(1.0f-distance/g_point_light.range);
+        diffuse+=attenuation*clamp01(g_point_light.intensity);
+    }
+    float metallic=clamp01(material->metallic);
+    float roughness=clamp01(material->roughness);
+    float strength=clamp01(ambient+diffuse*(0.72f+0.18f*metallic)*(1.0f-0.12f*roughness));
+    float emissive=(material->emissive.r+material->emissive.g+material->emissive.b)/765.0f;
+    strength=clamp01(strength+emissive*0.35f);
+    AMColor out={
+        (uint8_t)fminf(255.0f,material->albedo.r*strength*(0.55f+0.45f*g_ambient_color.r/255.0f)),
+        (uint8_t)fminf(255.0f,material->albedo.g*strength*(0.55f+0.45f*g_ambient_color.g/255.0f)),
+        (uint8_t)fminf(255.0f,material->albedo.b*strength*(0.55f+0.45f*g_ambient_color.b/255.0f)),
+        material->albedo.a
+    };
+    return out;
+}
+AMResult amSetAmbientLight3D(AMColor color,float intensity){
+    if(!isfinite(intensity)||intensity<0.0f||intensity>1.0f)return AM_ERROR_INVALID_ARGUMENT;
+    g_ambient_color=color;g_ambient_intensity=intensity;return AM_SUCCESS;
+}
+AMResult amSetDirectionalLight3D(const AMDirectionalLight3D *light){
+    if(!light||!isfinite(light->intensity)||light->intensity<0.0f||light->intensity>1.0f)return AM_ERROR_INVALID_ARGUMENT;
+    if(Vector3Length(rv3(light->direction))<0.0001f)return AM_ERROR_INVALID_ARGUMENT;
+    g_directional_light=*light;g_has_directional_light=1;return AM_SUCCESS;
+}
+AMResult amSetPointLight3D(const AMPointLight3D *light){
+    if(!light||!isfinite(light->intensity)||!isfinite(light->range)||
+       light->intensity<0.0f||light->intensity>1.0f||light->range<=0.0f)return AM_ERROR_INVALID_ARGUMENT;
+    g_point_light=*light;g_has_point_light=1;return AM_SUCCESS;
+}
+AMResult amDrawModelMaterialEx(AMHandle model,AMTransform3D transform,const AMMaterial3D *material){
+    HSlot *s=slot(model,H_MODEL);
+    if(!s)return AM_ERROR_INVALID_HANDLE;
+    if(!material)return AM_ERROR_INVALID_ARGUMENT;
+    if(!g_drawing||!g_mode3d)return AM_ERROR_NOT_INITIALIZED;
+    if(!isfinite(material->metallic)||!isfinite(material->roughness)||
+       material->metallic<0.0f||material->metallic>1.0f||
+       material->roughness<0.0f||material->roughness>1.0f||
+       transform.scale.x<0.0f||transform.scale.y<0.0f||transform.scale.z<0.0f)
+        return AM_ERROR_INVALID_ARGUMENT;
+    AMColor lit=material_lit_tint(transform.position,material);
+    rlPushMatrix();
+    rlTranslatef(transform.position.x,transform.position.y,transform.position.z);
+    rlRotatef(transform.rotation_degrees.x,1.0f,0.0f,0.0f);
+    rlRotatef(transform.rotation_degrees.y,0.0f,1.0f,0.0f);
+    rlRotatef(transform.rotation_degrees.z,0.0f,0.0f,1.0f);
+    rlScalef(transform.scale.x,transform.scale.y,transform.scale.z);
+    DrawModel(s->v.model,(Vector3){0,0,0},1.0f,rc(lit));
+    rlPopMatrix();
+    return AM_SUCCESS;
+}
+AMResult amDrawModelTransformed(AMHandle model,AMTransform3D transform,AMColor tint){
+    HSlot *s=slot(model,H_MODEL);
+    if(!s)return AM_ERROR_INVALID_HANDLE;
+    if(!g_drawing||!g_mode3d)return AM_ERROR_NOT_INITIALIZED;
+    if(transform.scale.x<0.0f||transform.scale.y<0.0f||transform.scale.z<0.0f)
+        return AM_ERROR_INVALID_ARGUMENT;
+    rlPushMatrix();
+    rlTranslatef(transform.position.x,transform.position.y,transform.position.z);
+    rlRotatef(transform.rotation_degrees.x,1.0f,0.0f,0.0f);
+    rlRotatef(transform.rotation_degrees.y,0.0f,1.0f,0.0f);
+    rlRotatef(transform.rotation_degrees.z,0.0f,0.0f,1.0f);
+    rlScalef(transform.scale.x,transform.scale.y,transform.scale.z);
+    DrawModel(s->v.model,(Vector3){0,0,0},1.0f,rc(tint));
+    rlPopMatrix();
+    return AM_SUCCESS;
+}
+void amUpdateAnimation3D(AMAnimation3D *animation,float dt,AMTransform3D *transform){
+    if(!animation||!transform||!isfinite(dt)||dt<0.0f)return;
+    animation->elapsed_seconds+=dt;
+    transform->rotation_degrees.x+=animation->rotation_speed_degrees.x*dt;
+    transform->rotation_degrees.y+=animation->rotation_speed_degrees.y*dt;
+    transform->rotation_degrees.z+=animation->rotation_speed_degrees.z*dt;
+    transform->position.x+=animation->movement_speed.x*dt;
+    transform->position.y+=animation->movement_speed.y*dt;
+    transform->position.z+=animation->movement_speed.z*dt;
+}
+
 void amDrawGrid3D(int slices,float spacing){
     if(g_drawing&&g_mode3d&&slices>0&&isfinite(spacing)&&spacing>0.0f)
         DrawGrid(slices,spacing);
