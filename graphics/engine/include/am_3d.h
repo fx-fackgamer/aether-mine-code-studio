@@ -11,6 +11,9 @@ extern "C" {
 AMResult amCreateCamera3D(const AMCamera3D *camera, AMHandle *out_camera);
 AMResult amSetActiveCamera3D(AMHandle camera);
 AMResult amUpdateCamera3D(AMHandle camera, const AMCamera3D *state);
+/* Orbit around the camera target; pitch is clamped to avoid pole flips. */
+AMResult amOrbitCamera3D(AMHandle camera, float yaw_delta_degrees,
+                         float pitch_delta_degrees, float zoom_delta);
 AMResult amDestroyCamera3D(AMHandle camera);
 void amBeginMode3D(AMHandle camera);
 void amEndMode3D(void);
@@ -20,6 +23,10 @@ void amDrawCylinder(AMVector3 position, float radius_top, float radius_bottom, f
 void amDrawPlane(AMVector3 center, AMVector2 size, AMColor color);
 AMResult amLoadModel(const char *relative_path, AMHandle *out_model);
 AMResult amDrawModel(AMHandle model, AMVector3 position, float scale, AMColor tint);
+AMResult amDrawModelEx(AMHandle model, AMVector3 position,
+                       AMVector3 rotation_axis, float rotation_degrees,
+                       AMVector3 scale, AMColor tint);
+void amDrawGrid3D(int slices, float spacing);
 AMResult amUnloadModel(AMHandle model);
 AMResult amSetPosition3D(AMHandle object, AMVector3 position);
 AMResult amSetRotation3D(AMHandle object, AMVector3 rotation_degrees);
