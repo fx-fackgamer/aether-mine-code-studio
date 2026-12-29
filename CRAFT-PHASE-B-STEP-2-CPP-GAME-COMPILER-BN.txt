@@ -1,0 +1,73 @@
+AETHER MINE CRAFT — PHASE B / STEP 2
+C++ GAME COMPILER + SHARED GAME BUILD PIPELINE
+================================================
+
+এই আপডেটে Phase B-এর C++ compiler workflow যুক্ত হয়েছে। বিদ্যমান
+graphics/compiler/build.py ইতোমধ্যে C এবং C++ আলাদা translation unit হিসেবে
+compile করে link করে; includeDirs থেকে header খুঁজে পায় এবং assets/ কে
+WebAssembly virtual filesystem-এ preload করে।
+
+বাস্তবায়িত ধাপ
+-------------
+২.১ C Game Compiler
+- আগের github/workflows/craft-c-game-build.yml ব্যবহার করবে।
+- Input: graphics/compiler/incoming/c-game/project.json
+
+২.২ C++ Game Compiler
+- নতুন github/workflows/craft-cpp-game-build.yml
+- em++ দিয়ে C++17/C++20/C++23 translation unit compile ও link।
+- Input: graphics/compiler/incoming/cpp-game/project.json
+
+২.৩ Multiple Source Compilation
+- project.json-এর sources array-এর প্রতিটি source আলাদা object file-এ compile হয়।
+- সব object file final game.js/game.wasm-এ link হয়।
+- C project-এ .c; C++ project-এ .cc/.cpp/.cxx গ্রহণযোগ্য।
+
+২.৪ Header Linking
+- project.json-এর includeDirs প্রতিটি compiler command-এ -I হিসেবে যায়।
+- include directory-র .h/.hh/.hpp/.hxx header source-এর include হিসেবে ব্যবহৃত হয়।
+- Header আলাদা translation unit হিসেবে compile হয় না।
+
+২.৫ Asset Preloading
+- assetsDir-এর সব ফাইল Emscripten --preload-file দিয়ে /assets path-এ preload হয়।
+- Runtime থেকে assets/... path ব্যবহার করা যাবে।
+
+২.৬ Compiler Error Panel / Diagnostics
+- CI compiler stdout/stderr Actions log-এ দেখা যাবে।
+- C++ workflow build.log artifact সর্বদা upload করার চেষ্টা করে।
+- Build সফল হলে WASM artifact-এ build.log ও build-manifest.json-ও থাকবে।
+- এটি এখনো CRAFT ওয়েব UI-তে live compiler error panel নয়; নিচে সীমাবদ্ধতা দেখুন।
+
+২.৭ Build Progress / Cancel
+- GitHub Actions প্রতিটি step-এর progress দেখায়।
+- একই branch-এর নতুন build শুরু হলে concurrency পুরোনো run cancel করে।
+- চলমান run বন্ধ করতে Actions run page-এর Cancel workflow ব্যবহার করো।
+- Browser-এর CRAFT UI থেকে live progress/cancel API এই ধাপে নেই; নিরাপদ GitHub token
+  ছাড়া ওয়েবসাইট থেকে Actions control করা হয়নি।
+
+C++ ব্যবহার
+-----------
+১) C++ STUDIO-তে Project Open করো।
+২) Build Config: Web Game, raylib, C++17/C++20/C++23 নির্বাচন করো।
+৩) Main Source, Include Directories, Defines এবং Optimization Save করো।
+৪) Game Build ZIP তৈরি করো।
+৫) ZIP extract করে project.json সহ সব ফাইল রাখো:
+   graphics/compiler/incoming/cpp-game/
+৬) GitHub-এ commit/push করো।
+৭) Actions → AETHER MINE C++ STUDIO Game Build → Run workflow।
+৮) সফল হলে AETHER-MINE-CRAFT-CPP-GAME-WASM artifact নাও।
+
+C workflow-এর input folder graphics/compiler/incoming/c-game/ অপরিবর্তিত।
+
+যাচাই
+-----
+এই পরিবর্তনে workflow ও input directory scaffold তৈরি হয়েছে। এখানে GitHub Actions
+বাস্তবে চালানো হয়নি; তাই compiler success দাবি করা হচ্ছে না। প্রথমে C++ Game Build
+workflow চালিয়ে log পরীক্ষা করতে হবে। C++ smoke project-এর project.json আলাদা
+উদাহরণ হিসেবে graphics/compiler/projects/cpp-smoke/project.json-এ আছে।
+
+পরবর্তী কাজ
+-----------
+পরবর্তী integration-এ CI artifact থেকে Pages-এ publish / CRAFT Game Runner-এ install,
+তারপর UI-তে live build status, diagnostics এবং cancel control-এর নিরাপদ backend যুক্ত
+করা যেতে পারে।
