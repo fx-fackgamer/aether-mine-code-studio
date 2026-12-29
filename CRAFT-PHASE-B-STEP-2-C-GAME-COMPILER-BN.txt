@@ -1,0 +1,66 @@
+AETHER MINE CRAFT — PHASE B / STEP 2
+C GAME COMPILER INTEGRATION
+================================
+
+এই ধাপে C STUDIO-এর Build Config, Game Build ZIP এবং Emscripten + raylib CI build
+pipeline সংযুক্ত করা হয়েছে।
+
+১. Build Config সংশোধন
+----------------------
+- File Explorer পরে তৈরি হলেও ⚙ Build Config বোতাম MutationObserver দিয়ে যুক্ত হবে।
+- Game Build ZIP বোতামও Explorer তৈরি হওয়ার পরে যুক্ত হবে।
+- Web Game নির্বাচন করলে raylib backend বাধ্যতামূলক।
+- Web Game-এর Optimization: O0, O2, O3 (বর্তমান workflow-এর সঙ্গে সামঞ্জস্যপূর্ণ)।
+- Console Application-এর বিদ্যমান Compile & Run পথ অপরিবর্তিত।
+
+২. C Game Compiler
+------------------
+নতুন workflow:
+github/workflows/craft-c-game-build.yml
+
+Compiler:
+- Emscripten emcc
+- raylib 6.2
+- WebAssembly + WebGL 2
+- Multiple C source files
+- Project include directories / headers
+- Project assets preload
+- Build Config preprocessor defines (-D)
+- Build optimization
+
+৩. ব্যবহার / CI-তে প্যাকেজ পাঠানো
+--------------------------------
+ধাপ ১: C STUDIO-তে একটি Project Open করো।
+ধাপ ২: ⚙ Build Config খুলে:
+        Build Target = Web Game
+        Graphics Backend = raylib
+        Main Source, Standard, Include Directories, Defines এবং Optimization ঠিক করো।
+ধাপ ৩: Save Configuration চাপো।
+ধাপ ৪: 🎮 Game Build ZIP চাপো।
+ধাপ ৫: ZIP Extract করে এর ভেতরের project.json, source, header ও assets ফাইলগুলো
+        রিপোজিটরির এই ফোল্ডারে রাখো:
+        graphics/compiler/incoming/c-game/
+        (project.json অবশ্যই ওই ফোল্ডারের সরাসরি ভিতরে থাকবে।)
+ধাপ ৬: ফাইলগুলো GitHub-এ commit/push করো।
+ধাপ ৭: GitHub → Actions → AETHER MINE C STUDIO Game Build → Run workflow।
+ধাপ ৮: Optimization নির্বাচন করে Run workflow করো।
+ধাপ ৯: সফল হলে AETHER-MINE-CRAFT-C-GAME-WASM artifact ডাউনলোড করো।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+- GitHub Actions workflow_dispatch ব্রাউজার থেকে local ZIP সরাসরি upload করে না।
+  তাই এই ধাপে ZIP-এর extracted contents repository-তে commit করতে হয়।
+- কোনো GitHub Personal Access Token website JavaScript-এ রাখা হয়নি।
+- CI build সফল হয়েছে বলে এই ZIP দাবি করছে না; GitHub Actions-এ বাস্তব build চালিয়ে
+  যাচাই করতে হবে।
+- Artifact এখন CI output। GitHub Pages-এ স্বয়ংক্রিয় publish বা CRAFT Game Runner-এ
+  auto-install এই ধাপের অন্তর্ভুক্ত নয়।
+- এই workflow C STUDIO (language=c) package-এর জন্য। C++ workflow পরবর্তী ধাপে।
+
+পরিবর্তিত / নতুন ফাইল
+--------------------
+- craft-build-config.js
+- craft-game-build-package.js
+- graphics/compiler/build.py
+- github/workflows/craft-c-game-build.yml (নতুন)
+- CRAFT-PHASE-B-STEP-2-C-GAME-COMPILER-BN.txt (নতুন)

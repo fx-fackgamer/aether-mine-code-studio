@@ -43,7 +43,7 @@
   const includeDirs=[...new Set([...(cfg.includeDirs||[]),...headers.map(path=>path.includes('/')?path.slice(0,path.lastIndexOf('/')):'.').filter(x=>x!=='.')])];
   for(const dir of includeDirs){if(!Object.keys(p.files).some(path=>path.startsWith(dir+'/')))throw new Error('Include Directory-তে কোনো Project file নেই: '+dir);}
   const assetPaths=Object.keys(p.files).filter(path=>/^assets\//i.test(path)).sort();
-  const manifest={projectId:p.id,name:p.name,language:lang,standard:p.standard,sources,includeDirs,assetsDir:assetPaths.length?'assets':'',mainSource:cfg.mainSource||p.mainFile,outputName:cfg.outputName||p.name,optimization:cfg.optimization||'O0',graphicsBackend:'raylib',packageFormat:'AETHER-MINE-CRAFT-GAME-BUILD',packageVersion:1};
+  const manifest={projectId:p.id,name:p.name,language:lang,standard:p.standard,sources,includeDirs,defines:Array.isArray(cfg.defines)?cfg.defines:[],assetsDir:assetPaths.length?'assets':'',mainSource:cfg.mainSource||p.mainFile,outputName:cfg.outputName||p.name,optimization:cfg.optimization||'O0',graphicsBackend:'raylib',packageFormat:'AETHER-MINE-CRAFT-GAME-BUILD',packageVersion:1};
   const entries=[{name:'project.json',data:JSON.stringify(manifest,null,2)}];
   for(const path of Object.keys(p.files).sort()){
    const value=p.files[path];
@@ -55,7 +55,7 @@
   return {language:lang,sourceCount:sources.length,headerCount:headers.length,assetCount:assetPaths.length,bytes:bytes.length,manifest};
  }
  function open(lang){try{const result=buildPackage(lang);console.info('[CRAFT GAME PACKAGE]',result);}catch(e){bridge.toast('Game Package তৈরি হয়নি: '+e.message);}}
- function init(){
+ function mountButtons(){
   ['c','cpp'].forEach(lang=>{
    const panel=$(lang==='c'?'cEditorPanel':'cppEditorPanel'),actions=panel&&panel.querySelector('.craft-explorer-actions');
    if(!actions||actions.querySelector('[data-game-package]'))return;
@@ -63,9 +63,14 @@
    b.textContent='🎮 Game Build ZIP';b.title='Emscripten + raylib compiler package export';
    b.addEventListener('click',()=>open(lang));actions.appendChild(b);
   });
-  if($('craft-game-package-style'))return;
-  const st=d.createElement('style');st.id='craft-game-package-style';st.textContent='.craft-game-package-open{margin:4px 6px;padding:6px 8px!important;background:#174b42!important;border:1px solid #3b927e!important;border-radius:6px!important;color:#eafff8!important;font-size:10px!important;cursor:pointer}';
-  d.head.appendChild(st);
+ }
+ function init(){
+  if(!$('craft-game-package-style')){
+   const st=d.createElement('style');st.id='craft-game-package-style';st.textContent='.craft-game-package-open{margin:4px 6px;padding:6px 8px!important;background:#174b42!important;border:1px solid #3b927e!important;border-radius:6px!important;color:#eafff8!important;font-size:10px!important;cursor:pointer}';
+   d.head.appendChild(st);
+  }
+  mountButtons();
+  if(w.MutationObserver){const observer=new MutationObserver(mountButtons);observer.observe(d.body,{childList:true,subtree:true});}
  }
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();
  w.AetherCraftGameBuildPackage=Object.freeze({export:buildPackage});
