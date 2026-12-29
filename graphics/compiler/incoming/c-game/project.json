@@ -1,0 +1,21 @@
+{
+  "projectId": "c-1798536987186-avqeew",
+  "name": "AETHER MINE C Game Starter",
+  "language": "c",
+  "standard": "c11",
+  "sources": [
+    "src/game_scene.c",
+    "src/main.c"
+  ],
+  "includeDirs": [
+    "include"
+  ],
+  "defines": [],
+  "assetsDir": "assets",
+  "mainSource": "src/main.c",
+  "outputName": "aether-mine-c-game",
+  "optimization": "O2",
+  "graphicsBackend": "raylib",
+  "packageFormat": "AETHER-MINE-CRAFT-GAME-BUILD",
+  "packageVersion": 1
+}
