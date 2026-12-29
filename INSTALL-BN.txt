@@ -1,0 +1,13 @@
+AETHER MINE CRAFT — C++ STUDIO Build Config Fix
+
+কেন এই ফাইলটি দরকার:
+C++ STUDIO-এর File Explorer প্রজেক্ট খোলার পরে তৈরি হয়। আগের Build Config কোড পেজ চালুর সময় একবারই File Explorer খুঁজত, তাই বোতামটি দেখা যেত না। সংশোধিত craft-build-config.js এখন File Explorer তৈরি হলে স্বয়ংক্রিয়ভাবে ⚙ Build Config বোতাম যোগ করে।
+
+ইনস্টল:
+1. ZIP Extract করুন।
+2. craft-build-config.js ফাইলটি রিপোজিটরির মূল ফোল্ডারে থাকা একই নামের ফাইল দিয়ে Replace করুন।
+3. index.html-এ craft-build-config.js script tag আগে থেকেই থাকলে আর কোনো পরিবর্তন লাগবে না।
+4. GitHub-এ Commit/Push করে সাইট Reload করুন।
+5. C++ STUDIO খুলে একটি C++ Project Open করুন। File Explorer-এর EXPLORER শিরোনামের পাশে ⚙ Build Config দেখা উচিত।
+
+দ্রষ্টব্য: এটি C ও C++ উভয়ের জন্য একই shared Build Config script; এই ZIP-এর নির্দেশনা C++ STUDIO-র জন্য। Web Game/raylib নির্বাচন এখন শুধু configuration সংরক্ষণ করে; এই ফিক্স নিজে Emscripten build চালায় না।
