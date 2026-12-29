@@ -10,7 +10,7 @@
     c: { title: 'C STUDIO', ext: '.c', current: () => bridge.project('c'), set: p => bridge.setProject('c', p), load: () => bridge.load('c'), write: a => bridge.write('c', a), show: () => bridge.show('c'), standard: () => bridge.standard('c'), select: p => explorer.select('c', p), save: () => explorer.saveAll('c'), main: 'main.c' },
     cpp: { title: 'C++ STUDIO', ext: '.cpp', current: () => bridge.project('cpp'), set: p => bridge.setProject('cpp', p), load: () => bridge.load('cpp'), write: a => bridge.write('cpp', a), show: () => bridge.show('cpp'), standard: () => bridge.standard('cpp'), select: p => explorer.select('cpp', p), save: () => explorer.saveAll('cpp'), main: 'main.cpp' }
   };
-  const MAX_ZIP = 8 * 1024 * 1024;
+  const MAX_ZIP = 128 * 1024 * 1024;
   const enc = new TextEncoder(), dec = new TextDecoder();
   const crcTable = (() => { const t = new Uint32Array(256); for (let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t; })();
   function crc32(bytes) { let c=0xffffffff; for (let i=0;i<bytes.length;i++) c=crcTable[(c^bytes[i])&255]^(c>>>8); return (c^0xffffffff)>>>0; }
@@ -47,7 +47,7 @@
       if(!name || name.endsWith('/'))continue;
       if(name.startsWith('/') || name.split('/').some(x=>x==='..'||x==='.'||x===''))throw new Error('ZIP-এ অনিরাপদ File Path রয়েছে।');
       if(size>api.LIMITS.fileBytes+65536)throw new Error('ZIP-এর একটি ফাইল অনুমোদিত সীমার চেয়ে বড়।');
-      total+=size;if(total>MAX_ZIP)throw new Error('ZIP Project 8 MB সীমা অতিক্রম করেছে।');
+      total+=size;if(total>MAX_ZIP)throw new Error('ZIP Project 128 MB সীমা অতিক্রম করেছে।');
       if(readU32(view,localOffset)!==0x04034b50)throw new Error('ZIP local entry নষ্ট।');
       const nl=readU16(view,localOffset+26),el=readU16(view,localOffset+28),start=localOffset+30+nl+el;
       const packed=b.slice(start,start+compressed); let data;
@@ -105,7 +105,7 @@
   }
   function closeManager(){const modal=d.getElementById('craft-project-manager');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
   async function importZip(lang,file) {
-    if(file.size>MAX_ZIP)throw new Error('ZIP ফাইল 8 MB-এর বেশি।');
+    if(file.size>MAX_ZIP)throw new Error('ZIP ফাইল 128 MB-এর বেশি।');
     const entries=await unzip(await file.arrayBuffer());
     if(!entries['project.json'])throw new Error('project.json পাওয়া যায়নি। এটি AETHER MINE CRAFT Project ZIP নয়।');
     const manifest=JSON.parse(dec.decode(entries['project.json']));

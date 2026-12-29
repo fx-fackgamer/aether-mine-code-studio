@@ -1,0 +1,33 @@
+AETHER MINE CRAFT — PHASE A STEP 7
+Complete Project Save + IndexedDB Storage Upgrade
+
+এই আপডেটে:
+1. C ও C++ Project আলাদা IndexedDB records-এ সংরক্ষণ হয়।
+2. পুরোনো localStorage Project প্রথমবার IndexedDB-তে migrate হয়।
+3. Project files, headers, buildConfig এবং assets সম্পূর্ণ Project object-এর সঙ্গে সংরক্ষিত হয়।
+4. localStorage cache ব্যর্থ হলেও IndexedDB persistence চেষ্টা করা হয়।
+5. Asset সীমা: প্রতি Asset সর্বোচ্চ 24 MB; মোট Asset 96 MB।
+6. Project-এ সর্বোচ্চ 1000টি ফাইল; ZIP Import সর্বোচ্চ 128 MB।
+7. Browser quota বাস্তবে browser/device অনুযায়ী পরিবর্তিত হতে পারে। এই সংখ্যাগুলো application-level limit, guaranteed free disk space নয়।
+
+GitHub আপডেট:
+- craft-project-system.js — Replace
+- craft-project-manager.js — Replace
+- craft-asset-manager.js — Replace
+- অন্য CRAFT ফাইলগুলো অপরিবর্তিত রাখুন।
+
+Database:
+- Name: AETHER_MINE_CRAFT_PROJECTS
+- Store: projects
+- Version: 1
+- Existing AETHER_MINE_CODE_STUDIO_V3 database-এ কোনো পরিবর্তন করা হয়নি।
+
+Migration:
+- প্রথমবার page load-এ পুরোনো C এবং C++ localStorage records IndexedDB-তে migrate হয়।
+- IndexedDB data থাকলে সেটিই primary source; localStorage compatibility cache হিসেবে রাখা হয়।
+- Browser data clear করলে IndexedDB-ও মুছে যেতে পারে। গুরুত্বপূর্ণ Project নিয়মিত ZIP Export করে backup রাখুন।
+
+পরীক্ষা:
+- JavaScript syntax ও ZIP structure পরীক্ষা করা হয়েছে।
+- বাস্তব GitHub Pages browser migration, quota এবং বড় Asset test deployment-এর পর করতে হবে।
+- IndexedDB quota ও persistence browser/device policy-নির্ভর।

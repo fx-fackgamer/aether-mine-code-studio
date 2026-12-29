@@ -4,10 +4,89 @@
  */
 (function (global) {
   'use strict';
-  const VERSION = 3;
-  // Assets are stored as data URLs so the existing Project ZIP workflow can carry them.
-  // Conservative limits protect localStorage and keep projects portable.
-  const LIMITS = { files: 200, fileBytes: 1024 * 1024, assetBytes: 512 * 1024, assetTotalBytes: 3 * 1024 * 1024, projectBytes: 8 * 1024 * 1024 };
+  const VERSION = 4;
+  // IndexedDB is the primary durable store. localStorage remains a backward-compatible
+  // metadata/cache layer and is never required to hold large project payloads.
+  const LIMITS = { files: 1000, fileBytes: 2 * 1024 * 1024, assetBytes: 24 * 1024 * 1024, assetTotalBytes: 96 * 1024 * 1024, projectBytes: 128 * 1024 * 1024 };
+  const DB_NAME = 'AETHER_MINE_CRAFT_PROJECTS';
+  const DB_VERSION = 1;
+  const memory = new Map();
+  let dbPromise = null;
+  let storageMode = 'starting';
+  const legacyKeys = { c: 'aetherCraftCProjects', cpp: 'aether_mine_craft_cpp_projects_v1' };
+  function openDB() {
+    if (!('indexedDB' in global)) return Promise.reject(new Error('IndexedDB is unavailable'));
+    if (!dbPromise) dbPromise = new Promise((resolve, reject) => {
+      const request = global.indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('projects')) {
+          const store = db.createObjectStore('projects', { keyPath: 'storageId' });
+          store.createIndex('language', 'language', { unique: false });
+          store.createIndex('projectId', 'projectId', { unique: false });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+      request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked by another tab'));
+    });
+    return dbPromise;
+  }
+  function idbWrite(language, list) {
+    return openDB().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction('projects', 'readwrite');
+      const store = tx.objectStore('projects');
+      const index = store.index('language');
+      const request = index.openCursor(global.IDBKeyRange.only(language));
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (cursor) { cursor.delete(); cursor.continue(); return; }
+        list.forEach(project => store.put({
+          storageId: language + ':' + project.id,
+          language, projectId: project.id, project: project,
+          updatedAt: project.updatedAt || Date.now()
+        }));
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+    }));
+  }
+  async function hydrate() {
+    try {
+      const db = await openDB();
+      const records = await new Promise((resolve, reject) => {
+        const tx = db.transaction('projects', 'readonly');
+        const req = tx.objectStore('projects').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      const grouped = { c: [], cpp: [] };
+      records.forEach(record => { if (grouped[record.language] && record.project) grouped[record.language].push(record.project); });
+      for (const language of ['c', 'cpp']) {
+        const key = legacyKeys[language];
+        let legacy = [];
+        try { legacy = JSON.parse(global.localStorage.getItem(key) || '[]'); } catch (_) {}
+        if (!Array.isArray(legacy)) legacy = [];
+        const existing = new Set(grouped[language].map(p => p.id));
+        const migrated = legacy.map(p => normalize(p, language)).filter(p => !existing.has(p.id));
+        if (migrated.length) {
+          grouped[language] = grouped[language].concat(migrated);
+          await idbWrite(language, grouped[language]);
+        }
+        memory.set(key, grouped[language].map(p => normalize(p, language)));
+        try { global.localStorage.setItem(key, JSON.stringify(grouped[language])); } catch (_) {}
+      }
+      storageMode = 'indexeddb';
+      try { global.dispatchEvent(new CustomEvent('aethercraft:storage-ready', { detail: { mode: storageMode } })); } catch (_) {}
+      return true;
+    } catch (error) {
+      storageMode = 'local-fallback';
+      try { global.dispatchEvent(new CustomEvent('aethercraft:storage-error', { detail: { message: error.message } })); } catch (_) {}
+      return false;
+    }
+  }
+  const ready = hydrate();
   const ASSET_EXTENSIONS = {
     image: ['.png','.jpg','.jpeg','.gif','.webp','.bmp','.svg'],
     texture: ['.png','.jpg','.jpeg','.webp','.bmp','.tga','.ktx','.dds'],
@@ -49,14 +128,14 @@
       const bytes = new TextEncoder().encode(content).length;
       const isDataAsset = isAsset && /^data:[^,]+;base64,/i.test(content);
       if (isAsset && !isDataAsset) throw new Error('Asset data must be stored as a Base64 data URL: ' + path);
-      if (isAsset && bytes > Math.ceil(LIMITS.assetBytes * 1.4)) throw new Error('Asset is too large (max 512 KB): ' + path);
+      if (isAsset && bytes > Math.ceil(LIMITS.assetBytes * 1.4)) throw new Error('Asset is too large (max 24 MB): ' + path);
       if (!isAsset && bytes > LIMITS.fileBytes) throw new Error('File is too large: ' + path);
       total += bytes;
       files[path] = content;
     });
-    if (total > LIMITS.projectBytes) throw new Error('Project exceeds 8 MB limit');
+    if (total > LIMITS.projectBytes) throw new Error('Project exceeds 128 MB limit');
     const assetBytes = Object.keys(files).filter(path => /^assets\//i.test(path)).reduce((sum,path)=>sum+new TextEncoder().encode(files[path]).length,0);
-    if (assetBytes > LIMITS.assetTotalBytes * 1.4) throw new Error('Project assets exceed the 3 MB total limit');
+    if (assetBytes > LIMITS.assetTotalBytes * 1.4) throw new Error('Project assets exceed the 96 MB total limit');
     if (!Object.prototype.hasOwnProperty.call(files, mainFile)) throw new Error('Main file is missing: ' + mainFile);
     const standard = config.standard.includes(p.standard) ? p.standard : config.standard[0];
     const rawBuild = p.buildConfig && typeof p.buildConfig === 'object' ? p.buildConfig : {};
@@ -96,10 +175,13 @@
     };
   }
   function load(key, language) {
+    if (memory.has(key)) return memory.get(key).map(p => normalize(p, language));
     let data;
     try { data = JSON.parse(global.localStorage.getItem(key) || '[]'); } catch (_) { data = []; }
     if (!Array.isArray(data)) data = [];
-    return data.map(p => normalize(p, language));
+    const normalized = data.map(p => normalize(p, language));
+    memory.set(key, normalized);
+    return normalized.map(p => normalize(p, language));
   }
   function save(key, language, list) {
     if (!Array.isArray(list)) throw new Error('Project list must be an array');
@@ -111,7 +193,13 @@
       if (names.has(n)) throw new Error('Duplicate project name: ' + p.name);
       ids.add(p.id); names.add(n);
     });
-    global.localStorage.setItem(key, JSON.stringify(normalized));
+    memory.set(key, normalized);
+    // Keep a small legacy cache where possible; large projects are persisted in IndexedDB.
+    try { global.localStorage.setItem(key, JSON.stringify(normalized)); } catch (_) {}
+    idbWrite(language, normalized).catch(error => {
+      storageMode = 'local-fallback';
+      try { global.dispatchEvent(new CustomEvent('aethercraft:storage-error', { detail: { message: error.message } })); } catch (_) {}
+    });
     return normalized;
   }
   function updateMain(project, language, code) {
@@ -129,5 +217,15 @@
       files: Object.keys(p.files).sort().map(path => ({ path, type: path.slice(path.lastIndexOf('.') + 1).toLowerCase() }))
     };
   }
-  global.AetherCraftProjects = Object.freeze({ VERSION, LIMITS, ASSET_EXTENSIONS, ALL_ASSET_EXTENSIONS, normalize, load, save, updateMain, manifest });
+  global.AetherCraftProjects = Object.freeze({
+    VERSION, LIMITS, ASSET_EXTENSIONS, ALL_ASSET_EXTENSIONS, normalize, load, save, updateMain, manifest,
+    ready, storage: () => ({ mode: storageMode, database: DB_NAME, limits: LIMITS }),
+    persist: (language, list) => idbWrite(language, list),
+    requestPersistentStorage: async () => {
+      if (global.navigator && global.navigator.storage && global.navigator.storage.persist) {
+        try { return await global.navigator.storage.persist(); } catch (_) { return false; }
+      }
+      return false;
+    }
+  });
 })(window);

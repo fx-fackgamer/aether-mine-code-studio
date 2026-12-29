@@ -54,8 +54,8 @@
   for(const file of Array.from(files)){
    const ext='.'+file.name.split('.').pop().toLowerCase();
    if(!spec.ext.includes(ext))throw new Error(file.name+' এই Category-তে সমর্থিত নয়।');
-   if(file.size>api.LIMITS.assetBytes)throw new Error(file.name+' 512 KB-এর বেশি।');
-   if(assetTotal+file.size>api.LIMITS.assetTotalBytes)throw new Error('Project Asset-এর মোট সীমা 3 MB।');
+   if(file.size>api.LIMITS.assetBytes)throw new Error(file.name+' 24 MB-এর বেশি।');
+   if(assetTotal+file.size>api.LIMITS.assetTotalBytes)throw new Error('Project Asset-এর মোট সীমা 96 MB।');
    const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('ফাইল পড়া যায়নি: '+file.name));r.readAsDataURL(file);});
    const folder='assets/'+(categoryName==='image'?'images':categoryName==='model'?'models':categoryName==='audio'?'audio':'textures')+'/';
    let path=folder+safeName(file.name),n=1,base=path;
