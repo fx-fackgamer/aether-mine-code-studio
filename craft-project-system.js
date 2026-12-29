@@ -4,8 +4,17 @@
  */
 (function (global) {
   'use strict';
-  const VERSION = 2;
-  const LIMITS = { files: 200, fileBytes: 1024 * 1024, projectBytes: 8 * 1024 * 1024 };
+  const VERSION = 3;
+  // Assets are stored as data URLs so the existing Project ZIP workflow can carry them.
+  // Conservative limits protect localStorage and keep projects portable.
+  const LIMITS = { files: 200, fileBytes: 1024 * 1024, assetBytes: 512 * 1024, assetTotalBytes: 3 * 1024 * 1024, projectBytes: 8 * 1024 * 1024 };
+  const ASSET_EXTENSIONS = {
+    image: ['.png','.jpg','.jpeg','.gif','.webp','.bmp','.svg'],
+    texture: ['.png','.jpg','.jpeg','.webp','.bmp','.tga','.ktx','.dds'],
+    model: ['.obj','.gltf','.glb','.stl','.fbx'],
+    audio: ['.wav','.mp3','.ogg','.flac','.m4a']
+  };
+  const ALL_ASSET_EXTENSIONS = [...new Set(Object.values(ASSET_EXTENSIONS).flat())];
   const LANG = {
     c: { extensions: ['.c', '.h'], main: 'main.c', standard: ['c11', 'c17'] },
     cpp: { extensions: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.h'], main: 'main.cpp', standard: ['c++17', 'c++20', 'c++23'] }
@@ -34,13 +43,20 @@
       const path = cleanPath(raw);
       const content = String(inputFiles[raw] == null ? '' : inputFiles[raw]);
       const ext = path.slice(path.lastIndexOf('.')).toLowerCase();
-      if (!config.extensions.includes(ext)) throw new Error('File type is not allowed for ' + language.toUpperCase() + ': ' + path);
+      const isSource = config.extensions.includes(ext);
+      const isAsset = ALL_ASSET_EXTENSIONS.includes(ext) && /^assets\//i.test(path);
+      if (!isSource && !isAsset) throw new Error('File type is not allowed for ' + language.toUpperCase() + ': ' + path);
       const bytes = new TextEncoder().encode(content).length;
-      if (bytes > LIMITS.fileBytes) throw new Error('File is too large: ' + path);
+      const isDataAsset = isAsset && /^data:[^,]+;base64,/i.test(content);
+      if (isAsset && !isDataAsset) throw new Error('Asset data must be stored as a Base64 data URL: ' + path);
+      if (isAsset && bytes > Math.ceil(LIMITS.assetBytes * 1.4)) throw new Error('Asset is too large (max 512 KB): ' + path);
+      if (!isAsset && bytes > LIMITS.fileBytes) throw new Error('File is too large: ' + path);
       total += bytes;
       files[path] = content;
     });
     if (total > LIMITS.projectBytes) throw new Error('Project exceeds 8 MB limit');
+    const assetBytes = Object.keys(files).filter(path => /^assets\//i.test(path)).reduce((sum,path)=>sum+new TextEncoder().encode(files[path]).length,0);
+    if (assetBytes > LIMITS.assetTotalBytes * 1.4) throw new Error('Project assets exceed the 3 MB total limit');
     if (!Object.prototype.hasOwnProperty.call(files, mainFile)) throw new Error('Main file is missing: ' + mainFile);
     const standard = config.standard.includes(p.standard) ? p.standard : config.standard[0];
     const rawBuild = p.buildConfig && typeof p.buildConfig === 'object' ? p.buildConfig : {};
@@ -113,5 +129,5 @@
       files: Object.keys(p.files).sort().map(path => ({ path, type: path.slice(path.lastIndexOf('.') + 1).toLowerCase() }))
     };
   }
-  global.AetherCraftProjects = Object.freeze({ VERSION, LIMITS, normalize, load, save, updateMain, manifest });
+  global.AetherCraftProjects = Object.freeze({ VERSION, LIMITS, ASSET_EXTENSIONS, ALL_ASSET_EXTENSIONS, normalize, load, save, updateMain, manifest });
 })(window);

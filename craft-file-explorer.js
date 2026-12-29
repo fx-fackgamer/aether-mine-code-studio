@@ -89,7 +89,8 @@
   function renderTree(lang) {
     const p = current(lang), s = state(lang), host = d.getElementById('craft-' + lang + '-tree');
     if (!host) return;
-    const tree = collectTree(p.files);
+    const codeFiles = Object.fromEntries(Object.entries(p.files).filter(([path]) => !/^assets\//i.test(path)));
+    const tree = collectTree(codeFiles);
     function folder(node, prefix, depth) {
       let html = '';
       Object.keys(node.dirs).sort().forEach(name => {
@@ -107,7 +108,7 @@
     host.innerHTML = folder(tree, '', 0) || '<div class="craft-tree-empty">কোনো ফাইল নেই</div>';
     host.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () => selectFile(lang, b.dataset.file)));
     host.querySelectorAll('[data-folder]').forEach(b => b.addEventListener('click', () => { const path=b.dataset.folder; s.expanded.has(path)?s.expanded.delete(path):s.expanded.add(path); renderTree(lang); }));
-    const count = d.getElementById('craft-' + lang + '-filecount'); if (count) count.textContent = Object.keys(p.files).length + ' files';
+    const count = d.getElementById('craft-' + lang + '-filecount'); if (count) count.textContent = Object.keys(codeFiles).length + ' code files';
   }
   function validFilePath(lang, path) {
     const p = api.normalize({ name: 'validation', mainFile: path, files: { [path]: '' } }, lang);

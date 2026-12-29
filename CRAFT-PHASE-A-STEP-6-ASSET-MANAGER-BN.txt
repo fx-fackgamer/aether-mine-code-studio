@@ -1,0 +1,60 @@
+AETHER MINE CRAFT — PHASE A / STEP 6
+ASSET MANAGER — IMAGE, MODEL, AUDIO & TEXTURE
+=============================================
+
+এই আপডেটে C STUDIO এবং C++ STUDIO-এর জন্য Project Asset Manager যুক্ত হয়েছে।
+
+নতুন ফাইল:
+- craft-asset-manager.js
+
+পরিবর্তিত ফাইল:
+- index.html
+- craft-project-system.js
+- craft-file-explorer.js
+
+ইনস্টল:
+1. ZIP Extract করো।
+2. Repository Root-এ index.html, craft-project-system.js এবং craft-file-explorer.js Replace করো।
+3. craft-asset-manager.js নতুন ফাইল হিসেবে Root-এ Upload করো।
+4. আগের craft-file-explorer.js, craft-project-manager.js, craft-build-config.js,
+   craft-build.worker.js মুছে ফেলবে না।
+5. Commit & Push করো।
+
+ফিচার:
+- C STUDIO ও C++ STUDIO-তে আলাদা Assets Manager।
+- Image, 3D Model, Audio, Texture Category।
+- একসঙ্গে একাধিক Asset Import।
+- Image/Texture-এর image preview।
+- Audio-এর playback control।
+- Asset Download ও Delete।
+- Project Save এবং Project ZIP Export/Import-এর সঙ্গে Asset রাখা।
+- Asset File Code Editor-এর Source File Tree-তে দেখানো হয় না।
+- Build Worker শুধু C/C++ Source File compile করে; Asset-কে source হিসেবে compile করে না।
+
+সমর্থিত Extension:
+Image: .png .jpg .jpeg .gif .webp .bmp .svg
+Model: .obj .gltf .glb .stl .fbx
+Audio: .wav .mp3 .ogg .flac .m4a
+Texture: .png .jpg .jpeg .webp .bmp .tga .ktx .dds
+
+Storage:
+- Asset Project-এর files map-এ assets/<category>/path হিসেবে Base64 Data URL-এ রাখা হয়।
+- প্রতিটি Asset সর্বোচ্চ 512 KB।
+- সব Asset মিলিয়ে সর্বোচ্চ 3 MB (raw data)।
+- Project-এর বিদ্যমান মোট সীমা 8 MB এবং সর্বোচ্চ 200টি ফাইল।
+- বড় Asset import করলে Browser localStorage quota-র সীমাবদ্ধতা দেখা দিতে পারে।
+  বড় Game Asset-এর জন্য পরবর্তী ধাপে IndexedDB storage ব্যবহার করা উচিত।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+- Model/Texture file import, list, download, delete সমর্থিত।
+- এই ধাপে 3D Model Viewer বা Texture GPU Preview নেই।
+- Asset runtime-এ load/link করা, raylib/Emscripten-এ asset preload, এবং
+  Game Runner integration এখনো পরবর্তী কাজ।
+- STEP 6 একা WebAssembly Game Build বা APK/AAB export চালু করে না।
+
+পরীক্ষা:
+- ZIP integrity: PASS
+- JavaScript syntax check: PASS (Node.js --check)
+- Project model asset data URL validation: PASS
+- Unsupported asset data rejection: PASS
+- Browser/GitHub Pages acceptance test: এখনো করা হয়নি।
