@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--project", required=True, help="Project directory containing project.json")
     parser.add_argument("--raylib", required=True, help="raylib source directory")
     parser.add_argument("--out", default="dist/graphics-build")
-    parser.add_argument("--optimization", choices=("O0", "O2", "O3"), default="O2")
+    parser.add_argument("--optimization", choices=("O0", "O1", "O2", "O3", "Os"), default="O2")
     args = parser.parse_args()
 
     project = Path(args.project).resolve()
@@ -102,8 +102,19 @@ def main():
     if len(set(source_paths)) != len(source_paths):
         fail("Duplicate source file")
     for path in source_paths:
+        if path.is_symlink():
+            fail(f"Symlink source is not allowed: {path.name}")
         if path.stat().st_size > MAX_FILE_BYTES:
             fail(f"Source too large: {path.name}")
+
+    defines = cfg.get("defines", [])
+    if not isinstance(defines, list) or len(defines) > 64:
+        fail("defines must be an array containing at most 64 entries")
+    for define in defines:
+        if not isinstance(define, str) or not __import__("re").fullmatch(
+            r"[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_.+-]+)?", define
+        ):
+            fail(f"Invalid preprocessor define: {define!r}")
 
     include_config = cfg.get("includeDirs", [])
     if not isinstance(include_config, list):
@@ -189,6 +200,8 @@ def main():
         ]
         for include_dir in include_dirs:
             command += ["-I", include_dir]
+        for define in defines:
+            command += ["-D", define]
         command += ["-c", source, "-o", obj]
         run(command, cwd=project)
         objects.append(obj)
