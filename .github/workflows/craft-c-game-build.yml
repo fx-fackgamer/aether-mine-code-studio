@@ -1,0 +1,143 @@
+name: AETHER MINE C STUDIO Game Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      optimization:
+        description: "Emscripten optimization"
+        required: true
+        default: "O2"
+        type: choice
+        options:
+          - O0
+          - O1
+          - O2
+          - O3
+          - Os
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aether-c-game-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  c-game-build:
+    name: C STUDIO - Emscripten + raylib
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: graphics/compiler/incoming/c-game
+      BUILD_DIR: build/craft-c-game
+      RAYLIB_VERSION: "6.2"
+      BUILD_OPTIMIZATION: ${{ inputs.optimization }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate C Game Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$PROJECT_DIR/project.json" || {
+            echo "::error::C Game package not found. Extract the Game Build ZIP into graphics/compiler/incoming/c-game/ and commit the files."
+            exit 1
+          }
+          python3 - "$PROJECT_DIR/project.json" <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          cfg = json.loads(p.read_text(encoding="utf-8"))
+          if cfg.get("language") != "c":
+              raise SystemExit("This workflow accepts C STUDIO packages only (language must be 'c').")
+          if cfg.get("graphicsBackend") != "raylib":
+              raise SystemExit("Build Config Graphics Backend must be raylib.")
+          if cfg.get("packageFormat") != "AETHER-MINE-CRAFT-GAME-BUILD":
+              raise SystemExit("Unrecognized CRAFT Game Build package.")
+          print("C Game package metadata verified.")
+          PY
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 7.0.5
+          actions-cache-folder: emsdk-cache
+
+      - name: Verify Toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          emcc --version
+          em++ --version
+          cmake --version
+          python3 --version
+
+      - name: Download raylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$RAYLIB_VERSION" \
+            https://github.com/raysan5/raylib.git raylib
+          test -f raylib/src/raylib.h
+
+      - name: Build raylib WebAssembly Library
+        shell: bash
+        run: |
+          set -euo pipefail
+          emmake make -C raylib/src \
+            PLATFORM=PLATFORM_WEB \
+            RAYLIB_LIBTYPE=STATIC \
+            RAYLIB_BUILD_MODE=RELEASE \
+            -B
+          test -s raylib/src/libraylib.web.a
+
+      - name: Compile CRAFT C Game
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BUILD_DIR"
+          python3 graphics/compiler/build.py \
+            --project "$PROJECT_DIR" \
+            --raylib "$GITHUB_WORKSPACE/raylib" \
+            --out "$GITHUB_WORKSPACE/$BUILD_DIR" \
+            --optimization "$BUILD_OPTIMIZATION"
+
+      - name: Add AETHER MINE Game Runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp graphics/runtime/game-runtime.html "$BUILD_DIR/index.html"
+          cp graphics/runtime/game-runtime.js "$BUILD_DIR/game-runtime.js"
+          cp graphics/runtime/game-runtime.css "$BUILD_DIR/game-runtime.css"
+          test -s "$BUILD_DIR/game.js"
+          test -s "$BUILD_DIR/game.wasm"
+          test -s "$BUILD_DIR/index.html"
+          test -s "$BUILD_DIR/game-runtime.js"
+          test -s "$BUILD_DIR/game-runtime.css"
+          python3 - "$BUILD_DIR/game.wasm" <<'PY'
+          import pathlib, sys
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          if data[:4] != b"\0asm":
+              raise SystemExit("Invalid WebAssembly output.")
+          print("WebAssembly output verified.")
+          PY
+          node --check "$BUILD_DIR/game.js"
+          node --check "$BUILD_DIR/game-runtime.js"
+
+      - name: Upload C Game Build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-MINE-CRAFT-C-GAME-WASM
+          path: build/craft-c-game/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHER-MINE-CRAFT-C-GAME-LOG
+          path: build/craft-c-game/build.log
+          if-no-files-found: warn
+          retention-days: 7
