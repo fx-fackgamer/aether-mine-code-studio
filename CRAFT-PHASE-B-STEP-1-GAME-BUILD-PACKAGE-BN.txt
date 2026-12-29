@@ -1,0 +1,52 @@
+AETHER MINE CRAFT — PHASE B / STEP 1
+GAME BUILD PACKAGE EXPORTER
+================================
+
+এই ধাপে C STUDIO ও C++ STUDIO-এর Project থেকে Emscripten + raylib compiler-এর জন্য
+একটি compiler-ready ZIP package তৈরি করার সুবিধা যুক্ত হয়েছে।
+
+নতুন ফিচার
+----------
+1. C এবং C++ উভয় Studio-এর File Explorer action area-তে “Game Build ZIP” button।
+2. Project-এর সব source/header file package-এ রাখা হয়।
+3. assets/ এর Base64 data URL-গুলো আসল binary asset file-এ রূপান্তরিত হয়।
+4. project.json-এ language, standard, source list, includeDirs, assetsDir,
+   mainSource, optimization এবং raylib backend লেখা হয়।
+5. C Project শুধু .c translation unit নেয়।
+6. C++ Project শুধু .cpp/.cc/.cxx translation unit নেয়।
+7. Web Game + raylib Build Config আবশ্যক; invalid optimization বা source থাকলে
+   package তৈরি না করে error দেখায়।
+
+ব্যবহার
+-------
+ধাপ-১: C STUDIO অথবা C++ STUDIO খুলে একটি Project Open করো।
+ধাপ-২: Build Config খুলে Build Target = Web Game নির্বাচন করো।
+ধাপ-৩: Graphics Backend = raylib নির্বাচন করো।
+ধাপ-৪: Main Source, Include Directories, Optimization ঠিক করে Save করো।
+ধাপ-৫: File Explorer-এ “Game Build ZIP” চাপো।
+ধাপ-৬: ZIP-টি সংরক্ষণ করো।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা
+----------------------
+এই ধাপ Browser-এর ভিতরে Emscripten চালায় না এবং Game Runner-এ সঙ্গে সঙ্গে game চালায় না।
+এটি Project-কে graphics/compiler/build.py-এর project.json format-এ সাজানো build input
+ZIP তৈরি করে। পরবর্তী Phase B ধাপে GitHub Actions/CI-তে এই package গ্রহণ ও compile
+করার workflow integration করতে হবে। Workflow-এ ZIP-এর file upload সরাসরি browser থেকে
+পাঠানোর ব্যবস্থা এই ধাপে যোগ হয়নি।
+
+Build driver বর্তমানে Emscripten + raylib 6.2 ব্যবহার করে, C/C++ source unit আলাদা
+object file-এ compile করে এবং শেষে link করে। Browser game artifact (game.js,
+game.wasm, game.data) তৈরি হলে বিদ্যমান Graphics Runtime/Game Runner ব্যবহার করা যাবে।
+
+পরিবর্তিত ফাইল
+--------------
+- index.html
+- craft-game-build-package.js (নতুন)
+- CRAFT-PHASE-B-STEP-1-GAME-BUILD-PACKAGE-BN.txt (নতুন)
+
+যা পরীক্ষা করা হয়েছে
+--------------------
+- ZIP archive integrity: মূল archive read করা হয়েছে।
+- JavaScript syntax: Node.js --check দিয়ে যাচাই করতে হবে।
+- Browser download, Base64 asset conversion এবং বাস্তব Emscripten build এই ধাপে
+  এখানে end-to-end চালানো হয়নি; GitHub Pages-এ deploy করে যাচাই করতে হবে।
