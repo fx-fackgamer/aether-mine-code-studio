@@ -7,6 +7,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -96,6 +97,7 @@ def main():
     if not isinstance(sources, list) or not sources or len(sources) > MAX_FILES:
         fail(f"sources must contain 1..{MAX_FILES} source files")
     source_paths = []
+    source_entries = []
     for source in sources:
         path = safe_project_path(project, source)
         if not path.is_file():
@@ -107,6 +109,12 @@ def main():
                 f"requires {', '.join(sorted(expected_ext))}"
             )
         source_paths.append(path)
+        source_entries.append({"path": path.relative_to(project).as_posix(), "language": language})
+    main_source = cfg.get("mainSource")
+    if main_source is not None:
+        main_path = safe_project_path(project, main_source)
+        if not main_path.is_file() or main_path not in source_paths:
+            fail("mainSource must identify one of the files listed in sources")
     if len(set(source_paths)) != len(source_paths):
         fail("Duplicate source file")
     for path in source_paths:
@@ -128,6 +136,8 @@ def main():
     if not isinstance(include_config, list):
         fail("includeDirs must be an array")
     include_dirs = [safe_project_path(project, item) for item in include_config]
+    if len(set(include_dirs)) != len(include_dirs):
+        fail("Duplicate include directory")
     for directory in include_dirs:
         if not directory.is_dir():
             fail(f"Include path is not a directory: {directory}")
@@ -135,10 +145,10 @@ def main():
             if item.is_symlink():
                 fail("Symlinks are not allowed in include directories")
 
-    header_paths = [
+    header_paths = sorted({
         item for directory in include_dirs for item in directory.rglob("*")
         if item.is_file() and item.suffix.lower() in {".h", ".hh", ".hpp", ".hxx"}
-    ]
+    })
     if len(source_paths) + len(header_paths) > MAX_FILES:
         fail(f"Sources and headers exceed the {MAX_FILES}-file limit")
     for header in header_paths:
@@ -197,6 +207,8 @@ def main():
     compile_units = [(source, compiler) for source in source_paths]
     compile_units += [(source, "emcc") for source in engine_sources]
     objects = []
+    compiled_units = []
+    print(f"[AETHER GRAPHICS] Project source count: {len(source_paths)}; total compile units: {len(compile_units)}", flush=True)
     for index, (source, unit_compiler) in enumerate(compile_units):
         obj = object_dir / f"unit-{index}.o"
         print(
@@ -217,7 +229,17 @@ def main():
             command += ["-D", define]
         command += ["-c", source, "-o", obj]
         run(command, cwd=project)
+        if not obj.is_file() or obj.stat().st_size == 0:
+            fail(f"Compiler did not produce a valid object file for: {source.name}")
         objects.append(obj)
+        compiled_units.append({
+            "source": source.relative_to(project).as_posix() if source.is_relative_to(project) else str(source.relative_to(ROOT)),
+            "compiler": unit_compiler,
+            "standard": unit_standard,
+            "object": obj.relative_to(out).as_posix(),
+            "sourceSizeBytes": source.stat().st_size,
+            "sourceSha256": sha256(source),
+        })
 
     link = [
         compiler, *objects, raylib_library, "-o", out / "game.js",
@@ -284,6 +306,13 @@ def main():
             "-sMAX_WEBGL_VERSION=2", "-sUSE_GLFW=3", "-sASYNCIFY",
             "-sALLOW_MEMORY_GROWTH=1", "-sMODULARIZE=1",
         ],
+        "sourceFiles": source_entries,
+        "compiledUnits": compiled_units,
+        "compileSummary": {
+            "projectSourceCount": len(source_paths),
+            "totalTranslationUnits": len(compile_units),
+            "linkedObjectCount": len(objects),
+        },
         "artifacts": artifacts,
         "assets": asset_records,
     }
