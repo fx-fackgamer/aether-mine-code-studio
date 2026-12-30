@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AETHER MINE Preloaded Asset Manifest",
+  "type": "object",
+  "required": ["schemaVersion", "preloaded", "virtualMountPoint", "files"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "preloaded": {"type": "boolean"},
+    "virtualMountPoint": {"type": ["string", "null"]},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sizeBytes", "sha256"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "sizeBytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
