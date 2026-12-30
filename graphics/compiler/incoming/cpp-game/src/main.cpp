@@ -1,9 +1,12 @@
 #include "aether_mine.h"
 #include "game_scene.hpp"
+#include "player.hpp"
+#include "world.hpp"
 
 int main() {
     const AMWindowConfig config = {960, 540, "AETHER MINE C++ Graphics", 60, 0};
     if (amInitWindow(&config) != AM_SUCCESS) return 1;
+    (void)(AMCppPlayerDemoOffset() + AMCppWorldDemoOffset());
 
     AMCamera3D camera = {{5, 5, 5}, {0, 1, 0}, {0, 1, 0}, 45.0f};
     AMHandle cameraHandle = AM_INVALID_HANDLE;
