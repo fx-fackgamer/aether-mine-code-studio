@@ -1,0 +1,30 @@
+AETHER MINE CRAFT — PHASE B STEP 2.1 / 2.2 AUDIT
+Date: 2026-12-30
+
+ROOT CAUSE OF C GAME WORKFLOW FAILURE
+- Workflow project directory: graphics/compiler/incoming/c-game
+- project.json listed: src/game_scene.c
+- Actual incoming package contained: src/game_scene.cpp
+- Therefore build.py correctly stopped with:
+  [AETHER GRAPHICS ERROR] Project path does not exist: src/game_scene.c
+- The C++-suffixed file contained C-compatible code, but it was the wrong path/extension for the C compiler package.
+
+FIXES IN THIS PATCH
+1. Added graphics/compiler/incoming/c-game/src/game_scene.c from the canonical C smoke project.
+2. Removed the wrongly named incoming C file src/game_scene.cpp.
+3. Added #include "game_scene.h" and DrawGameScene() call to the C main file.
+4. Added DrawGameScene() call to the C++ main file (it already included game_scene.hpp).
+5. C and C++ workflow compiler output is captured with tee into build/craft-*/build.log; pipefail preserves failure status.
+6. build.py now reports a precise source extension mismatch and emits per-translation-unit and link progress.
+7. Removed build.py's generic build.log overwrite, so the actual compiler/linker diagnostics captured by the workflow remain intact.
+
+PACKAGE CHECKS
+- C: project.json, src/main.c, src/game_scene.c, include/game_scene.h, assets directory and three assets present.
+- C++: project.json, src/main.cpp, src/game_scene.cpp, include/game_scene.hpp, assets directory and three assets present.
+- Shared engine header: graphics/engine/include/aether_mine.h present.
+- Shared raylib backend: graphics/engine/backend/raylib/am_raylib_backend.c present.
+- Runtime: game-runtime.html, game-runtime.js, game-runtime.css present.
+- C and C++ workflows present.
+
+NOT CLAIMED
+- This patch has not been run on GitHub Actions / Emscripten in this environment. The path mismatch is fixed and source/package structure has been checked, but a fresh CI run is still required to confirm full compilation and runtime behavior.
