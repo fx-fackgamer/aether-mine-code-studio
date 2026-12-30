@@ -1,2 +1,2 @@
 #include "player.hpp"
-float AMCppPlayerDemoOffset() { return 6.0f; }
+float AMCppPlayerDemoOffset() { return AM_CPP_PLAYER_SPEED; }

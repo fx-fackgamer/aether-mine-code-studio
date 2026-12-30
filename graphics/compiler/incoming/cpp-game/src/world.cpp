@@ -1,2 +1,2 @@
 #include "world.hpp"
-float AMCppWorldDemoOffset() { return 4.0f; }
+float AMCppWorldDemoOffset() { return AM_CPP_WORLD_OFFSET; }
