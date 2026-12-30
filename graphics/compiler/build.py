@@ -95,10 +95,18 @@ def main():
     sources = cfg.get("sources")
     if not isinstance(sources, list) or not sources or len(sources) > MAX_FILES:
         fail(f"sources must contain 1..{MAX_FILES} source files")
-    source_paths = [safe_project_path(project, source) for source in sources]
-    expected_ext = {".c"} if language == "c" else {".cc", ".cpp", ".cxx"}
-    if any(path.suffix.lower() not in expected_ext or not path.is_file() for path in source_paths):
-        fail("All translation units must match the selected language and be files")
+    source_paths = []
+    for source in sources:
+        path = safe_project_path(project, source)
+        if not path.is_file():
+            fail(f"Source entry is not a regular file: {source}")
+        expected_ext = {".c"} if language == "c" else {".cc", ".cpp", ".cxx"}
+        if path.suffix.lower() not in expected_ext:
+            fail(
+                f"Source extension mismatch for {source}: language '{language}' "
+                f"requires {', '.join(sorted(expected_ext))}"
+            )
+        source_paths.append(path)
     if len(set(source_paths)) != len(source_paths):
         fail("Duplicate source file")
     for path in source_paths:
@@ -191,6 +199,11 @@ def main():
     objects = []
     for index, (source, unit_compiler) in enumerate(compile_units):
         obj = object_dir / f"unit-{index}.o"
+        print(
+            f"[AETHER GRAPHICS] Compiling {index + 1}/{len(compile_units)}: "
+            f"{source.relative_to(project) if source.is_relative_to(project) else source.name}",
+            flush=True,
+        )
         unit_standard = standard if source in source_paths else "c11"
         command = [
             unit_compiler, f"-std={unit_standard}", f"-{args.optimization}",
@@ -225,6 +238,7 @@ def main():
     ]
     if asset_files:
         link += ["--preload-file", f"{assets_path}@/assets"]
+    print("[AETHER GRAPHICS] Linking WebAssembly game...", flush=True)
     run(link, cwd=project)
 
     artifacts = []
