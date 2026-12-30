@@ -1,8 +1,14 @@
 name: AETHER MINE C++ STUDIO Game Build
+run-name: AETHER MINE CRAFT C++ Game · ${{ inputs.build_id }}
 
 on:
   workflow_dispatch:
     inputs:
+      build_id:
+        description: "CRAFT secure cloud build ID (use incoming for manual repository build)"
+        required: false
+        default: "incoming"
+        type: string
       optimization:
         description: "Emscripten optimization"
         required: true
@@ -14,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aether-cpp-game-build-${{ github.ref }}
+  group: aether-cpp-game-build-${{ inputs.build_id }}
   cancel-in-progress: true
 
 jobs:
@@ -23,10 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PROJECT_DIR: graphics/compiler/incoming/cpp-game
+      PROJECT_DIR: ${{ inputs.build_id == 'incoming' && 'graphics/compiler/incoming/cpp-game' || format('build/craft-projects/{0}', inputs.build_id) }}
       BUILD_DIR: build/craft-cpp-game
       RAYLIB_VERSION: "6.2"
       BUILD_OPTIMIZATION: ${{ inputs.optimization }}
+      CRAFT_BUILD_WORKER_URL: https://aether-mine-pwa-publisher.fx-fackgamer.workers.dev
 
     steps:
       - name: Checkout Repository
@@ -37,6 +44,39 @@ jobs:
         run: |
           set -euo pipefail
           python3 graphics/compiler/tests/build_ui_contract_checks.py
+          python3 graphics/compiler/tests/craft_cloud_build_contract_checks.py
+
+      - name: Validate Secure Build ID and Project Path
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_ID" != "incoming" && ! "$BUILD_ID" =~ ^cb_[a-z0-9]{8,20}$ ]]; then
+            echo "::error::Invalid CRAFT Build ID."
+            exit 1
+          fi
+          if [[ "$BUILD_ID" == "incoming" ]]; then
+            test -d "$PROJECT_DIR" || { echo "::error::CRAFT incoming project directory missing."; exit 1; }
+          fi
+        env:
+          BUILD_ID: ${{ inputs.build_id }}
+
+      - name: Download Private CRAFT Project Package
+        if: inputs.build_id != 'incoming'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CRAFT_BUILD_FETCH_SECRET" || { echo "::error::CRAFT_BUILD_FETCH_SECRET repository secret is missing."; exit 1; }
+          mkdir -p "$(dirname "$PROJECT_DIR")"
+          curl --fail --silent --show-error --location --retry 2 \
+            --header "Authorization: Bearer ${CRAFT_BUILD_FETCH_SECRET}" \
+            "${CRAFT_BUILD_WORKER_URL}/craft/build/package?buildId=${BUILD_ID}" \
+            --output "$RUNNER_TEMP/craft-build-package.json"
+          python3 graphics/compiler/scripts/extract_craft_build_package.py \
+            --input "$RUNNER_TEMP/craft-build-package.json" \
+            --out "$PROJECT_DIR" --build-id "$BUILD_ID"
+        env:
+          BUILD_ID: ${{ inputs.build_id }}
+          CRAFT_BUILD_FETCH_SECRET: ${{ secrets.CRAFT_BUILD_FETCH_SECRET }}
 
       - name: Validate C++ Game Package
         shell: bash
@@ -148,7 +188,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v6
         with:
-          name: AETHER-MINE-CRAFT-CPP-GAME-WASM
+          name: AETHER-MINE-CRAFT-CPP-GAME-WASM-${{ inputs.build_id }}
           path: |
             build/craft-cpp-game/game.js
             build/craft-cpp-game/game.wasm
@@ -165,7 +205,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: AETHER-MINE-CRAFT-CPP-GAME-LOG
+          name: AETHER-MINE-CRAFT-CPP-GAME-LOG-${{ inputs.build_id }}
           path: |
             build/craft-cpp-game.console.log
             build/craft-cpp-game/build.log
