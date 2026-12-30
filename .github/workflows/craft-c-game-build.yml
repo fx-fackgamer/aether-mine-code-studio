@@ -96,11 +96,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$BUILD_DIR"
-          python3 graphics/compiler/build.py \
+          python3 -u graphics/compiler/build.py \
             --project "$PROJECT_DIR" \
             --raylib "$GITHUB_WORKSPACE/raylib" \
             --out "$GITHUB_WORKSPACE/$BUILD_DIR" \
-            --optimization "$BUILD_OPTIMIZATION"
+            --optimization "$BUILD_OPTIMIZATION" 2>&1 | tee "$BUILD_DIR/build.log"
 
       - name: Add AETHER MINE Game Runtime
         shell: bash
