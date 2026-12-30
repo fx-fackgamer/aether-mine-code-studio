@@ -19,5 +19,9 @@
   "optimization": "O2",
   "graphicsBackend": "raylib",
   "packageFormat": "AETHER-MINE-CRAFT-GAME-BUILD",
-  "packageVersion": 1
+  "packageVersion": 1,
+  "assetPreload": {
+    "enabled": true,
+    "mountPoint": "/assets"
+  }
 }
