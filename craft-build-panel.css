@@ -1,0 +1,48 @@
+/* AETHER MINE CRAFT — Compiler Error Panel + Build Progress / Cancel */
+.craft-build-progress{
+  margin:10px 0 14px;padding:12px 14px;border:1px solid #294762;
+  border-radius:10px;background:#091a2b;color:#dcecff;
+}
+.craft-build-progress-head,.craft-build-progress-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.craft-build-progress-head{font-size:11px;letter-spacing:.06em}
+.craft-build-progress-head span{font-variant-numeric:tabular-nums;color:#9ed5ff}
+.craft-build-progress-track{
+  height:8px;margin:9px 0 8px;overflow:hidden;border-radius:20px;
+  background:#142c42;border:1px solid #29445d;
+}
+.craft-build-progress-track>span{
+  display:block;width:0;height:100%;border-radius:20px;
+  background:linear-gradient(90deg,#2797d8,#5ad6c7);
+  transition:width .18s ease;
+}
+.craft-build-progress-foot{font-size:10px;color:#9db6cc}
+.craft-build-progress-foot span:last-child{text-align:right;max-width:68%}
+.craft-diagnostics{display:flex;flex-direction:column;gap:7px;padding:8px}
+.craft-diagnostic-summary,.craft-diagnostic-empty{
+  padding:8px 9px;border-radius:7px;background:#10283c;color:#b8d5eb;
+  font-size:11px;
+}
+.craft-diagnostic-row{
+  padding:8px 9px;border:1px solid #34516b;border-left:3px solid #7e9ab1;
+  border-radius:7px;background:#0a1a2a;min-width:0;
+}
+.craft-diagnostic-row.error{border-left-color:#ff687b}
+.craft-diagnostic-row.warning{border-left-color:#e9b65e}
+.craft-diagnostic-row.note{border-left-color:#6eb6e8}
+.craft-diagnostic-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:10px;color:#a9c4da;overflow-wrap:anywhere;
+}
+.craft-diagnostic-row.error .craft-diagnostic-head strong{color:#ff8794}
+.craft-diagnostic-row.warning .craft-diagnostic-head strong{color:#f0c477}
+.craft-diagnostic-row p{
+  margin:5px 0 0;color:#e4eef7;font-size:11px;line-height:1.45;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+@media(max-width:560px){
+  .craft-build-progress-foot{align-items:flex-start;flex-direction:column;gap:4px}
+  .craft-build-progress-foot span:last-child{text-align:left;max-width:100%}
+  .craft-diagnostic-head{align-items:flex-start;flex-direction:column;gap:3px}
+}

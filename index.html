@@ -25,6 +25,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="craft-build-panel.css">
 <title>AETHER MINE CODE STUDIO V3</title>
 <style>
 :root{--navy:#07182b;--navy2:#0b223b;--panel:#102b49;--panel2:#153858;--line:#244766;--blue:#168bd2;--cyan:#24a8e8;--green:#16a875;--red:#d84d58;--text:#edf5ff;--muted:#9cb1c7;--editor:#07111e;--gutter:#0b1b2d}
@@ -685,7 +686,7 @@ int main() {
     <div class="cpp-run-actions">
       <span class="cpp-language-pill" id="cppRunLanguagePill">C++ · C++17</span>
       <button class="cpp-tool run" id="cppRunAgainBtn" type="button">▶ Compile &amp; Run</button>
-      <button class="cpp-tool cpp-run-stop" id="cppStopBtn" type="button" disabled>■ Stop</button>
+      <button class="cpp-tool cpp-run-stop" id="cppStopBtn" type="button" disabled>■ Cancel Build</button>
       <button class="cpp-tool" id="cppClearOutputBtn" type="button">Clear Output</button>
       <button class="cpp-tool run" id="cppOpenGraphicsWasmBtn" type="button">▶ Open Graphics WASM</button>
     </div>
@@ -693,6 +694,13 @@ int main() {
       <span>Execution Status: <strong id="cppRunStatus">Not started</strong></span>
       <span id="cppRunMeta">Exit Code: — · Duration: —</span>
     </div>
+    <section class="craft-build-progress" id="cppBuildProgress" aria-label="Build progress">
+      <div class="craft-build-progress-head"><strong>BUILD PROGRESS</strong><span id="cppBuildPercent">0%</span></div>
+      <div class="craft-build-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cppBuildBar">
+        <span id="cppBuildFill"></span>
+      </div>
+      <div class="craft-build-progress-foot"><span id="cppBuildStage">Idle</span><span id="cppBuildMessage">Build শুরু করার অপেক্ষায়</span></div>
+    </section>
     <div class="cpp-run-grid">
       <section class="cpp-run-card output-card">
         <div class="cpp-run-card-head"><span>PROGRAM OUTPUT</span><span id="cppOutputLabel">stdout</span></div>
@@ -704,6 +712,7 @@ int main() {
       </section>
       <section class="cpp-run-card error-card">
         <div class="cpp-run-card-head"><span>COMPILER / RUNTIME ERRORS</span><span id="cppErrorLabel">stderr</span></div>
+        <div class="craft-diagnostics" id="cppDiagnostics" aria-live="polite"></div>
         <pre class="cpp-run-card-body" id="cppRunErrors"><span class="cpp-run-empty">কোনো Error পাওয়া যায়নি।</span></pre>
       </section>
     </div>
@@ -747,7 +756,7 @@ int main(void) {
         </select>
       </label>
       <button class="cpp-tool run" id="cRunAgainBtn" type="button">▶ Compile &amp; Run</button>
-      <button class="cpp-tool cpp-run-stop" id="cStopBtn" type="button" disabled>■ Stop</button>
+      <button class="cpp-tool cpp-run-stop" id="cStopBtn" type="button" disabled>■ Cancel Build</button>
       <button class="cpp-tool" id="cClearOutputBtn" type="button">Clear Output</button>
       <button class="cpp-tool run" id="cOpenGraphicsWasmBtn" type="button">▶ Open Graphics WASM</button>
     </div>
@@ -755,6 +764,13 @@ int main(void) {
       <span>Execution Status: <strong id="cRunStatus">Not started</strong></span>
       <span id="cRunMeta">Exit Code: — · Duration: —</span>
     </div>
+    <section class="craft-build-progress" id="cBuildProgress" aria-label="Build progress">
+      <div class="craft-build-progress-head"><strong>BUILD PROGRESS</strong><span id="cBuildPercent">0%</span></div>
+      <div class="craft-build-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cBuildBar">
+        <span id="cBuildFill"></span>
+      </div>
+      <div class="craft-build-progress-foot"><span id="cBuildStage">Idle</span><span id="cBuildMessage">Build শুরু করার অপেক্ষায়</span></div>
+    </section>
     <div class="cpp-run-grid">
       <section class="cpp-run-card output-card">
         <div class="cpp-run-card-head"><span>PROGRAM OUTPUT</span><span id="cOutputLabel">stdout</span></div>
@@ -766,6 +782,7 @@ int main(void) {
       </section>
       <section class="cpp-run-card error-card">
         <div class="cpp-run-card-head"><span>COMPILER / RUNTIME ERRORS</span><span id="cErrorLabel">stderr</span></div>
+        <div class="craft-diagnostics" id="cDiagnostics" aria-live="polite"></div>
         <pre class="cpp-run-card-body" id="cRunErrors"><span class="cpp-run-empty">কোনো Error পাওয়া যায়নি।</span></pre>
       </section>
     </div>
@@ -2134,6 +2151,62 @@ function cppStopCompilerWorker() {
   }
 }
 
+function craftSetBuildProgress(prefix, percent, stage, message) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  const bar = document.getElementById(prefix + 'BuildBar');
+  const fill = document.getElementById(prefix + 'BuildFill');
+  const pct = document.getElementById(prefix + 'BuildPercent');
+  const stageNode = document.getElementById(prefix + 'BuildStage');
+  const messageNode = document.getElementById(prefix + 'BuildMessage');
+  if (fill) fill.style.width = value + '%';
+  if (bar) bar.setAttribute('aria-valuenow', String(value));
+  if (pct) pct.textContent = value + '%';
+  if (stageNode) stageNode.textContent = String(stage || 'working').toUpperCase();
+  if (messageNode) messageNode.textContent = String(message || '');
+}
+function craftResetBuildUI(prefix) {
+  craftSetBuildProgress(prefix, 0, 'starting', 'Compiler প্রস্তুত হচ্ছে...');
+  const list = document.getElementById(prefix + 'Diagnostics');
+  if (list) list.replaceChildren();
+}
+function craftRenderDiagnostics(prefix, diagnostics, rawText) {
+  const list = document.getElementById(prefix + 'Diagnostics');
+  const raw = document.getElementById(prefix + 'RunErrors');
+  const items = Array.isArray(diagnostics) ? diagnostics : [];
+  if (raw) raw.textContent = rawText || (items.length ? 'উপরের structured diagnostics দেখুন।' : 'কোনো Compiler / Runtime Error পাওয়া যায়নি।');
+  if (!list) return;
+  list.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'craft-diagnostic-empty';
+    empty.textContent = rawText ? 'Structured diagnostic পাওয়া যায়নি; নিচে compiler output দেওয়া আছে।' : 'কোনো Error বা Warning পাওয়া যায়নি।';
+    list.appendChild(empty);
+    return;
+  }
+  const summary = document.createElement('div');
+  summary.className = 'craft-diagnostic-summary';
+  const errors = items.filter(item => item.severity === 'error').length;
+  const warnings = items.filter(item => item.severity === 'warning').length;
+  summary.textContent = `${errors} Error · ${warnings} Warning · ${items.length} Diagnostic`;
+  list.appendChild(summary);
+  items.forEach(item => {
+    const row = document.createElement('article');
+    row.className = 'craft-diagnostic-row ' + (item.severity || 'note');
+    const head = document.createElement('div');
+    head.className = 'craft-diagnostic-head';
+    const severity = document.createElement('strong');
+    severity.textContent = String(item.severity || 'note').toUpperCase();
+    const location = document.createElement('span');
+    const loc = [item.file || '', item.line ? `:${item.line}` : '', item.column ? `:${item.column}` : ''].join('');
+    location.textContent = loc || 'Project / Linker';
+    head.append(severity, location);
+    const message = document.createElement('p');
+    message.textContent = String(item.message || 'Compiler diagnostic');
+    row.append(head, message);
+    list.appendChild(row);
+  });
+}
+
 function cppStartWorker(requestId) {
   try {
     cppCompilerWorker = new Worker(
@@ -2149,8 +2222,9 @@ function cppStartWorker(requestId) {
 
       if (data.type === 'STATUS') {
         cppRunPageStatus(data.message || data.status);
+        craftSetBuildProgress('cpp', data.progress, data.stage || data.status, data.message || data.status);
 
-        if (data.status === 'loading' || data.status === 'compiling') {
+        if (data.status === 'loading' || data.status === 'preparing' || data.status === 'compiling') {
           $('cppRunOutput').textContent =
             'Clang / LLVM Compiler লোড হচ্ছে অথবা Code Compile হচ্ছে...';
         }
@@ -2163,8 +2237,8 @@ function cppStartWorker(requestId) {
             cppStopCompilerWorker();
             cppSetRunButtons(false);
             cppRunPageStatus('Timeout · Worker stopped');
-            $('cppRunErrors').textContent =
-              'Program নির্ধারিত সময়ের মধ্যে শেষ হয়নি। নিরাপত্তার জন্য Worker বন্ধ করা হয়েছে।';
+            craftSetBuildProgress('cpp', 100, 'timeout', 'Program নির্ধারিত সময়ে শেষ হয়নি');
+            craftRenderDiagnostics('cpp', [], 'Program নির্ধারিত সময়ের মধ্যে শেষ হয়নি। নিরাপত্তার জন্য Worker বন্ধ করা হয়েছে।');
             $('cppRunMeta').textContent = 'Exit Code: unavailable · Duration: timeout';
           }, 10000);
         }
@@ -2180,8 +2254,8 @@ function cppStartWorker(requestId) {
         $('cppRunOutput').textContent =
           data.output || '(No output)';
 
-        $('cppRunErrors').textContent =
-          data.errors || 'কোনো Compiler / Runtime Error পাওয়া যায়নি।';
+        craftSetBuildProgress('cpp', data.progress ?? 100, data.status || 'complete', data.success ? 'Build ও Run সম্পন্ন' : 'Build সম্পন্ন হয়নি');
+        craftRenderDiagnostics('cpp', data.diagnostics || [], data.errors || '');
 
         $('cppOutputLabel').textContent =
           data.output ? 'stdout' : 'stdout · empty';
@@ -2208,8 +2282,8 @@ function cppStartWorker(requestId) {
       cppStopCompilerWorker();
       cppSetRunButtons(false);
       cppRunPageStatus('Worker error');
-      $('cppRunErrors').textContent =
-        error.message || 'Compiler Worker চালু বা চলতে সমস্যা হয়েছে।';
+      craftRenderDiagnostics('cpp', [], error.message || 'Compiler Worker চালু বা চলতে সমস্যা হয়েছে।');
+      craftSetBuildProgress('cpp', 100, 'failed', 'Worker error');
     };
 
     return true;
@@ -2236,14 +2310,16 @@ function cppRunProgram() {
 
   cppSetRunButtons(true);
   cppClearRunPanels();
+  craftResetBuildUI('cpp');
+  craftRenderDiagnostics('cpp', [], '');
   cppRunPageStatus('Starting compiler...');
 
   cppCompileTimer = setTimeout(() => {
     cppStopCompilerWorker();
     cppSetRunButtons(false);
     cppRunPageStatus('Compiler timeout');
-    $('cppRunErrors').textContent =
-      'Compiler ১৮০ সেকেন্ডের মধ্যে উত্তর দেয়নি। Worker বন্ধ করা হয়েছে।';
+    craftSetBuildProgress('cpp', 100, 'timeout', 'Compiler timeout');
+    craftRenderDiagnostics('cpp', [], 'Compiler ১৮০ সেকেন্ডের মধ্যে উত্তর দেয়নি। Worker বন্ধ করা হয়েছে।');
   }, 180000);
 
   cppCompilerWorker.postMessage({
@@ -2262,8 +2338,8 @@ function cppStopProgram() {
   cppStopCompilerWorker();
   cppSetRunButtons(false);
   cppRunPageStatus('Stopped by user');
-  $('cppRunErrors').textContent =
-    'প্রোগ্রামটি ব্যবহারকারীর Stop নির্দেশে বন্ধ করা হয়েছে।';
+  craftSetBuildProgress('cpp', 100, 'cancelled', 'ব্যবহারকারী Build বাতিল করেছেন');
+  craftRenderDiagnostics('cpp', [], 'প্রোগ্রামটি ব্যবহারকারীর Cancel নির্দেশে বন্ধ করা হয়েছে।');
   $('cppRunMeta').textContent = 'Exit Code: unavailable · Duration: stopped';
 }
 
@@ -2517,12 +2593,14 @@ function cStartWorker(requestId) {
       if (data.type === 'READY') return;
       if (data.type === 'STATUS') {
         cRunPageStatus(data.message || data.status);
+        craftSetBuildProgress('c', data.progress, data.stage || data.status, data.message || data.status);
         if (data.status === 'running') {
           if (cCompileTimer !== null) clearTimeout(cCompileTimer);
           cCompileTimer = setTimeout(() => {
             cStopCompilerWorker(); cSetRunButtons(false);
             cRunPageStatus('Timeout · Worker stopped');
-            $('cRunErrors').textContent = 'Program ১০ সেকেন্ডের মধ্যে শেষ হয়নি। Worker বন্ধ করা হয়েছে।';
+            craftSetBuildProgress('c', 100, 'timeout', 'Program নির্ধারিত সময়ে শেষ হয়নি');
+            craftRenderDiagnostics('c', [], 'Program ১০ সেকেন্ডের মধ্যে শেষ হয়নি। Worker বন্ধ করা হয়েছে।');
             $('cRunMeta').textContent = 'Exit Code: unavailable · Duration: timeout';
           }, 10000);
         }
@@ -2531,7 +2609,8 @@ function cStartWorker(requestId) {
       if (data.type === 'RESULT') {
         if (cCompileTimer !== null) { clearTimeout(cCompileTimer); cCompileTimer = null; }
         $('cRunOutput').textContent = data.output || '(No output)';
-        $('cRunErrors').textContent = data.errors || 'কোনো Compiler / Runtime Error পাওয়া যায়নি।';
+        craftSetBuildProgress('c', data.progress ?? 100, data.status || 'complete', data.success ? 'Build ও Run সম্পন্ন' : 'Build সম্পন্ন হয়নি');
+        craftRenderDiagnostics('c', data.diagnostics || [], data.errors || '');
         $('cOutputLabel').textContent = data.output ? 'stdout' : 'stdout · empty';
         $('cErrorLabel').textContent = data.errors ? 'stderr / diagnostics' : 'stderr · empty';
         $('cRunMeta').textContent = 'Exit Code: ' + (typeof data.exitCode === 'number' ? data.exitCode : '—') +
@@ -2542,7 +2621,8 @@ function cStartWorker(requestId) {
     };
     cCompilerWorker.onerror = error => {
       cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Worker error');
-      $('cRunErrors').textContent = error.message || 'C Compiler Worker চালু করতে সমস্যা হয়েছে।';
+      craftRenderDiagnostics('c', [], error.message || 'C Compiler Worker চালু করতে সমস্যা হয়েছে।');
+      craftSetBuildProgress('c', 100, 'failed', 'Worker error');
     };
     return true;
   } catch (error) {
@@ -2555,7 +2635,7 @@ function cRunProgram() {
   if (!cRunSourceSnapshot) { cRunPageStatus('No source code'); return; }
   const requestId = ++cCompileRequestId;
   if (!cStartWorker(requestId)) return;
-  cSetRunButtons(true); cClearRunPanels(); cRunPageStatus('Starting C compiler...');
+  cSetRunButtons(true); cClearRunPanels(); craftResetBuildUI('c'); craftRenderDiagnostics('c', [], ''); cRunPageStatus('Starting C compiler...');
   cCompileTimer = setTimeout(() => {
     cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Compiler timeout');
     $('cRunErrors').textContent = 'Compiler ১৮০ সেকেন্ডের মধ্যে উত্তর দেয়নি। Worker বন্ধ করা হয়েছে।';
@@ -2570,7 +2650,8 @@ function cRunProgram() {
 function cStopProgram() {
   if (!cCompilerWorker) return;
   cStopCompilerWorker(); cSetRunButtons(false); cRunPageStatus('Stopped by user');
-  $('cRunErrors').textContent = 'প্রোগ্রামটি ব্যবহারকারীর Stop নির্দেশে বন্ধ করা হয়েছে।';
+  craftSetBuildProgress('c', 100, 'cancelled', 'ব্যবহারকারী Build বাতিল করেছেন');
+  craftRenderDiagnostics('c', [], 'প্রোগ্রামটি ব্যবহারকারীর Cancel নির্দেশে বন্ধ করা হয়েছে।');
   $('cRunMeta').textContent = 'Exit Code: unavailable · Duration: stopped';
 }
 $('cNewBtn').addEventListener('click', cCreateProject);

@@ -1,11 +1,13 @@
 /* AETHER MINE CODE STUDIO V3 Service Worker
    Navigation requests are cached by their exact URL so game pages never overwrite index.html. */
-const CACHE_NAME = 'aether-mine-code-studio-v3-v35-cpp-standards';
+const CACHE_NAME = 'aether-mine-code-studio-v3-v36-craft-build-panel';
 const CORE_ASSETS = [
   './',
   './index.html',
   './cpp-compiler.worker.js',
   './c-compiler.worker.js',
+  './craft-build.worker.js',
+  './craft-build-panel.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
