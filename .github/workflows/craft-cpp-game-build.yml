@@ -87,6 +87,12 @@ jobs:
           emmake make -C raylib/src PLATFORM=PLATFORM_WEB RAYLIB_LIBTYPE=STATIC RAYLIB_BUILD_MODE=RELEASE -B
           test -s raylib/src/libraylib.web.a
 
+      - name: Verify Header Linking Diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 graphics/compiler/tests/header_linking_checks.py --language cpp
+
       - name: Compile and Link C++ Game
         shell: bash
         run: |

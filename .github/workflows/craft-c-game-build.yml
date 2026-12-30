@@ -99,6 +99,12 @@ jobs:
             -B
           test -s raylib/src/libraylib.web.a
 
+      - name: Verify Header Linking Diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 graphics/compiler/tests/header_linking_checks.py --language c
+
       - name: Compile CRAFT C Game
         shell: bash
         run: |
