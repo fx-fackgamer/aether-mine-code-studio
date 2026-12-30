@@ -37,6 +37,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Verify Compiler Panel and Build Progress UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 graphics/compiler/tests/build_ui_contract_checks.py
+
       - name: Validate C Game Package
         shell: bash
         run: |
