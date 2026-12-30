@@ -13,7 +13,12 @@ assert "WHERE build_id=? AND user_id=?" in worker
 assert "CRAFT_BUILD_LIMIT_PER_HOUR = 4" in worker
 assert "CRAFT_BUILD_TOTAL_BYTES = 5 * 1024 * 1024" in worker
 assert "CRAFT_BUILD_FETCH_SECRET" in worker and "constantTimeEqual" in worker
-assert "env.CRAFT_BUILDS.put" in worker and "env.CRAFT_BUILDS.get" in worker
+assert "craftStorePackage(env,buildId" in worker and "craftReadPackage(env,buildId)" in worker
+assert "CRAFT_STORAGE_GITHUB_TOKEN" in worker
+assert "CRAFT_STORAGE_OWNER" in worker and "CRAFT_STORAGE_REPO" in worker
+assert "craftDeletePackage(env,buildId)" in worker
+assert "craftStorageBranch(buildId)" in worker and "refs/heads/" in worker
+assert "env.CRAFT_BUILDS" not in worker
 assert "GITHUB_TOKEN" in worker and "Authorization: 'Bearer ' + session" in ui
 assert "actions/workflows/" in worker and "/cancel" in worker
 assert "craft-cloud-build.js" in index
