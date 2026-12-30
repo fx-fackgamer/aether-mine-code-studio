@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,48 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def validate_header_guard(header: Path) -> str:
+    """Require a conventional include guard or #pragma once in project headers."""
+    try:
+        content = header.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        fail(f"Header is not valid UTF-8: {header.name}")
+    if re.search(r"^\s*#\s*pragma\s+once\s*$", content, re.M):
+        return "pragma-once"
+    match = re.search(
+        r"^\s*#\s*ifndef\s+([A-Za-z_][A-Za-z0-9_]*)\s*$"
+        r"[\s\S]*?^\s*#\s*define\s+\1(?:\s|$)",
+        content, re.M
+    )
+    if not match:
+        fail(f"Header guard missing or invalid: {header.name}")
+    return match.group(1)
+
+
+def read_dependencies(depfile: Path, project: Path) -> list[str]:
+    """Read Clang make-style dependency output and keep project-local headers."""
+    if not depfile.is_file():
+        fail(f"Compiler dependency file missing: {depfile.name}")
+    raw = depfile.read_text(encoding="utf-8").replace("\\\n", " ")
+    if ":" not in raw:
+        fail(f"Invalid compiler dependency file: {depfile.name}")
+    try:
+        tokens = shlex.split(raw.split(":", 1)[1])
+    except ValueError as exc:
+        fail(f"Could not parse compiler dependencies: {exc}")
+    found = set()
+    for token in tokens:
+        candidate = Path(token)
+        candidate = (project / candidate).resolve() if not candidate.is_absolute() else candidate.resolve()
+        try:
+            relative = candidate.relative_to(project)
+        except ValueError:
+            continue
+        if candidate.is_file() and candidate.suffix.lower() in {".h", ".hh", ".hpp", ".hxx"}:
+            found.add(relative.as_posix())
+    return sorted(found)
 
 
 def find_raylib_library(raylib: Path) -> Path | None:
@@ -151,9 +194,11 @@ def main():
     })
     if len(source_paths) + len(header_paths) > MAX_FILES:
         fail(f"Sources and headers exceed the {MAX_FILES}-file limit")
+    header_guard_records = {}
     for header in header_paths:
         if header.stat().st_size > MAX_FILE_BYTES:
             fail(f"Header too large: {header.name}")
+        header_guard_records[header.relative_to(project).as_posix()] = validate_header_guard(header)
 
     assets_dir = cfg.get("assetsDir", "assets")
     assets_path = safe_project_path(project, assets_dir) if assets_dir else None
@@ -211,6 +256,7 @@ def main():
     print(f"[AETHER GRAPHICS] Project source count: {len(source_paths)}; total compile units: {len(compile_units)}", flush=True)
     for index, (source, unit_compiler) in enumerate(compile_units):
         obj = object_dir / f"unit-{index}.o"
+        depfile = object_dir / f"unit-{index}.d"
         print(
             f"[AETHER GRAPHICS] Compiling {index + 1}/{len(compile_units)}: "
             f"{source.relative_to(project) if source.is_relative_to(project) else source.name}",
@@ -227,7 +273,7 @@ def main():
             command += ["-I", include_dir]
         for define in defines:
             command += ["-D", define]
-        command += ["-c", source, "-o", obj]
+        command += ["-MMD", "-MF", depfile, "-c", source, "-o", obj]
         run(command, cwd=project)
         if not obj.is_file() or obj.stat().st_size == 0:
             fail(f"Compiler did not produce a valid object file for: {source.name}")
@@ -239,6 +285,7 @@ def main():
             "object": obj.relative_to(out).as_posix(),
             "sourceSizeBytes": source.stat().st_size,
             "sourceSha256": sha256(source),
+            "headerDependencies": read_dependencies(depfile, project),
         })
 
     link = [
@@ -307,6 +354,24 @@ def main():
             "-sALLOW_MEMORY_GROWTH=1", "-sMODULARIZE=1",
         ],
         "sourceFiles": source_entries,
+        "headers": [
+            {
+                "path": relative,
+                "includeGuard": guard,
+                "sizeBytes": (project / relative).stat().st_size,
+                "sha256": sha256(project / relative),
+            }
+            for relative, guard in sorted(header_guard_records.items())
+        ],
+        "headerLinking": {
+            "dependencyTracking": "clang-mmd",
+            "projectHeaderCount": len(header_guard_records),
+            "resolvedProjectDependencies": sorted({
+                dependency
+                for unit in compiled_units
+                for dependency in unit["headerDependencies"]
+            }),
+        },
         "compiledUnits": compiled_units,
         "compileSummary": {
             "projectSourceCount": len(source_paths),
