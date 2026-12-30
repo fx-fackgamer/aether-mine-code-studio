@@ -19,3 +19,8 @@ ALLOWED_ORIGIN = "https://fx-fackgamer.github.io"
 #
 # [ai]
 # binding = "AI"
+
+# Create this private R2 bucket before deploying the Worker.
+[[r2_buckets]]
+binding = "CRAFT_BUILDS"
+bucket_name = "aether-mine-craft-builds"
