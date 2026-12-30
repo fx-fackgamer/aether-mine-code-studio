@@ -54,7 +54,15 @@ jobs:
               raise SystemExit("Build Config Graphics Backend must be raylib.")
           if cfg.get("packageFormat") != "AETHER-MINE-CRAFT-GAME-BUILD":
               raise SystemExit("Unrecognized CRAFT Game Build package.")
-          print("C Game package metadata verified.")
+          sources = cfg.get("sources")
+          if not isinstance(sources, list) or not sources:
+              raise SystemExit("C Game package must declare a non-empty sources array.")
+          missing = [s for s in sources if not (p.parent / s).is_file()]
+          if missing:
+              raise SystemExit("Missing C source file(s): " + ", ".join(missing))
+          print(f"C Game package metadata verified: {len(sources)} source file(s).")
+          for source in sources:
+              print(f"  - {source}")
           PY
 
       - name: Setup Emscripten
