@@ -59,6 +59,27 @@ def main() -> None:
                f"- Warnings: **{payload.get('warningCount', 0)}**"]
     if payload.get("message"):
         summary.append(f"- Details: {payload['message']}")
+    progress_file = build_dir / "build-progress.json"
+    if progress_file.is_file():
+        try:
+            progress_payload = json.loads(progress_file.read_text(encoding="utf-8"))
+            events = progress_payload.get("events", []) if isinstance(progress_payload, dict) else []
+        except (OSError, json.JSONDecodeError):
+            events = []
+        if events:
+            last = events[-1]
+            summary.append(
+                f"- Last build stage: **{last.get('stage', 'unknown')} "
+                f"({last.get('percent', 0)}%)** — {last.get('message', '')}"
+            )
+            summary.append("")
+            summary.append("| Stage | Progress | Status |")
+            summary.append("|---|---:|---|")
+            for event in events:
+                summary.append(
+                    f"| {event.get('stage', 'unknown')} | {event.get('percent', 0)}% | "
+                    f"{event.get('status', 'running')} |"
+                )
     summary.append("")
     if entries:
         summary += ["| Severity | File | Line:Column | Message |", "|---|---|---:|---|"]
