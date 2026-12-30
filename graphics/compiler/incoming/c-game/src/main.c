@@ -1,4 +1,5 @@
 #include "aether_mine.h"
+#include "game_scene.h"
 
 int main(void) {
     const AMWindowConfig config = {960, 540, "AETHER MINE C Graphics", 60, 0};
@@ -45,6 +46,7 @@ int main(void) {
             if(amLoadSound("assets/short-tone.wav",&sound)==AM_SUCCESS)amPlaySound(sound);
         }
         amBeginDrawing(); amClearBackground((AMColor){7,24,43,255});
+        DrawGameScene();
         amDrawText("AETHER MINE GRAPHICS ENGINE",250,24,24,(AMColor){245,248,255,255});
         amDrawText("C11 | Lighting + Materials + Transform + Animation + Multi-Object",210,58,17,(AMColor){90,190,255,255});
         if(texture!=AM_INVALID_HANDLE)amDrawTexture(texture,(AMVector2){24,100},(AMColor){255,255,255,255});
