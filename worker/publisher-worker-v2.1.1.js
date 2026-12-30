@@ -1,9 +1,9 @@
 /**
  * AETHER MINE — PWA Game Publisher Worker
  * Routes: /health, /publish, /apk/*, /aab/*, /craft/build*, /auth/*, /profile, /permissions, /admin/stats
- * Secrets: GITHUB_TOKEN, CRAFT_BUILD_FETCH_SECRET, RESEND_API_KEY, FIREBASE_TOKEN_ENCRYPTION_KEY
- * Variables: FIREBASE_API_KEY
- * Bindings: D1 database as DB, private R2 bucket as CRAFT_BUILDS
+ * Secrets: GITHUB_TOKEN, CRAFT_STORAGE_GITHUB_TOKEN, CRAFT_BUILD_FETCH_SECRET, RESEND_API_KEY, FIREBASE_TOKEN_ENCRYPTION_KEY
+ * Variables: FIREBASE_API_KEY, CRAFT_STORAGE_OWNER, CRAFT_STORAGE_REPO, CRAFT_STORAGE_BRANCH
+ * Bindings: D1 database as DB; CRAFT packages use a separate private GitHub repository
  */
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_FILE_BYTES = 7 * 1024 * 1024;
@@ -978,7 +978,85 @@ const CRAFT_BUILD_FILE_LIMIT = 128;
 const CRAFT_BUILD_TOTAL_BYTES = 5 * 1024 * 1024;
 function validCraftBuildId(value) { return typeof value === 'string' && /^cb_[a-z0-9]{8,20}$/.test(value); }
 function craftBuildConfigReady(env) {
-  return !!(env.DB && env.CRAFT_BUILDS && env.CRAFT_BUILD_FETCH_SECRET && String(env.CRAFT_BUILD_FETCH_SECRET).length >= 32 && env.GITHUB_TOKEN && env.GITHUB_OWNER && env.GITHUB_REPO && env.GITHUB_BRANCH);
+  return !!(env.DB && env.CRAFT_BUILD_FETCH_SECRET && String(env.CRAFT_BUILD_FETCH_SECRET).length >= 32 &&
+    env.GITHUB_TOKEN && env.GITHUB_OWNER && env.GITHUB_REPO && env.GITHUB_BRANCH &&
+    env.CRAFT_STORAGE_GITHUB_TOKEN && env.CRAFT_STORAGE_OWNER && env.CRAFT_STORAGE_REPO && env.CRAFT_STORAGE_BRANCH);
+}
+function craftStorageBranch(buildId) {
+  return `craft-build-${buildId}`;
+}
+function craftStorageApiBase(env) {
+  return `/repos/${encodeURIComponent(env.CRAFT_STORAGE_OWNER)}/${encodeURIComponent(env.CRAFT_STORAGE_REPO)}`;
+}
+function craftStorageRepoPath(env, buildId) {
+  const path = `craft-builds/${buildId}.json`;
+  return `${craftStorageApiBase(env)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
+async function craftStorageRequest(env, path, options = {}, raw = false) {
+  const response = await fetch(`https://api.github.com${path}`, {
+    ...options,
+    headers: {
+      "Accept": raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      "Authorization": `Bearer ${env.CRAFT_STORAGE_GITHUB_TOKEN}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "AETHER-MINE-CRAFT-Private-Storage",
+      ...(options.headers || {})
+    }
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    let message = text.slice(0, 240);
+    try { message = JSON.parse(text).message || message; } catch (_) {}
+    throw new Error(`Private storage GitHub API ${response.status}: ${message}`);
+  }
+  if (raw) return text;
+  try { return text ? JSON.parse(text) : {}; }
+  catch (_) { throw new Error("Private storage returned an invalid GitHub API response."); }
+}
+function craftBytesToBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+  }
+  return btoa(binary);
+}
+async function craftStorePackage(env, buildId, payload) {
+  const branch = craftStorageBranch(buildId);
+  const base = craftStorageApiBase(env);
+  const mainRef = await craftStorageRequest(env, `${base}/git/ref/heads/${encodeURIComponent(env.CRAFT_STORAGE_BRANCH)}`);
+  await craftStorageRequest(env, `${base}/git/refs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainRef.object.sha })
+  });
+  try {
+    const content = craftBytesToBase64(new TextEncoder().encode(JSON.stringify(payload)));
+    await craftStorageRequest(env, craftStorageRepoPath(env, buildId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: `AETHER MINE CRAFT temporary build package ${buildId}`,
+        content,
+        branch
+      })
+    });
+  } catch (error) {
+    try { await craftStorageRequest(env, `${base}/git/refs/heads/${encodeURIComponent(branch)}`, { method: "DELETE" }); } catch (_) {}
+    throw error;
+  }
+}
+async function craftReadPackage(env, buildId) {
+  const branch = encodeURIComponent(craftStorageBranch(buildId));
+  return craftStorageRequest(env, `${craftStorageRepoPath(env, buildId)}?ref=${branch}`, {}, true);
+}
+async function craftDeletePackage(env, buildId) {
+  const branch = encodeURIComponent(craftStorageBranch(buildId));
+  const path = `${craftStorageApiBase(env)}/git/refs/heads/${branch}`;
+  try {
+    await craftStorageRequest(env, path, { method: "DELETE" });
+  } catch (error) {
+    if (!/404|Not Found/i.test(String(error && error.message || error))) throw error;
+  }
 }
 function craftSafeFilePath(value) {
   if (typeof value !== 'string' || !value || value.length > 180 || value.startsWith('/') || value.includes('\\')) return false;
@@ -996,13 +1074,13 @@ function craftFileKind(path, language) {
 }
 async function craftBuildStart(request, env, headers) {
   if (!checkBuildOrigin(request, env)) return json({ok:false,error:'Origin not allowed.'},403,headers);
-  if (!craftBuildConfigReady(env)) return json({ok:false,error:'CRAFT Cloud Build configuration incomplete. Configure D1, private R2 binding CRAFT_BUILDS and CRAFT_BUILD_FETCH_SECRET.'},503,headers);
+  if (!craftBuildConfigReady(env)) return json({ok:false,error:'CRAFT Cloud Build configuration incomplete. Configure D1, private GitHub storage credentials and CRAFT_BUILD_FETCH_SECRET.'},503,headers);
   const user = await currentUser(request, env);
   if (!user || !user.email_verified) return json({ok:false,error:'Verified AETHER MINE Account login required.'},401,headers);
   const declared = Number(request.headers.get('Content-Length') || 0);
-  if (declared > CRAFT_BUILD_BODY_LIMIT) return json({ok:false,error:'Project upload exceeds 7 MB request limit.'},413,headers);
+  if (declared > CRAFT_BUILD_BODY_LIMIT) return json({ok:false,error:'Project upload exceeds 8 MB request limit.'},413,headers);
   const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > CRAFT_BUILD_BODY_LIMIT) return json({ok:false,error:'Project upload exceeds 7 MB request limit.'},413,headers);
+  if (new TextEncoder().encode(raw).byteLength > CRAFT_BUILD_BODY_LIMIT) return json({ok:false,error:'Project upload exceeds 8 MB request limit.'},413,headers);
   let body; try { body=JSON.parse(raw); } catch { return json({ok:false,error:'Invalid JSON request.'},400,headers); }
   const lang=body?.language, standard=body?.standard, optimization=body?.optimization || 'O2';
   const standards=lang==='c'?['c11','c17']:lang==='cpp'?['c++17','c++20','c++23']:[];
@@ -1042,7 +1120,7 @@ async function craftBuildStart(request, env, headers) {
   const defines=Array.isArray(body.defines)?body.defines:[];
   if(defines.length>64 || defines.some(x=>typeof x!=='string'||!/^[A-Za-z_][A-Za-z0-9_]*(=[A-Za-z0-9_.+-]+)?$/.test(x)))
     return json({ok:false,error:'Invalid preprocessor define.'},400,headers);
-  const buildId=body.buildId, objectKey=`craft-builds/${buildId}.json`;
+  const buildId=body.buildId;
   const since=new Date(Date.now()-3600000).toISOString(), now=nowIso();
   const inserted=await env.DB.prepare(`
     INSERT OR IGNORE INTO craft_builds (build_id,user_id,language,project_name,status,created_at,updated_at)
@@ -1061,8 +1139,8 @@ async function craftBuildStart(request, env, headers) {
     graphicsBackend:'raylib',packageFormat:'AETHER-MINE-CRAFT-GAME-BUILD',packageVersion:1
   };
   try {
-    // Private R2 object: user source/assets are never committed to the public GitHub repository.
-    await env.CRAFT_BUILDS.put(objectKey,JSON.stringify({buildId,manifest,files}),{httpMetadata:{contentType:'application/json; charset=utf-8'}});
+    // Store user source/assets only in the separately configured private GitHub repository.
+    await craftStorePackage(env,buildId,{buildId,manifest,files});
     const owner=encodeURIComponent(env.GITHUB_OWNER),repo=encodeURIComponent(env.GITHUB_REPO);
     const workflow=lang==='c'?'craft-c-game-build.yml':'craft-cpp-game-build.yml';
     await githubRequest(env,`/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`,{
@@ -1072,24 +1150,29 @@ async function craftBuildStart(request, env, headers) {
     await env.DB.prepare("UPDATE craft_builds SET status='queued',updated_at=? WHERE build_id=? AND user_id=?").bind(nowIso(),buildId,user.id).run();
     return json({ok:true,buildId,status:'queued',language:lang,message:'Private project package stored and GitHub Actions Build queued.'},202,headers);
   } catch(error) {
-    try { await env.CRAFT_BUILDS.delete(objectKey); } catch(_) {}
+    try { await craftDeletePackage(env,buildId); } catch(_) {}
     await env.DB.prepare("UPDATE craft_builds SET status='failed',failure_reason=?,updated_at=?,completed_at=? WHERE build_id=? AND user_id=?")
       .bind(String(error?.message||'GitHub dispatch failed').slice(0,300),nowIso(),nowIso(),buildId,user.id).run();
-    return json({ok:false,error:'Private package storage or GitHub Actions dispatch failed. Check R2 binding and Worker GitHub token permissions.'},502,headers);
+    return json({ok:false,error:'Private package storage or GitHub Actions dispatch failed. Check the storage token, private repository access and Actions token permissions.'},502,headers);
   }
 }
 async function craftBuildPackage(request,env,headers,url) {
-  if(!env.CRAFT_BUILDS || !env.DB || !env.CRAFT_BUILD_FETCH_SECRET || String(env.CRAFT_BUILD_FETCH_SECRET).length<32)
-    return json({ok:false,error:'Private CRAFT package service is not configured.'},503,headers);
+  if(!env.DB || !env.CRAFT_STORAGE_GITHUB_TOKEN || !env.CRAFT_STORAGE_OWNER || !env.CRAFT_STORAGE_REPO || !env.CRAFT_STORAGE_BRANCH ||
+     !env.CRAFT_BUILD_FETCH_SECRET || String(env.CRAFT_BUILD_FETCH_SECRET).length<32)
+    return json({ok:false,error:'Private GitHub CRAFT package service is not configured.'},503,headers);
   const authorization=request.headers.get('Authorization')||'';
   const supplied=authorization.startsWith('Bearer ')?authorization.slice(7):'';
   if(!constantTimeEqual(supplied,String(env.CRAFT_BUILD_FETCH_SECRET))) return json({ok:false,error:'Unauthorized build runner.'},401,headers);
   const buildId=url.searchParams.get('buildId'); if(!validCraftBuildId(buildId)) return json({ok:false,error:'Invalid Build ID.'},400,headers);
   const record=await env.DB.prepare('SELECT status FROM craft_builds WHERE build_id=?').bind(buildId).first();
   if(!record || !['preparing','queued','building','cancel_requested'].includes(record.status)) return json({ok:false,error:'Build package is unavailable.'},404,headers);
-  const object=await env.CRAFT_BUILDS.get(`craft-builds/${buildId}.json`);
-  if(!object) return json({ok:false,error:'Private project package expired or missing.'},404,headers);
-  return new Response(object.body,{status:200,headers:{...headers,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  try {
+    const raw=await craftReadPackage(env,buildId);
+    return new Response(raw,{status:200,headers:{...headers,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  } catch(error) {
+    if(/404|Not Found/i.test(String(error && error.message || error))) return json({ok:false,error:'Private project package is missing.'},404,headers);
+    throw error;
+  }
 }
 async function findCraftWorkflowRun(env,record) {
   const owner=encodeURIComponent(env.GITHUB_OWNER),repo=encodeURIComponent(env.GITHUB_REPO);
@@ -1126,7 +1209,7 @@ async function craftBuildStatus(request,env,headers,url) {
   if(record.status==='cancel_requested' && status!=='cancelled' && run.status!=='completed') status='cancel_requested';
   await env.DB.prepare(`UPDATE craft_builds SET status=?,github_run_id=?,run_url=?,conclusion=?,failure_reason=?,updated_at=?,completed_at=CASE WHEN ? IN ('ready','failed','cancelled') THEN ? ELSE completed_at END WHERE build_id=? AND user_id=?`)
     .bind(status,String(runId),runUrl,run.conclusion||null,failed?failed.name:null,nowIso(),status,nowIso(),buildId,user.id).run();
-  if(['ready','failed','cancelled'].includes(status)) { try { await env.CRAFT_BUILDS.delete(`craft-builds/${buildId}.json`); } catch(_) {} }
+  if(['ready','failed','cancelled'].includes(status)) { try { await craftDeletePackage(env,buildId); } catch(_) {} }
   return json({ok:true,buildId,status,progress,stage:current?.name||(status==='ready'?'complete':status),message:failed?`Failed at: ${failed.name}`:current?.name||(status==='ready'?'Game WASM Build সফল হয়েছে।':status==='failed'?'Build ব্যর্থ হয়েছে।':status==='cancelled'?'Build বাতিল হয়েছে।':'GitHub Actions চলছে।'),failedStep:failed?.name||null,steps,runUrl,conclusion:run.conclusion||null},200,headers);
 }
 async function craftBuildCancel(request,env,headers) {
@@ -1412,7 +1495,7 @@ export default {
       if((request.headers.get('Origin')||'')!==(env.ALLOWED_ORIGIN||'')) return new Response(null,{status:403,headers});
       return new Response(null,{status:204,headers});
     }
-    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.7.0',database:!!env.DB},200,headers);
+    if(url.pathname==='/health' && request.method==='GET') return json({ok:true,service:'AETHER MINE PWA Publisher + Accounts API',version:'2.8.0',database:!!env.DB},200,headers);
     try {
       if(url.pathname==='/ai/chat' && request.method==='POST') return await aetherAiChat(request,env,headers);
       // Publishing requires a verified account session and the D1 database.
