@@ -1,0 +1,36 @@
+AETHER MINE CRAFT — PHASE B — STEP 2.3
+MULTIPLE SOURCE COMPILATION
+
+C project:
+- src/main.c
+- src/game_scene.c
+- src/player.c
+- src/world.c
+- include/game_scene.h, include/player.h, include/world.h
+
+C++ project:
+- src/main.cpp
+- src/game_scene.cpp
+- src/player.cpp
+- src/world.cpp
+- include/game_scene.hpp, include/player.hpp, include/world.hpp
+
+The main source in each project references functions implemented in player and world files. This forces the linker to resolve symbols from the additional translation units, rather than merely compiling unused files.
+
+Compiler changes:
+- validates optional mainSource belongs to sources
+- rejects duplicate include directories
+- checks each generated object file exists and is non-empty
+- records sourceFiles, compiledUnits, compiler, standard, object paths and SHA-256 in build-manifest.json
+- prints total compile-unit count
+
+Workflow changes:
+- validates all configured source paths before compiler setup
+- prints the source file list
+
+Expected project translation units: 4 C sources and 4 C++ sources (plus the shared C engine backend in each build).
+
+Installation:
+Copy changed files to their matching repository paths. Workflow files are stored as github/workflows/ in this ZIP per the requested archive naming convention; in the GitHub repository they belong under .github/workflows/.
+
+Static ZIP/path/JSON checks were performed. A real Emscripten build/link still requires GitHub Actions execution.
