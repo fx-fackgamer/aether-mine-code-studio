@@ -10,14 +10,81 @@ import os
 import re
 import shutil
 import shlex
+import signal
 import subprocess
 import sys
 from pathlib import Path
+from queue import Empty, Queue
+from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_FILES = 128
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 64 * 1024 * 1024
+MAX_ASSET_FILES = 512
+ACTIVE_PROCESS = None
+ACTIVE_OUTPUT = None
+CANCEL_REQUESTED = False
+DIAGNOSTICS = []
+
+
+class BuildCancelled(Exception):
+    pass
+
+
+def progress(stage: str, percent: int, message: str, status: str = "running") -> None:
+    event = {
+        "event": "build_progress", "stage": stage,
+        "percent": max(0, min(100, int(percent))),
+        "message": message, "status": status,
+    }
+    print("@@AETHER_PROGRESS@@" + json.dumps(event, ensure_ascii=False), flush=True)
+
+
+def record_diagnostic(line: str) -> None:
+    match = re.match(r"^(.*?):(\d+):(\d+):\s*(fatal error|error|warning|note):\s*(.*)$", line.strip())
+    if match:
+        file_name, line_no, column, severity, message = match.groups()
+    else:
+        linker = re.match(r"^(?:wasm-ld|ld\.lld|clang):\s*(error|warning):\s*(.*)$", line.strip())
+        if not linker:
+            return
+        severity, message = linker.groups()
+        file_name, line_no, column = "", "0", "0"
+    DIAGNOSTICS.append({
+        "severity": "error" if severity in {"fatal error", "error"} else severity,
+        "file": file_name, "line": int(line_no), "column": int(column),
+        "message": message,
+    })
+
+
+def write_diagnostics(status: str, message: str = "") -> None:
+    if ACTIVE_OUTPUT is None:
+        return
+    ACTIVE_OUTPUT.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schemaVersion": 1, "status": status, "message": message,
+        "errorCount": sum(d["severity"] == "error" for d in DIAGNOSTICS),
+        "warningCount": sum(d["severity"] == "warning" for d in DIAGNOSTICS),
+        "diagnostics": DIAGNOSTICS,
+    }
+    (ACTIVE_OUTPUT / "diagnostics.json").write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def handle_cancel(signum, frame) -> None:
+    global CANCEL_REQUESTED
+    CANCEL_REQUESTED = True
+    print("[AETHER GRAPHICS] Cancellation requested; stopping active compiler...", flush=True)
+    if ACTIVE_PROCESS is not None and ACTIVE_PROCESS.poll() is None:
+        try:
+            if os.name == "posix":
+                os.killpg(ACTIVE_PROCESS.pid, signal.SIGTERM)
+            else:
+                ACTIVE_PROCESS.terminate()
+        except ProcessLookupError:
+            pass
 
 
 def fail(message: str) -> None:
@@ -26,8 +93,50 @@ def fail(message: str) -> None:
 
 
 def run(cmd, cwd=None):
-    print("+", " ".join(map(str, cmd)), flush=True)
-    subprocess.run(list(map(str, cmd)), cwd=cwd, check=True)
+    global ACTIVE_PROCESS
+    if CANCEL_REQUESTED:
+        raise BuildCancelled("Build cancelled before command start")
+    printable = " ".join(map(str, cmd))
+    print("+", printable, flush=True)
+    ACTIVE_PROCESS = subprocess.Popen(
+        list(map(str, cmd)), cwd=cwd, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+        bufsize=1, start_new_session=(os.name == "posix"),
+    )
+    assert ACTIVE_PROCESS.stdout is not None
+    output_queue = Queue()
+
+    def collect_output():
+        try:
+            for output_line in ACTIVE_PROCESS.stdout:
+                output_queue.put(output_line)
+        finally:
+            output_queue.put(None)
+
+    reader = Thread(target=collect_output, daemon=True)
+    reader.start()
+    stream_finished = False
+    try:
+        while not stream_finished:
+            if CANCEL_REQUESTED and ACTIVE_PROCESS.poll() is None:
+                handle_cancel(signal.SIGTERM, None)
+            try:
+                output_line = output_queue.get(timeout=0.1)
+            except Empty:
+                continue
+            if output_line is None:
+                stream_finished = True
+            else:
+                print(output_line, end="", flush=True)
+                record_diagnostic(output_line)
+        code = ACTIVE_PROCESS.wait()
+        reader.join(timeout=1)
+    finally:
+        ACTIVE_PROCESS = None
+    if CANCEL_REQUESTED:
+        raise BuildCancelled("Build cancelled by workflow signal")
+    if code:
+        raise subprocess.CalledProcessError(code, list(map(str, cmd)))
 
 
 def safe_project_path(project: Path, value: str, must_exist=True) -> Path:
@@ -201,6 +310,17 @@ def main():
         header_guard_records[header.relative_to(project).as_posix()] = validate_header_guard(header)
 
     assets_dir = cfg.get("assetsDir", "assets")
+    preload_cfg = cfg.get("assetPreload", {"enabled": True, "mountPoint": "/assets"})
+    if not isinstance(preload_cfg, dict):
+        fail("assetPreload must be an object with enabled and mountPoint fields")
+    preload_enabled = preload_cfg.get("enabled", True)
+    mount_point = preload_cfg.get("mountPoint", "/assets")
+    if not isinstance(preload_enabled, bool):
+        fail("assetPreload.enabled must be a boolean")
+    if (not isinstance(mount_point, str) or not mount_point.startswith("/")
+            or "\\" in mount_point or ".." in Path(mount_point).parts
+            or mount_point != "/assets"):
+        fail("assetPreload.mountPoint must be the supported virtual path '/assets'")
     assets_path = safe_project_path(project, assets_dir) if assets_dir else None
     asset_files = []
     if assets_path:
@@ -214,15 +334,23 @@ def main():
                 if sum(part == ".." for part in Path(relative).parts):
                     fail("Invalid asset path")
                 asset_files.append((item, relative))
+        if len(asset_files) > MAX_ASSET_FILES:
+            fail(f"Assets exceed the {MAX_ASSET_FILES}-file limit")
         if sum(item.stat().st_size for item, _ in asset_files) > MAX_ASSET_BYTES:
             fail("Assets exceed 64 MiB limit")
+    if preload_enabled and asset_files and not assets_path:
+        fail("Asset preloading is enabled but assetsDir is not configured")
 
+    global ACTIVE_OUTPUT
     out = Path(args.out).resolve()
     if out == project or project in out.parents or out in project.parents:
         fail("Output directory must not overwrite the source project or one of its parent directories")
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    ACTIVE_OUTPUT = out
+    write_diagnostics("running", "Build started")
+    progress("validation", 5, "Project configuration validated")
     object_dir = out / "obj"
     object_dir.mkdir()
 
@@ -274,6 +402,8 @@ def main():
         for define in defines:
             command += ["-D", define]
         command += ["-MMD", "-MF", depfile, "-c", source, "-o", obj]
+        progress("compile", 10 + int(65 * index / max(1, len(compile_units))),
+                 f"Compiling {index + 1}/{len(compile_units)}: {source.name}")
         run(command, cwd=project)
         if not obj.is_file() or obj.stat().st_size == 0:
             fail(f"Compiler did not produce a valid object file for: {source.name}")
@@ -305,9 +435,10 @@ def main():
         "-sASSERTIONS=1",
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']",
     ]
-    if asset_files:
-        link += ["--preload-file", f"{assets_path}@/assets"]
+    if preload_enabled and asset_files:
+        link += ["--preload-file", f"{assets_path}@{mount_point}"]
     print("[AETHER GRAPHICS] Linking WebAssembly game...", flush=True)
+    progress("link", 82, "Linking WebAssembly and packaging preloaded assets")
     run(link, cwd=project)
 
     artifacts = []
@@ -378,15 +509,31 @@ def main():
             "totalTranslationUnits": len(compile_units),
             "linkedObjectCount": len(objects),
         },
+        "assetPreload": {
+            "enabled": bool(preload_enabled and asset_files),
+            "strategy": "emscripten-preload-file" if preload_enabled and asset_files else "disabled-or-empty",
+            "virtualMountPoint": mount_point if preload_enabled and asset_files else None,
+            "fileCount": len(asset_records),
+            "totalSizeBytes": sum(item["sizeBytes"] for item in asset_records),
+        },
         "artifacts": artifacts,
         "assets": asset_records,
     }
     (out / "build-manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
+    (out / "asset-manifest.json").write_text(
+        json.dumps({
+            "schemaVersion": 1, "preloaded": bool(preload_enabled and asset_files),
+            "virtualMountPoint": mount_point if preload_enabled and asset_files else None,
+            "files": asset_records,
+        }, indent=2) + "\n", encoding="utf-8"
+    )
     (out / "build.log").write_text(
         "Build completed. See CI log for compiler diagnostics.\n", encoding="utf-8"
     )
+    write_diagnostics("success", "Build completed successfully")
+    progress("complete", 100, "Build completed successfully", "completed")
     print(
         f"[AETHER GRAPHICS] SUCCESS: {len(source_paths)} translation unit(s), "
         f"{len(asset_files)} asset(s)"
@@ -395,4 +542,22 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    signal.signal(signal.SIGTERM, handle_cancel)
+    if hasattr(signal, "SIGINT"):
+        signal.signal(signal.SIGINT, handle_cancel)
+    try:
+        main()
+    except BuildCancelled as exc:
+        write_diagnostics("cancelled", str(exc))
+        progress("cancelled", 0, str(exc), "cancelled")
+        raise SystemExit(130)
+    except subprocess.CalledProcessError as exc:
+        message = f"Compiler command failed with exit code {exc.returncode}"
+        write_diagnostics("failed", message)
+        progress("failed", 0, message, "failed")
+        fail(message)
+    except SystemExit as exc:
+        if exc.code not in (0, None):
+            write_diagnostics("failed", "Build validation or compiler step failed")
+            progress("failed", 0, "Build failed", "failed")
+        raise
