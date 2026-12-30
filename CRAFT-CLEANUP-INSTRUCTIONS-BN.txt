@@ -1,0 +1,16 @@
+AETHER MINE CRAFT — REPOSITORY CLEANUP
+
+সর্বশেষ Repository ZIP-এ এই অতিরিক্ত ফাইলটি পাওয়া গেছে:
+
+graphics/compiler/incoming/c-game/src/game_scene.cpp
+
+এটি C project-এর project.json-এর sources তালিকায় নেই এবং সফল C11 Build-এ compile হয়নি।
+C++ project-এর নিজস্ব সঠিক ফাইল graphics/compiler/incoming/cpp-game/src/game_scene.cpp।
+
+করণীয়:
+1. GitHub Repository-তে graphics/compiler/incoming/c-game/src/ খুলবে।
+2. শুধু game_scene.cpp ফাইলটি Delete করবে।
+3. src/game_scene.c, main.c, player.c ও world.c অক্ষত রাখবে।
+4. Commit করবে।
+
+এটি বর্তমান Build failure নয়; এটি package cleanliness fix।

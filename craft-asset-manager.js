@@ -24,6 +24,7 @@
   if(i>=0)list[i]=p;else list.unshift(p);
   c.write(list);c.set(p);return p;
  }
+ function formatMB(bytes){return (bytes/(1024*1024)).toFixed(bytes%(1024*1024)?1:0)+' MB';}
  function dataUrlToBlob(url){const parts=url.split(','),mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/octet-stream',raw=atob(parts[1]||''),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:mime});}
  function downloadAsset(path,data){const url=URL.createObjectURL(dataUrlToBlob(data)),a=d.createElement('a');a.href=url;a.download=path.split('/').pop();d.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
  function render(){
@@ -54,8 +55,8 @@
   for(const file of Array.from(files)){
    const ext='.'+file.name.split('.').pop().toLowerCase();
    if(!spec.ext.includes(ext))throw new Error(file.name+' এই Category-তে সমর্থিত নয়।');
-   if(file.size>api.LIMITS.assetBytes)throw new Error(file.name+' 24 MB-এর বেশি।');
-   if(assetTotal+file.size>api.LIMITS.assetTotalBytes)throw new Error('Project Asset-এর মোট সীমা 96 MB।');
+   if(file.size>api.LIMITS.assetBytes)throw new Error(file.name+' '+formatMB(api.LIMITS.assetBytes)+'-এর বেশি।');
+   if(assetTotal+file.size>api.LIMITS.assetTotalBytes)throw new Error('Project Asset-এর মোট সীমা '+formatMB(api.LIMITS.assetTotalBytes)+'।');
    const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('ফাইল পড়া যায়নি: '+file.name));r.readAsDataURL(file);});
    const folder='assets/'+(categoryName==='image'?'images':categoryName==='model'?'models':categoryName==='audio'?'audio':'textures')+'/';
    let path=folder+safeName(file.name),n=1,base=path;
@@ -70,7 +71,7 @@
  function close(){$('craft-asset-modal').classList.remove('open');$('craft-asset-modal').setAttribute('aria-hidden','true');}
  function init(){
   const modal=d.createElement('section');modal.id='craft-asset-modal';modal.className='craft-asset-modal';modal.setAttribute('aria-hidden','true');
-  modal.innerHTML=`<div class="craft-asset-backdrop" data-asset-close="1"></div><div class="craft-asset-dialog" role="dialog" aria-modal="true" aria-labelledby="craft-asset-title"><header class="craft-asset-header"><div><strong id="craft-asset-title">CRAFT ASSET MANAGER</strong><small id="craft-asset-count">0 assets</small></div><button type="button" data-asset-close="1">Close</button></header><div class="craft-asset-toolbar"><label>Asset Type<select id="craft-asset-category"><option value="image">Image</option><option value="model">3D Model</option><option value="audio">Audio</option><option value="texture">Texture</option></select></label><button type="button" id="craft-asset-add">＋ Import Assets</button><input id="craft-asset-input" type="file" multiple hidden></div><p class="craft-asset-help">প্রতি Asset সর্বোচ্চ 512 KB; Project-এর সব Asset মিলিয়ে সর্বোচ্চ 3 MB। Import করা Asset Project ZIP Export/Import-এর সঙ্গেও থাকবে।</p><div id="craft-asset-list" class="craft-asset-list"></div></div>`;
+  modal.innerHTML=`<div class="craft-asset-backdrop" data-asset-close="1"></div><div class="craft-asset-dialog" role="dialog" aria-modal="true" aria-labelledby="craft-asset-title"><header class="craft-asset-header"><div><strong id="craft-asset-title">CRAFT ASSET MANAGER</strong><small id="craft-asset-count">0 assets</small></div><button type="button" data-asset-close="1">Close</button></header><div class="craft-asset-toolbar"><label>Asset Type<select id="craft-asset-category"><option value="image">Image</option><option value="model">3D Model</option><option value="audio">Audio</option><option value="texture">Texture</option></select></label><button type="button" id="craft-asset-add">＋ Import Assets</button><input id="craft-asset-input" type="file" multiple hidden></div><p class="craft-asset-help">প্রতি Asset সর্বোচ্চ ${formatMB(api.LIMITS.assetBytes)}; Project-এর সব Asset মিলিয়ে সর্বোচ্চ ${formatMB(api.LIMITS.assetTotalBytes)}। Project IndexedDB-তে সংরক্ষিত হয় এবং Project ZIP Export/Import-এ Asset অন্তর্ভুক্ত থাকে।</p><div id="craft-asset-list" class="craft-asset-list"></div></div>`;
   d.body.appendChild(modal);
   modal.querySelectorAll('[data-asset-close]').forEach(x=>x.addEventListener('click',close));
   $('craft-asset-add').onclick=()=>{$('craft-asset-input').value='';$('craft-asset-input').click();};
