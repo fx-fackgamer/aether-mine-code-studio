@@ -70,3 +70,26 @@ All source files must match the selected language. Header files are reached thro
 - [ ] Fullscreen and runtime error display work.
 
 The code is prepared for CI validation. The workflow and source files pass static checks, but the Emscripten build and browser runtime still require a successful GitHub Actions run and real-browser test. This milestone is not yet production-validated.
+
+## Phase B — CRAFT Game Build Pipeline (Steps 2.5–2.7)
+
+### Step 2.5 — Asset Preloading
+
+C and C++ project configurations explicitly set:
+
+```json
+"assetPreload": {
+  "enabled": true,
+  "mountPoint": "/assets"
+}
+```
+
+The compiler validates the configured asset directory, rejects symlinks, limits the package to 512 files and 64 MiB total, and preloads the project asset directory into Emscripten MEMFS at `/assets`. The existing engine-facing project paths such as `assets/checker.png` continue to resolve from the virtual root. Builds emit `asset-manifest.json`; `build-manifest.json` records preload strategy, mount point, file count, total bytes and per-file hashes.
+
+### Step 2.6 — Compiler Error Panel Data
+
+The build driver streams compiler output and extracts Clang-style error, warning and note records into `diagnostics.json`. The workflow's diagnostics step publishes a readable GitHub Actions job summary and native `::error` / `::warning` annotations. Diagnostic artifacts are uploaded even when compilation fails. This provides the backend data and CI presentation for the future in-editor Compiler Error Panel; it does not claim that the current browser editor already has a live panel.
+
+### Step 2.7 — Build Progress and Cancellation
+
+The build driver emits structured `@@AETHER_PROGRESS@@` JSON events for validation, compilation, linking, completion and cancellation. It handles SIGTERM/SIGINT by terminating the active compiler subprocess and records a cancelled diagnostic status when the runner allows cleanup. GitHub Actions also uses `timeout-minutes: 30` and `concurrency.cancel-in-progress: true`, so a newer run in the same workflow/ref cancels the older run. A manual Actions Cancel workflow run remains the user-facing cancellation control at this stage. An in-editor Cancel button requires a future authenticated build-job API and is not implemented by CI-only workflows.
