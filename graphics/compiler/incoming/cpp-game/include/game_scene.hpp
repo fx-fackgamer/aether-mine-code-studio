@@ -1,4 +1,8 @@
-#ifndef AM_CPP_SMOKE_SCENE_HPP
-#define AM_CPP_SMOKE_SCENE_HPP
+#ifndef AM_CPP_GAME_SCENE_HPP
+#define AM_CPP_GAME_SCENE_HPP
+
+#include "game_config.hpp"
+
 void DrawGameScene();
-#endif
+
+#endif /* AM_CPP_GAME_SCENE_HPP */
