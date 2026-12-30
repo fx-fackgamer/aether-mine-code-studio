@@ -26,6 +26,7 @@ ACTIVE_PROCESS = None
 ACTIVE_OUTPUT = None
 CANCEL_REQUESTED = False
 DIAGNOSTICS = []
+PROGRESS_EVENTS = []
 
 
 class BuildCancelled(Exception):
@@ -38,6 +39,17 @@ def progress(stage: str, percent: int, message: str, status: str = "running") ->
         "percent": max(0, min(100, int(percent))),
         "message": message, "status": status,
     }
+    PROGRESS_EVENTS.append(event)
+    if ACTIVE_OUTPUT is not None:
+        try:
+            ACTIVE_OUTPUT.mkdir(parents=True, exist_ok=True)
+            (ACTIVE_OUTPUT / "build-progress.json").write_text(
+                json.dumps({"schemaVersion": 1, "events": PROGRESS_EVENTS},
+                           indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
     print("@@AETHER_PROGRESS@@" + json.dumps(event, ensure_ascii=False), flush=True)
 
 

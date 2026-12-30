@@ -45,3 +45,21 @@ The CI workflow installs Emscripten SDK 7.0.5, builds raylib 6.2 from its `6.2` 
 ## Status
 
 Compiler orchestration, CI workflow, C/C++ multi-file smoke projects, asset preloading and browser runtime shell are implemented. A successful Emscripten CI run and browser WebGL 2 test are still required before calling the toolchain production-validated.
+
+
+## Compiler diagnostics and build progress
+
+The C and C++ browser studios use `craft-build.worker.js` for console compile/run.
+The Run & Output page displays staged progress (compiler loading, project
+preparation, per-source compilation, linking, WebAssembly validation, and run),
+a percentage bar, structured Clang/linker diagnostics, and a Cancel Build action.
+Cancel terminates the dedicated compiler Web Worker, so a long-running compile or
+program cannot continue in the background.
+
+The Emscripten game build driver emits machine-readable progress lines prefixed
+with `@@AETHER_PROGRESS@@` and persists the event history to
+`build-progress.json`. GitHub Actions workflows use `concurrency.cancel-in-progress`
+and a job timeout; cancelling a workflow sends a termination signal to the build
+driver, which terminates its active compiler subprocess group. Diagnostics are
+stored in `diagnostics.json`; the GitHub Actions step summary includes both the
+structured diagnostic list and the recorded build-stage timeline.
