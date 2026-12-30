@@ -1,0 +1,10 @@
+#ifndef AM_C_GAME_CONFIG_H
+#define AM_C_GAME_CONFIG_H
+
+#include "build_info.h"
+
+#define AM_C_PLAYER_SPEED 6.0f
+#define AM_C_WORLD_OFFSET 4.0f
+#define AM_C_HEADER_LINKING_VERSION AM_CRAFT_HEADER_LINKING_VERSION
+
+#endif /* AM_C_GAME_CONFIG_H */
