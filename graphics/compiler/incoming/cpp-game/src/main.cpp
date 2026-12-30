@@ -51,6 +51,7 @@ int main() {
 
         amBeginDrawing();
         amClearBackground({7, 24, 43, 255});
+        DrawGameScene();
         amDrawText("AETHER MINE C++ GAME", 320, 24, 26, {245, 248, 255, 255});
         amDrawText("C++17 | raylib | WebAssembly | Multiple Source Files",
                    245, 60, 17, {90, 190, 255, 255});
