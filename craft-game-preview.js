@@ -1,53 +1,40 @@
-/* AETHER MINE CRAFT — Phase C / Step 3.1: Game Preview Canvas
- * Creates the preview surface only. WebAssembly loading and game controls
- * are intentionally reserved for the following Phase C steps.
- */
+/* AETHER MINE CRAFT — Phase C / Step 3.1-3.2: Game Preview + WASM surface */
 (function (window, document) {
   'use strict';
 
-  function paintCanvas(canvas, language) {
-    if (!canvas || canvas.dataset.previewInitialized === '1') return;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    var width = canvas.width;
-    var height = canvas.height;
-    var gradient = ctx.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, '#0b2136');
-    gradient.addColorStop(1, '#050d18');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.strokeStyle = 'rgba(75, 133, 165, 0.13)';
-    ctx.lineWidth = 1;
-    for (var x = 0; x <= width; x += 48) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-    }
-    for (var y = 0; y <= height; y += 48) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-    }
-
-    ctx.strokeStyle = 'rgba(88, 176, 205, 0.24)';
-    ctx.setLineDash([7, 8]);
-    ctx.strokeRect(18, 18, width - 36, height - 36);
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = 'rgba(111, 192, 220, 0.72)';
-    ctx.font = '600 15px Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(language + ' STUDIO', 34, 48);
-
-    ctx.fillStyle = 'rgba(157, 190, 213, 0.58)';
-    ctx.font = '12px Arial, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('PREVIEW SURFACE · 16:9', width - 34, 48);
-
+  function prepareCanvas(canvas) {
+    if (!canvas) return;
+    // Do not call getContext("2d") here. Emscripten/raylib must be able to
+    // create a WebGL context on this same canvas during the WASM load.
+    canvas.width = 960;
+    canvas.height = 540;
     canvas.dataset.previewInitialized = '1';
   }
 
   function init() {
-    paintCanvas(document.getElementById('cGamePreviewCanvas'), 'C');
-    paintCanvas(document.getElementById('cppGamePreviewCanvas'), 'C++');
+    prepareCanvas(document.getElementById('cGamePreviewCanvas'));
+    prepareCanvas(document.getElementById('cppGamePreviewCanvas'));
+  }
+
+  function setStatus(language, label, message, state) {
+    var prefix = language === 'cpp' ? 'cpp' : 'c';
+    var status = document.getElementById(prefix + 'GamePreviewState');
+    var detail = document.getElementById(prefix + 'GamePreviewMessage');
+    var overlay = document.getElementById(prefix + 'GamePreviewOverlay');
+    var root = document.getElementById(prefix + 'GamePreview');
+    if (status) status.textContent = label;
+    if (detail) detail.textContent = message || '';
+    if (root) {
+      root.dataset.runtimeState = state || 'idle';
+      root.classList.toggle('is-runtime-error', state === 'error');
+      root.classList.toggle('is-runtime-loading', state === 'loading');
+    }
+    if (overlay) {
+      overlay.hidden = state === 'running';
+      var note = overlay.querySelector('.craft-game-preview-note');
+      if (note && state) note.textContent = state === 'error' ? 'RUNTIME ERROR' :
+        state === 'loading' ? 'LOADING WEBASSEMBLY' : 'WAITING FOR GAME RUNTIME';
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -58,6 +45,7 @@
 
   window.AetherCraftGamePreview = Object.freeze({
     init: init,
-    version: '3.1.0'
+    setStatus: setStatus,
+    version: '3.2.0'
   });
 })(window, document);

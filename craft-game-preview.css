@@ -28,7 +28,7 @@
   position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;min-height:150px;
   border:1px solid #294b69;border-radius:8px;background:#050d18;
 }
-.craft-game-preview-stage canvas{display:block;width:100%;height:100%;object-fit:contain;background:#071321}
+.craft-game-preview-stage canvas{display:block;width:100%;height:100%;object-fit:contain;background-color:#071321;background-image:linear-gradient(rgba(75,133,165,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(75,133,165,.10) 1px,transparent 1px);background-size:48px 48px}
 .craft-game-preview-overlay{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:14px;text-align:center;pointer-events:none;color:#dceeff;
@@ -47,3 +47,13 @@
   .craft-game-preview-stage{min-height:135px}
   .craft-game-preview-foot{font-size:8px}
 }
+
+
+/* Phase C / Step 3.2 — runtime feedback */
+.craft-game-preview[data-runtime-state="loading"] .craft-game-preview-state{
+  border-color:#6b5b2a;background:#30280f;color:#ffe4a0
+}
+.craft-game-preview[data-runtime-state="error"] .craft-game-preview-state{
+  border-color:#793b45;background:#35151c;color:#ffb6bd
+}
+.craft-game-preview .craft-game-preview-overlay[hidden]{display:none}
