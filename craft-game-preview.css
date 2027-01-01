@@ -1,0 +1,49 @@
+/* AETHER MINE CRAFT — Phase C / Step 3.1: Game Preview Canvas */
+.craft-game-preview{
+  margin:14px 10px 18px;
+  padding:12px;
+  border:1px solid #254a69;
+  border-radius:12px;
+  background:linear-gradient(145deg,#0b2035,#0a1728 70%);
+  color:#eaf4ff;
+  box-shadow:0 8px 24px #02091455;
+}
+.craft-game-preview-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:10px;flex-wrap:wrap;
+}
+.craft-game-preview-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.craft-game-preview-icon{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+  border:1px solid #287b91;border-radius:9px;background:#10394b;color:#6ce4ed;font-size:19px;
+}
+.craft-game-preview-heading strong{display:block;font-size:12px;letter-spacing:.7px}
+.craft-game-preview-heading small{display:block;margin-top:3px;color:#8ca9c3;font-size:9px;letter-spacing:.5px}
+.craft-game-preview-state{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #285b50;
+  border-radius:999px;background:#0b2b2a;color:#9de7c9;font-size:10px;white-space:nowrap;
+}
+.craft-game-preview-state i{width:7px;height:7px;border-radius:50%;background:#35c98b;box-shadow:0 0 8px #35c98b}
+.craft-game-preview-stage{
+  position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;min-height:150px;
+  border:1px solid #294b69;border-radius:8px;background:#050d18;
+}
+.craft-game-preview-stage canvas{display:block;width:100%;height:100%;object-fit:contain;background:#071321}
+.craft-game-preview-overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:14px;text-align:center;pointer-events:none;color:#dceeff;
+  background:radial-gradient(ellipse at center,#102b43a8 0%,#06111de8 72%);
+}
+.craft-game-preview-mark{margin-bottom:8px;color:#56c7df;font-size:10px;font-weight:800;letter-spacing:3px}
+.craft-game-preview-overlay strong{font-size:clamp(18px,4vw,30px);letter-spacing:1.8px;text-shadow:0 3px 18px #000}
+.craft-game-preview-overlay p{max-width:440px;margin:9px 0;color:#b5c9dc;font-size:clamp(10px,1.7vw,13px);line-height:1.5}
+.craft-game-preview-note{margin-top:4px;padding:5px 9px;border:1px solid #31536d;border-radius:5px;color:#82a8c7;font-size:9px;letter-spacing:1.2px}
+.craft-game-preview-foot{
+  display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;
+  color:#829bb3;font-size:9px;
+}
+@media(max-width:600px){
+  .craft-game-preview{margin:10px 7px 14px;padding:9px}
+  .craft-game-preview-stage{min-height:135px}
+  .craft-game-preview-foot{font-size:8px}
+}
