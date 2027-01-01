@@ -1072,6 +1072,103 @@ function craftFileKind(path, language) {
   if (/^assets\/.+\.(png|jpg|jpeg|gif|webp|bmp|svg|tga|ktx|dds|obj|gltf|glb|stl|fbx|wav|mp3|ogg|flac|m4a)$/i.test(path)) return 'asset';
   return '';
 }
+
+/** CRAFT Phase C — private WASM artifact delivery. */
+function craftArtifactBranch(buildId) { return `craft-artifact-${buildId}`; }
+function craftArtifactFileAllowed(name) {
+  return typeof name === 'string' &&
+    ['game.js','game.wasm','game.data','index.html','game-runtime.js','game-runtime.css','build-manifest.json','asset-manifest.json'].includes(name);
+}
+async function craftEnsureArtifactBranch(env, buildId) {
+  const base = craftStorageApiBase(env);
+  const branch = craftArtifactBranch(buildId);
+  try {
+    await craftStorageRequest(env, `${base}/git/ref/heads/${encodeURIComponent(branch)}`);
+    return branch;
+  } catch (error) {
+    if (!/404|Not Found/i.test(String(error && error.message || error))) throw error;
+  }
+  const mainRef = await craftStorageRequest(env, `${base}/git/ref/heads/${encodeURIComponent(env.CRAFT_STORAGE_BRANCH)}`);
+  await craftStorageRequest(env, `${base}/git/refs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainRef.object.sha })
+  });
+  return branch;
+}
+async function craftArtifactUpload(request, env, headers) {
+  if (!env.DB || !env.CRAFT_BUILD_FETCH_SECRET || !env.CRAFT_STORAGE_GITHUB_TOKEN ||
+      !env.CRAFT_STORAGE_OWNER || !env.CRAFT_STORAGE_REPO || !env.CRAFT_STORAGE_BRANCH) {
+    return json({ok:false,error:'CRAFT artifact storage is not configured.'},503,headers);
+  }
+  const supplied = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/, '');
+  if (!constantTimeEqual(supplied, String(env.CRAFT_BUILD_FETCH_SECRET))) {
+    return json({ok:false,error:'Unauthorized build runner.'},401,headers);
+  }
+  const declared = Number(request.headers.get('Content-Length') || 0);
+  if (declared > 55 * 1024 * 1024) return json({ok:false,error:'Artifact upload exceeds request limit.'},413,headers);
+  let body, rawBody;
+  try { rawBody = await request.text(); } catch (_) { return json({ok:false,error:'Invalid request body.'},400,headers); }
+  if (new TextEncoder().encode(rawBody).byteLength > 55 * 1024 * 1024) return json({ok:false,error:'Artifact upload exceeds request limit.'},413,headers);
+  try { body = JSON.parse(rawBody); } catch (_) { return json({ok:false,error:'Invalid JSON body.'},400,headers); }
+  const buildId = body && body.buildId, fileName = body && body.fileName, content = body && body.content;
+  if (!validCraftBuildId(buildId) || !craftArtifactFileAllowed(fileName) ||
+      typeof content !== 'string' || !content || content.length > 48 * 1024 * 1024) {
+    return json({ok:false,error:'Invalid artifact upload payload.'},400,headers);
+  }
+  const record = await env.DB.prepare('SELECT status FROM craft_builds WHERE build_id=?').bind(buildId).first();
+  if (!record || !['queued','building'].includes(record.status)) {
+    return json({ok:false,error:'Build is not eligible for artifact upload.'},404,headers);
+  }
+  try {
+    const branch = await craftEnsureArtifactBranch(env, buildId);
+    const path = `${craftStorageApiBase(env)}/contents/craft-artifacts/${buildId}/${fileName}`;
+    let sha;
+    try {
+      const existing = await craftStorageRequest(env, `${path}?ref=${encodeURIComponent(branch)}`);
+      sha = existing.sha;
+    } catch (error) {
+      if (!/404|Not Found/i.test(String(error && error.message || error))) throw error;
+    }
+    const result = await craftStorageRequest(env, path, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        message:`Store CRAFT ${fileName} for ${buildId}`,
+        content,
+        branch,
+        ...(sha ? {sha} : {})
+      })
+    });
+    return json({ok:true,buildId,fileName,sha:result.content && result.content.sha || null},200,headers);
+  } catch (error) {
+    return json({ok:false,error:'Private artifact storage failed: '+String(error && error.message || error).slice(0,220)},502,headers);
+  }
+}
+async function craftArtifactDownload(request, env, headers, url, buildId, fileName) {
+  if (!checkBuildOrigin(request, env)) return json({ok:false,error:'Origin not allowed.'},403,headers);
+  if (!craftBuildConfigReady(env)) return json({ok:false,error:'CRAFT artifact service is not configured.'},503,headers);
+  const user = await currentUser(request, env);
+  if (!user || !user.email_verified) return json({ok:false,error:'Verified Account login required.'},401,headers);
+  if (!validCraftBuildId(buildId) || !craftArtifactFileAllowed(fileName)) return json({ok:false,error:'Invalid artifact path.'},400,headers);
+  const record = await env.DB.prepare('SELECT status FROM craft_builds WHERE build_id=? AND user_id=?').bind(buildId,user.id).first();
+  if (!record || record.status !== 'ready') return json({ok:false,error:'Build artifact is not available.'},404,headers);
+  const branch = encodeURIComponent(craftArtifactBranch(buildId));
+  const path = `${craftStorageApiBase(env)}/contents/craft-artifacts/${buildId}/${fileName}?ref=${branch}`;
+  try {
+    const raw = await craftStorageRequest(env,path,{headers:{'Accept':'application/vnd.github.raw'}},true);
+    const type = fileName.endsWith('.wasm') ? 'application/wasm' :
+      fileName.endsWith('.js') ? 'application/javascript; charset=utf-8' :
+      fileName.endsWith('.json') ? 'application/json; charset=utf-8' :
+      fileName.endsWith('.css') ? 'text/css; charset=utf-8' :
+      fileName.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream';
+    return new Response(raw,{status:200,headers:{...headers,'Content-Type':type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  } catch (error) {
+    if (/404|Not Found/i.test(String(error && error.message || error))) return json({ok:false,error:'Requested build artifact was not found.'},404,headers);
+    throw error;
+  }
+}
+
 async function craftBuildStart(request, env, headers) {
   if (!checkBuildOrigin(request, env)) return json({ok:false,error:'Origin not allowed.'},403,headers);
   if (!craftBuildConfigReady(env)) return json({ok:false,error:'CRAFT Cloud Build configuration incomplete. Configure D1, private GitHub storage credentials and CRAFT_BUILD_FETCH_SECRET.'},503,headers);
@@ -1505,6 +1602,9 @@ export default {
       if(url.pathname==='/aab/build' && request.method==='POST') return await startAabBuild(request,env,headers);
       if(url.pathname==='/aab/status' && request.method==='GET') return await aabBuildStatus(request,env,headers,url);
       if(url.pathname==='/craft/build/package' && request.method==='GET') return await craftBuildPackage(request,env,headers,url);
+      if(url.pathname==='/craft/build/artifact/upload' && request.method==='POST') return await craftArtifactUpload(request,env,headers);
+      const craftArtifactMatch=url.pathname.match(/^\/craft\/build\/artifact\/(cb_[a-z0-9]{8,20})\/([A-Za-z0-9._-]+)$/);
+      if(craftArtifactMatch && request.method==='GET') return await craftArtifactDownload(request,env,headers,url,craftArtifactMatch[1],craftArtifactMatch[2]);
       if(url.pathname==='/craft/build' && request.method==='POST') return await craftBuildStart(request,env,headers);
       if(url.pathname==='/craft/build/status' && request.method==='GET') return await craftBuildStatus(request,env,headers,url);
       if(url.pathname==='/craft/build/cancel' && request.method==='POST') return await craftBuildCancel(request,env,headers);
