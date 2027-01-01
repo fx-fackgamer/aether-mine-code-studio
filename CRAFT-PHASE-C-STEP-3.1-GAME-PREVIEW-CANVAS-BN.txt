@@ -1,0 +1,46 @@
+AETHER MINE CRAFT — PHASE C / STEP 3.1
+GAME PREVIEW CANVAS
+====================================
+
+এই ধাপে C STUDIO এবং C++ STUDIO-এর Editor পেজে আলাদা Game Preview Canvas যুক্ত হয়েছে।
+
+যা যুক্ত হয়েছে
+--------------
+1. C STUDIO-এর জন্য cGamePreviewCanvas।
+2. C++ STUDIO-এর জন্য cppGamePreviewCanvas।
+3. Responsive 16:9 Game Preview viewport (960 × 540 logical canvas)।
+4. Canvas background/grid এবং Preview status display।
+5. Canvas Ready / Waiting for Game Runtime status।
+6. Mobile screen-এর জন্য responsive layout।
+
+গুরুত্বপূর্ণ সীমা
+----------------
+এটি শুধু STEP 3.1-এর Preview Canvas UI এবং drawing surface।
+এখনো WebAssembly module load করে না এবং কোনো compiled game চালায় না।
+RUN, Pause/Resume, Restart, Fullscreen, Touch Input ও Keyboard Input পরবর্তী
+Phase C ধাপে যুক্ত হবে। এই ধাপে কোনো Run button বা ভুয়া runtime status দেখানো হয়নি।
+
+পরিবর্তিত/নতুন ফাইল
+-------------------
+পরিবর্তিত:
+- index.html
+
+নতুন:
+- craft-game-preview.css
+- craft-game-preview.js
+- CRAFT-PHASE-C-STEP-3.1-GAME-PREVIEW-CANVAS-BN.txt
+
+ইনস্টল
+------
+1. ZIP extract করো।
+2. index.html replace করো।
+3. craft-game-preview.css এবং craft-game-preview.js root folder-এ যোগ করো।
+4. CRAFT-PHASE-C-STEP-3.1-GAME-PREVIEW-CANVAS-BN.txt ডকুমেন্টটি চাইলে root-এ রাখো।
+5. GitHub Pages deploy হওয়ার পর C STUDIO এবং C++ STUDIO খুলে Editor-এর নিচে
+   GAME PREVIEW CANVAS দেখা যাচ্ছে কি না পরীক্ষা করো।
+
+পরীক্ষা
+-------
+- JavaScript syntax check: node --check craft-game-preview.js
+- Canvas initialization and unique IDs checked.
+- Browser/device rendering এবং GitHub Pages deployment acceptance test প্রয়োজন।
