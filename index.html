@@ -25,7 +25,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="craft-build-panel.css">
+<link rel="stylesheet" href="craft-build-panel.css">\n<link rel="stylesheet" href="craft-game-preview.css">
 <title>AETHER MINE CODE STUDIO V3</title>
 <style>
 :root{--navy:#07182b;--navy2:#0b223b;--panel:#102b49;--panel2:#153858;--line:#244766;--blue:#168bd2;--cyan:#24a8e8;--green:#16a875;--red:#d84d58;--text:#edf5ff;--muted:#9cb1c7;--editor:#07111e;--gutter:#0b1b2d}
@@ -676,6 +676,30 @@ int main() {
     return 0;
 }</textarea></div>
     <div class="cpp-statusbar"><span id="cppEditorStatus">Initializing Monaco Editor…</span><div class="cpp-bottom-tools"><span id="cppCursorStatus">Ln 1, Col 1</span><button class="cpp-tool" id="cppFontDown" type="button" aria-label="Decrease font">A−</button><button class="cpp-tool" id="cppFontUp" type="button" aria-label="Increase font">A+</button></div><span>UTF-8 · C++</span></div>
+    <section class="craft-game-preview" id="cppGamePreview" aria-label="C++ Game Preview">
+      <div class="craft-game-preview-head">
+        <div class="craft-game-preview-heading">
+          <span class="craft-game-preview-icon" aria-hidden="true">▣</span>
+          <div><strong>GAME PREVIEW CANVAS</strong><small>C++ STUDIO · WEB GAME VIEWPORT</small></div>
+        </div>
+        <span class="craft-game-preview-state" id="cppGamePreviewState"><i></i> Canvas Ready</span>
+      </div>
+      <div class="craft-game-preview-stage">
+        <canvas id="cppGamePreviewCanvas" width="960" height="540" aria-label="C++ game preview canvas">
+          Your browser does not support HTML canvas.
+        </canvas>
+        <div class="craft-game-preview-overlay" id="cppGamePreviewOverlay">
+          <span class="craft-game-preview-mark">AETHER MINE</span>
+          <strong>GAME PREVIEW</strong>
+          <p>Canvas প্রস্তুত। পরবর্তী ধাপে WebAssembly Runtime যুক্ত হবে।</p>
+          <span class="craft-game-preview-note">WAITING FOR GAME RUNTIME</span>
+        </div>
+      </div>
+      <div class="craft-game-preview-foot">
+        <span>960 × 540 · 16:9</span>
+        <span id="cppGamePreviewMessage">Preview surface প্রস্তুত · Game এখনো চালু হয়নি</span>
+      </div>
+    </section>
   </section>
   <section id="cppRunPage" class="hidden" aria-label="C++ Run and Output">
     <div class="cpp-run-top">
@@ -742,6 +766,30 @@ int main(void) {
     return 0;
 }</textarea></div>
     <div class="cpp-statusbar"><span id="cEditorStatus">Initializing Monaco Editor…</span><div class="cpp-bottom-tools"><span id="cCursorStatus">Ln 1, Col 1</span><button class="cpp-tool" id="cFontDown" type="button" aria-label="Decrease font">A−</button><button class="cpp-tool" id="cFontUp" type="button" aria-label="Increase font">A+</button></div><span>UTF-8 · C</span></div>
+    <section class="craft-game-preview" id="cGamePreview" aria-label="C Game Preview">
+      <div class="craft-game-preview-head">
+        <div class="craft-game-preview-heading">
+          <span class="craft-game-preview-icon" aria-hidden="true">▣</span>
+          <div><strong>GAME PREVIEW CANVAS</strong><small>C STUDIO · WEB GAME VIEWPORT</small></div>
+        </div>
+        <span class="craft-game-preview-state" id="cGamePreviewState"><i></i> Canvas Ready</span>
+      </div>
+      <div class="craft-game-preview-stage">
+        <canvas id="cGamePreviewCanvas" width="960" height="540" aria-label="C game preview canvas">
+          Your browser does not support HTML canvas.
+        </canvas>
+        <div class="craft-game-preview-overlay" id="cGamePreviewOverlay">
+          <span class="craft-game-preview-mark">AETHER MINE</span>
+          <strong>GAME PREVIEW</strong>
+          <p>Canvas প্রস্তুত। পরবর্তী ধাপে WebAssembly Runtime যুক্ত হবে।</p>
+          <span class="craft-game-preview-note">WAITING FOR GAME RUNTIME</span>
+        </div>
+      </div>
+      <div class="craft-game-preview-foot">
+        <span>960 × 540 · 16:9</span>
+        <span id="cGamePreviewMessage">Preview surface প্রস্তুত · Game এখনো চালু হয়নি</span>
+      </div>
+    </section>
   </section>
   <section id="cRunPage" class="hidden" aria-label="C Run and Output">
     <div class="cpp-run-top">
@@ -3126,6 +3174,6 @@ window.AetherMineCraftBridge = {
 <script src="craft-build-config.js"></script>
 <script src="craft-asset-manager.js"></script>
 <script src="craft-game-build-package.js"></script>
-<script src="craft-cloud-build.js"></script>
+<script src="craft-cloud-build.js"></script>\n<script src="craft-game-preview.js"></script>
 </body>
 </html>
