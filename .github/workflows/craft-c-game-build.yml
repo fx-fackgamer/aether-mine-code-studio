@@ -199,6 +199,34 @@ jobs:
           node --check "$BUILD_DIR/game-runtime.js"
           python3 graphics/compiler/tests/artifact_package_checks.py --language c --build-dir "$BUILD_DIR"
 
+
+      - name: Publish C WASM files to private CRAFT storage
+        if: success() && inputs.build_id != 'incoming'
+        shell: bash
+        env:
+          BUILD_ID: ${{ inputs.build_id }}
+          CRAFT_BUILD_FETCH_SECRET: ${{ secrets.CRAFT_BUILD_FETCH_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CRAFT_BUILD_FETCH_SECRET" || { echo "::error::CRAFT_BUILD_FETCH_SECRET is missing."; exit 1; }
+          for file in game.js game.wasm game.data index.html game-runtime.js game-runtime.css build-manifest.json asset-manifest.json; do
+            test -s "$BUILD_DIR/$file" || { echo "::error::Missing artifact: $file"; exit 1; }
+            python3 - "$BUILD_DIR/$file" "$BUILD_ID" "$file" "$CRAFT_BUILD_FETCH_SECRET" "$CRAFT_BUILD_WORKER_URL" <<'PYUPLOAD'
+          import base64, json, pathlib, subprocess, sys
+          path, build_id, name, secret, worker = sys.argv[1:]
+          payload = json.dumps({"buildId": build_id, "fileName": name, "content": base64.b64encode(pathlib.Path(path).read_bytes()).decode("ascii")})
+          result = subprocess.run([
+              "curl", "--fail", "--silent", "--show-error", "--location",
+              "--retry", "2", "--request", "POST",
+              "--header", "Authorization: Bearer " + secret,
+              "--header", "Content-Type: application/json",
+              "--data-binary", "@-",
+              worker.rstrip("/") + "/craft/build/artifact/upload"
+          ], input=payload, check=True, text=True, capture_output=True)
+          print(result.stdout)
+          PYUPLOAD
+          done
+
       - name: Upload C Game WASM Runtime
         if: success()
         uses: actions/upload-artifact@v6
